@@ -516,11 +516,34 @@ export class EstateService {
   }
 
   // ── Admin ─────────────────────────────────────────────────
-  getAdminStats(): Observable<AdminStats> {
-    if (!this.adminStats$) {
+  getAdminStats(forceRefresh = false): Observable<AdminStats> {
+    if (!this.adminStats$ || forceRefresh) {
       this.adminStats$ = this.http.get<AdminStats>(`${this.BASE}/admin/stats/`).pipe(shareReplay(1));
     }
     return this.adminStats$;
+  }
+
+  getAdminAnalytics(params?: {
+    period?: string;
+    actor_filter?: string;
+    event_filter?: string;
+    estate_id?: string | number;
+    q?: string;
+  }): Observable<any> {
+    let p = new HttpParams();
+    if (params?.period)       p = p.set('period', params.period);
+    if (params?.actor_filter) p = p.set('actor_filter', params.actor_filter);
+    if (params?.event_filter) p = p.set('event_filter', params.event_filter);
+    if (params?.estate_id)    p = p.set('estate_id', String(params.estate_id));
+    if (params?.q)            p = p.set('q', params.q);
+    return this.http.get<any>(`${this.BASE}/admin/analytics/`, { params: p });
+  }
+
+  getVisitorJourney(params: { session_key?: string | null; user_id?: number | null }): Observable<any> {
+    let p = new HttpParams();
+    if (params.session_key) p = p.set('session_key', params.session_key);
+    if (params.user_id)     p = p.set('user_id', String(params.user_id));
+    return this.http.get<any>(`${this.BASE}/admin/visitors/journey/`, { params: p });
   }
 
   getAdminBookings(): Observable<QuickOrder[]> {

@@ -15,6 +15,7 @@ import {
 } from 'lucide-angular';
 import { EstateService, Estate, PlatformStats, getAbsoluteUrl } from '../../services/estate.service';
 import { AuthService } from '../../services/auth.service';
+import { ActivityTrackerService } from '../../services/activity-tracker.service';
 
 export interface Toast {
   id: number;
@@ -203,7 +204,8 @@ export class HomeComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private translate: TranslateService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private tracker: ActivityTrackerService
   ) {
     this.searchSubject.pipe(
       debounceTime(300),
@@ -332,6 +334,21 @@ export class HomeComponent implements OnInit, OnDestroy {
     });
 
     this.resetHomePage();
+
+    const activeCriteria: string[] = [];
+    if (this.filterForage) activeCriteria.push('Forage');
+    if (this.filterWifi) activeCriteria.push('WiFi');
+    if (this.filterGenerator) activeCriteria.push('Groupe élec.');
+    if (this.filterRestaurant) activeCriteria.push('Restaurant');
+    if (this.filterTv) activeCriteria.push('TV');
+    if (this.filterFridge) activeCriteria.push('Frigo');
+    if (this.filterCctv) activeCriteria.push('Sécurité/CCTV');
+    if (this.filterCleaning) activeCriteria.push('Ménage');
+    if (this.filterMaxPrice) activeCriteria.push(`≤ ${this.filterMaxPrice} FCFA`);
+    if (this.filterMaxDist) activeCriteria.push(`≤ ${this.filterMaxDist}m`);
+    if (query || activeCriteria.length > 0) {
+      this.tracker.trackSearch(query, activeCriteria, '/');
+    }
   }
 
   applyFiltersAndClose(): void {

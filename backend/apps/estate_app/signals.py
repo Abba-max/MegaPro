@@ -2,7 +2,7 @@
 from django.db.models.signals import post_save, post_delete
 from django.dispatch import receiver
 from django.db.models import Avg
-from .models import Message, User, Review, QuickOrder
+from .models import Message, User, Review, QuickOrder, Reservation, ContactRequest, Estate
 
 
 def _get_ws_utils():
@@ -38,6 +38,15 @@ def review_post_save(sender, instance, created, **kwargs):
     try:
         _recalculate_estate_rating(instance.estate)
         if created:
+            from .activity_tracker import record_activity
+            record_activity(
+                event_type='review_created',
+                action_label=f"Avis {instance.rating}★ laissé par {instance.name} sur « {instance.estate.name} »",
+                user=instance.user,
+                estate=instance.estate,
+                path=f"/housing/{instance.estate_id}",
+                metadata={'rating': instance.rating, 'comment': instance.comment[:140], 'guest_name': instance.name},
+            )
             _notify_safe(
                 user=instance.estate.owner,
                 n_type='new_review',
@@ -87,6 +96,15 @@ def message_post_save(sender, instance, created, **kwargs):
             body_params={'sender': sender_name, 'text': instance.text[:50]},
             link='/messages',
         )
+        from .activity_tracker import record_activity
+        est = instance.conversation.estate if instance.conversation else None
+        record_activity(
+            event_type='message_send',
+            action_label=f"Message envoyé par {sender_name}" + (f" concernant « {est.name} »" if est else ""),
+            user=instance.sender,
+            estate=est,
+            path='/messages',
+        )
     except Exception as e:
         print(f"[signals] message_post_save error: {e}")
 
@@ -123,7 +141,17 @@ def user_verification_post_save(sender, instance, created, update_fields, **kwar
 @receiver(post_save, sender=QuickOrder)
 def quick_order_post_save(sender, instance, created, **kwargs):
     try:
+        from .activity_tracker import record_activity
         if created:
+            record_activity(
+                event_type='booking_created',
+                action_label=f"Demande de réservation par {instance.name} sur « {instance.estate.name} »",
+                user=instance.user,
+                estate=instance.estate,
+                room_category=instance.room_category,
+                path=f"/housing/{instance.estate_id}",
+                metadata={'guest_name': instance.name, 'phone': instance.phone, 'status': instance.status},
+            )
             _notify_safe(
                 user=instance.estate.owner,
                 n_type='new_booking',
@@ -152,10 +180,125 @@ from .utils import log_audit
 @receiver(user_logged_in)
 def log_user_login(sender, request, user, **kwargs):
     log_audit(user=user, action="CONNEXION", request=request, result="SUCCESS", details=f"Utilisateur {user.username} s'est connecté.")
+    try:
+        from .activity_tracker import record_activity, get_user_display_role
+        name, role = get_user_display_role(user)
+        record_activity(
+            event_type='auth_login',
+            action_label=f"Connexion de {name} ({role})",
+            request=request,
+            user=user,
+            path='/login',
+            dedupe_seconds=5,
+        )
+    except Exception as e:
+        print(f"[signals] activity login error: {e}")
 
 @receiver(user_logged_out)
 def log_user_logout(sender, request, user, **kwargs):
     log_audit(user=user, action="DÉCONNEXION", request=request, result="SUCCESS", details=f"Utilisateur {user.username} s'est déconnecté.")
+    try:
+        from .activity_tracker import record_activity, get_user_display_role
+        if user:
+            name, role = get_user_display_role(user)
+            record_activity(
+                event_type='auth_logout',
+                action_label=f"Déconnexion de {name} ({role})",
+                request=request,
+                user=user,
+                path='/logout',
+            )
+    except Exception as e:
+        print(f"[signals] activity logout error: {e}")
+
+
+@receiver(post_save, sender=Reservation)
+def reservation_activity_signal(sender, instance, created, **kwargs):
+    try:
+        from .activity_tracker import record_activity
+        est = instance.room_category.estate if instance.room_category else None
+        rc_name = instance.room_category.name if instance.room_category else 'Chambre'
+        est_name = est.name if est else 'Cité'
+        if created:
+            record_activity(
+                event_type='booking_created',
+                action_label=f"Réservation demandée : {rc_name} à « {est_name} »",
+                user=instance.user,
+                estate=est,
+                room_category=instance.room_category,
+                path=f"/housing/{est.id}" if est else '/dashboard',
+                metadata={'reservation_id': instance.id, 'status': instance.status, 'total_price': float(instance.total_price or 0)},
+            )
+        else:
+            st = (instance.status or '').upper()
+            if st == 'ACCEPTED':
+                record_activity(
+                    event_type='booking_accepted',
+                    action_label=f"Réservation acceptée pour {rc_name} à « {est_name} »",
+                    user=instance.user,
+                    estate=est,
+                    room_category=instance.room_category,
+                    path='/dashboard',
+                )
+            elif st in ('REJECTED', 'CANCELLED'):
+                ev_t = 'booking_cancelled' if st == 'CANCELLED' else 'booking_rejected'
+                lbl = 'annulée' if st == 'CANCELLED' else 'refusée'
+                record_activity(
+                    event_type=ev_t,
+                    action_label=f"Réservation {lbl} pour {rc_name} à « {est_name} »",
+                    user=instance.user,
+                    estate=est,
+                    room_category=instance.room_category,
+                    path='/dashboard',
+                )
+    except Exception as e:
+        print(f"[signals] reservation_activity_signal error: {e}")
+
+
+@receiver(post_save, sender=ContactRequest)
+def contact_activity_signal(sender, instance, created, **kwargs):
+    if not created:
+        return
+    try:
+        from .activity_tracker import record_activity
+        target = f" pour « {instance.estate.name} »" if instance.estate else ""
+        record_activity(
+            event_type='contact_submit',
+            action_label=f"Demande de contact envoyée par {instance.name}{target}",
+            user=instance.user,
+            estate=instance.estate,
+            path=f"/housing/{instance.estate_id}" if instance.estate_id else '/contact',
+            metadata={'guest_name': instance.name, 'email': instance.email, 'phone': instance.phone},
+        )
+    except Exception as e:
+        print(f"[signals] contact_activity_signal error: {e}")
+
+
+@receiver(post_save, sender=Estate)
+def estate_activity_signal(sender, instance, created, update_fields, **kwargs):
+    if update_fields and set(update_fields) == {'rating'}:
+        return
+    try:
+        from .activity_tracker import record_activity
+        if created:
+            record_activity(
+                event_type='estate_created',
+                action_label=f"Nouvelle cité publiée : « {instance.name} » ({instance.location})",
+                user=instance.owner,
+                estate=instance,
+                path=f"/housing/{instance.id}",
+            )
+        else:
+            record_activity(
+                event_type='estate_updated',
+                action_label=f"Mise à jour de la cité « {instance.name} »",
+                user=instance.owner,
+                estate=instance,
+                path=f"/housing/{instance.id}",
+                dedupe_seconds=30,
+            )
+    except Exception as e:
+        print(f"[signals] estate_activity_signal error: {e}")
 
 
 @receiver(post_save, sender=User)

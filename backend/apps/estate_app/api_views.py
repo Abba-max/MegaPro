@@ -52,12 +52,10 @@ class MyTokenObtainPairView(TokenObtainPairView):
         if response.status_code == 200:
             username = request.data.get('username')
             if username:
-                try:
-                    user = User.objects.get(username=username)
+                user = User.objects.filter(Q(username=username) | Q(email__iexact=username)).first()
+                if user:
                     from django.contrib.auth.signals import user_logged_in
                     user_logged_in.send(sender=user.__class__, request=request, user=user)
-                except User.DoesNotExist:
-                    pass
         return response
 
 
@@ -73,6 +71,15 @@ def register_view(request):
         print(f"Registration successful: Created user {user.username} (ID: {user.id})")
         from .utils import log_audit
         log_audit(user=user, action="INSCRIPTION", request=request, result="SUCCESS", details=f"Inscription de l'utilisateur : {user.username} (Rôle: {user.user_type})")
+        from .activity_tracker import record_activity, get_user_display_role
+        u_name, u_role = get_user_display_role(user)
+        record_activity(
+            event_type='auth_signup',
+            action_label=f"Nouvelle inscription : {u_name} ({u_role})",
+            request=request,
+            user=user,
+            path='/signup',
+        )
     except Exception as e:
         print(f"Registration FAILED during save: {e}")
         return Response({'detail': f"Registration persistence error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -274,6 +281,23 @@ class EstateViewSet(viewsets.ModelViewSet):
         ctx = super().get_serializer_context()
         ctx['request'] = self.request
         return ctx
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        try:
+            from .activity_tracker import record_activity
+            record_activity(
+                event_type='estate_view',
+                action_label=f"A consulté la cité « {instance.name} » ({instance.location})",
+                request=request,
+                estate=instance,
+                path=f"/housing/{instance.id}",
+                dedupe_seconds=25,
+            )
+        except Exception:
+            pass
+        serializer = self.get_serializer(instance)
+        return Response(serializer.data)
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)

@@ -1,167 +1,772 @@
 <div class="overview-page">
 
-  <!-- Page Header -->
+  <!-- ── Page Header & Period Selector ──────────────────────────── -->
   <header class="page-header">
     <div class="header-left">
       <div class="brand-pill">
         <span class="live-dot"></span>
-        <span class="brand-pill-text">Console Centrale</span>
+        <span class="brand-pill-text">
+          {{ kpis?.active_now?.total || 0 }} actif(s) en direct · Supervision complète
+        </span>
       </div>
-      <h1 class="page-title">Tableau de bord</h1>
-      <p class="page-subtitle">Vue d'ensemble et supervision opérationnelle d'Eyang Estate</p>
+      <h1 class="page-title">Console d’Administration & Activités</h1>
+      <p class="page-subtitle">
+        Suivez en temps réel qui fait quoi, les cités qui intéressent le plus, les meilleurs choix et chaque visiteur
+      </p>
     </div>
-    <div class="header-right">
-      <button class="btn-refresh" (click)="load()" [disabled]="isLoading()" aria-label="Actualiser les données">
-        <lucide-icon [img]="RotateCwIcon" class="btn-icon" [class.spinning]="isLoading()"></lucide-icon>
+
+    <div class="header-controls">
+      <div class="period-segmented" role="group" aria-label="Période d'analyse">
+        <button type="button" class="seg-btn" [class.active]="period() === 'today'" (click)="setPeriod('today')">Aujourd’hui</button>
+        <button type="button" class="seg-btn" [class.active]="period() === '7d'" (click)="setPeriod('7d')">7 j</button>
+        <button type="button" class="seg-btn" [class.active]="period() === '30d'" (click)="setPeriod('30d')">30 j</button>
+        <button type="button" class="seg-btn" [class.active]="period() === 'all'" (click)="setPeriod('all')">Tout</button>
+      </div>
+
+      <button type="button" class="btn-refresh" (click)="load(true)" [disabled]="isLoading() || isRefreshing()">
+        <lucide-icon [img]="RotateCwIcon" class="btn-icon" [class.spinning]="isLoading() || isRefreshing()"></lucide-icon>
         <span class="btn-text">Actualiser</span>
       </button>
     </div>
   </header>
 
-  <!-- Loading State -->
+  <!-- ── Navigation Tabs (Mobile Horizontal Scroll + Desktop Bar) ── -->
+  <nav class="tabs-bar" aria-label="Sections du tableau de bord">
+    <button type="button" class="tab-pill" [class.active]="activeTab() === 'overview'" (click)="selectTab('overview')">
+      <lucide-icon [img]="ActivityIcon" class="tab-ico"></lucide-icon>
+      <span>Vue d’ensemble</span>
+    </button>
+    <button type="button" class="tab-pill" [class.active]="activeTab() === 'activity'" (click)="selectTab('activity')">
+      <lucide-icon [img]="ClockIcon" class="tab-ico"></lucide-icon>
+      <span>Qui a fait quoi</span>
+      <span class="tab-count" *ngIf="activityFeed.length">{{ activityFeed.length }}</span>
+    </button>
+    <button type="button" class="tab-pill" [class.active]="activeTab() === 'hostels'" (click)="selectTab('hostels')">
+      <lucide-icon [img]="AwardIcon" class="tab-ico"></lucide-icon>
+      <span>Cités & Meilleurs Choix</span>
+    </button>
+    <button type="button" class="tab-pill" [class.active]="activeTab() === 'visitors'" (click)="selectTab('visitors')">
+      <lucide-icon [img]="UsersIcon" class="tab-ico"></lucide-icon>
+      <span>Visiteurs & Parcours</span>
+      <span class="tab-count" *ngIf="recentSessions.length">{{ recentSessions.length }}</span>
+    </button>
+  </nav>
+
+  <!-- ── Loading & Error States ─────────────────────────────────── -->
   <div *ngIf="isLoading()" class="loader-center fade-in">
     <div class="custom-spinner"></div>
-    <span class="loader-label">Synchronisation des indicateurs...</span>
+    <span class="loader-label">Chargement des activités, cités et visiteurs...</span>
   </div>
 
-  <!-- Error State -->
   <div *ngIf="!isLoading() && hasError()" class="error-banner fade-in">
     <div class="error-left">
       <h4 class="error-title">Connexion interrompue</h4>
-      <p class="error-msg">Impossible de contacter le serveur d'administration. Vérifiez la connexion de l'API.</p>
+      <p class="error-msg">Impossible de joindre le service d’analyse d’administration.</p>
     </div>
-    <button class="btn-retry" (click)="load()">Réessayer</button>
+    <button type="button" class="btn-retry" (click)="load(false)">Réessayer</button>
   </div>
 
-  <!-- Main Content -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- MAIN CONTENT                                                  -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
   <main *ngIf="!isLoading() && !hasError()" class="dashboard-content fade-in">
 
-    <!-- Action Alerts -->
-    <section class="alerts-section" *ngIf="pendingPaymentsCount > 0 || pendingVerificationsCount > 0">
-      <a class="alert-pill alert-payment" *ngIf="pendingPaymentsCount > 0" routerLink="/app-admin/bookings">
-        <div class="alert-badge">Action requise</div>
-        <div class="alert-content">
-          <strong>{{ pendingPaymentsCount }}</strong> paiement(s) en attente de validation
-        </div>
+    <!-- Urgent Moderation Alerts -->
+    <section class="alerts-section" *ngIf="(kpis?.pending_payments || 0) > 0 || (kpis?.pending_verifications || 0) > 0">
+      <a class="alert-pill alert-payment" *ngIf="kpis.pending_payments > 0" routerLink="/app-admin/bookings">
+        <span class="alert-badge">Paiement</span>
+        <span class="alert-content"><strong>{{ kpis.pending_payments }}</strong> paiement(s) en attente de vérification</span>
         <lucide-icon [img]="ChevronRightIcon" class="alert-arrow"></lucide-icon>
       </a>
-
-      <a class="alert-pill alert-verification" *ngIf="pendingVerificationsCount > 0" routerLink="/app-admin/verification">
-        <div class="alert-badge warning">Modération</div>
-        <div class="alert-content">
-          <strong>{{ pendingVerificationsCount }}</strong> établissement(s) en attente d'approbation
-        </div>
+      <a class="alert-pill alert-verification" *ngIf="kpis.pending_verifications > 0" routerLink="/app-admin/verification">
+        <span class="alert-badge warning">Modération</span>
+        <span class="alert-content"><strong>{{ kpis.pending_verifications }}</strong> cité(s) publiée(s) en attente d’approbation</span>
         <lucide-icon [img]="ChevronRightIcon" class="alert-arrow"></lucide-icon>
       </a>
     </section>
 
-    <!-- KPI Stats Grid (2x2 on mobile, 4 on desktop) -->
-    <section class="stats-grid" aria-label="Statistiques clés">
-      <a class="stat-card" *ngFor="let stat of stats" [routerLink]="stat.link">
-        <div class="stat-top">
-          <div class="stat-icon-wrapper" [style.background]="stat.badgeBg" [style.color]="stat.iconColor">
-            <lucide-icon [img]="stat.icon" class="stat-icon"></lucide-icon>
-          </div>
-          <span class="stat-tag" [style.color]="stat.iconColor">{{ stat.trend }}</span>
-        </div>
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <!-- TAB 1: VUE D'ENSEMBLE                                        -->
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <ng-container *ngIf="activeTab() === 'overview'">
 
-        <div class="stat-middle">
-          <div class="stat-value">{{ stat.value }}</div>
-          <div class="stat-label">{{ stat.title }}</div>
-        </div>
-
-        <div class="stat-bottom">
-          <span class="stat-hint">{{ stat.subtitle }}</span>
-          <lucide-icon [img]="ArrowUpRightIcon" class="stat-corner-arrow"></lucide-icon>
-        </div>
-      </a>
-    </section>
-
-    <!-- Quick Shortcuts Grid -->
-    <section class="shortcuts-section">
-      <div class="section-header">
-        <h2 class="section-title">Accès rapides</h2>
-        <span class="section-meta">Outils de gestion courante</span>
-      </div>
-
-      <div class="shortcuts-grid">
-        <a class="shortcut-item" *ngFor="let sc of shortcuts" [routerLink]="sc.link">
-          <div class="sc-icon-wrapper" [style.background]="sc.bg" [style.color]="sc.color">
-            <lucide-icon [img]="sc.icon" class="sc-icon"></lucide-icon>
-          </div>
-          <div class="sc-details">
-            <div class="sc-title">{{ sc.title }}</div>
-            <div class="sc-desc">{{ sc.description }}</div>
-          </div>
-          <lucide-icon [img]="ChevronRightIcon" class="sc-arrow"></lucide-icon>
-        </a>
-      </div>
-    </section>
-
-    <!-- Bottom Panels: Chart & Activities -->
-    <section class="bottom-panels">
-      
-      <!-- Chart Card -->
-      <div class="panel-card chart-panel">
-        <div class="panel-header">
-          <div>
-            <h3 class="panel-title">Volume des réservations</h3>
-            <p class="panel-subtitle">Évolution sur les 6 derniers mois</p>
-          </div>
-        </div>
-
-        <div class="chart-wrapper" *ngIf="monthlyReservations.length > 0; else noChart">
-          <div class="chart-bars">
-            <div class="chart-col" *ngFor="let m of monthlyReservations">
-              <span class="col-value">{{ m.value }}</span>
-              <div class="col-track">
-                <div class="col-fill" [style.height.%]="barHeightPct(m.value)"></div>
-              </div>
-              <span class="col-label">{{ m.month }}</span>
+      <!-- 6 Key KPI Cards (2x3 on phone, 3x2 on tablet, 6 on wide desktop) -->
+      <section class="stats-grid" aria-label="Indicateurs clés">
+        <button type="button" class="stat-card" *ngFor="let stat of stats" (click)="onKpiClick(stat)">
+          <div class="stat-top">
+            <div class="stat-icon-wrapper" [style.background]="stat.badgeBg" [style.color]="stat.iconColor">
+              <lucide-icon [img]="stat.icon" class="stat-icon"></lucide-icon>
             </div>
+            <span class="stat-tag" [style.color]="stat.iconColor">{{ stat.trend }}</span>
           </div>
+          <div class="stat-middle">
+            <div class="stat-value">{{ stat.value }}</div>
+            <div class="stat-label">{{ stat.title }}</div>
+          </div>
+          <div class="stat-bottom">
+            <span class="stat-hint">{{ stat.subtitle }}</span>
+            <lucide-icon [img]="ArrowUpRightIcon" class="stat-corner-arrow"></lucide-icon>
+          </div>
+        </button>
+      </section>
+
+      <!-- Live Strip: "Qui fait quoi maintenant" -->
+      <section class="panel-card live-panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <div class="live-header-row">
+              <span class="live-dot"></span>
+              <h2 class="panel-title">Qui fait quoi en ce moment</h2>
+              <span class="live-counter-pill">
+                {{ kpis?.active_now?.total || 0 }} en ligne (15 dernières min)
+              </span>
+            </div>
+            <p class="panel-subtitle">
+              {{ kpis?.active_now?.authenticated || 0 }} utilisateur(s) connecté(s) · {{ kpis?.active_now?.anonymous || 0 }} visiteur(s) anonyme(s)
+            </p>
+          </div>
+          <button type="button" class="link-btn" (click)="selectTab('visitors')">
+            Voir tous les visiteurs
+            <lucide-icon [img]="ChevronRightIcon" class="ico-14"></lucide-icon>
+          </button>
         </div>
 
-        <ng-template #noChart>
-          <div class="empty-state">
-            <p class="empty-text">Aucune réservation sur cette période.</p>
+        <div class="live-cards-row" *ngIf="liveNow.length > 0; else noLiveUsers">
+          <button
+            type="button"
+            class="live-person-card"
+            *ngFor="let s of liveNow"
+            (click)="openVisitorJourney(s.session_key, null)"
+          >
+            <div class="lp-top">
+              <span class="role-badge" [ngClass]="getRoleClass(s.actor_role)">{{ s.actor_role }}</span>
+              <span class="lp-device">
+                <lucide-icon [img]="getDeviceIcon(s.device_type)" class="ico-13"></lucide-icon>
+                {{ s.os || getDeviceLabel(s.device_type) }}
+              </span>
+            </div>
+            <div class="lp-name">{{ s.actor_name }}</div>
+            <div class="lp-doing">
+              <span class="lp-estate" *ngIf="s.current_estate_name">
+                Consulte : <strong>{{ s.current_estate_name }}</strong>
+              </span>
+              <span class="lp-page" *ngIf="!s.current_estate_name">{{ s.current_page_label }}</span>
+            </div>
+            <div class="lp-foot">
+              <span>{{ s.seconds_ago < 45 ? 'Actif à l’instant' : 'Il y a ' + (s.seconds_ago / 60 | number:'1.0-0') + ' min' }}</span>
+              <span class="lp-journey-cta">Parcours →</span>
+            </div>
+          </button>
+        </div>
+
+        <ng-template #noLiveUsers>
+          <div class="empty-compact">
+            Aucun visiteur actif sur les 15 dernières minutes. Les prochaines visites sur le site apparaîtront ici automatiquement.
           </div>
         </ng-template>
-      </div>
+      </section>
 
-      <!-- Activities Panel -->
-      <div class="panel-card activity-panel">
-        <div class="panel-header">
-          <div>
-            <h3 class="panel-title">Dernières activités</h3>
-            <p class="panel-subtitle">Actions et événements récents</p>
+      <!-- Dual Intelligence Row: "Quelles cités intéressent" + "Les Meilleurs Choix" -->
+      <section class="dual-panels">
+
+        <!-- Left: Quelles cités intéressent -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Quelles cités intéressent le plus</h2>
+              <p class="panel-subtitle">Classement par vues, visiteurs uniques, contacts & réservations</p>
+            </div>
+            <button type="button" class="link-btn" (click)="selectTab('hostels')">Détails →</button>
           </div>
+
+          <div class="hostel-rank-list" *ngIf="topInterestingEstates.length > 0; else noHostelsYet">
+            <div class="hostel-rank-row" *ngFor="let h of topInterestingEstates | slice:0:5; let idx = index">
+              <div class="hr-rank">#{{ idx + 1 }}</div>
+              <div class="hr-thumb">
+                <img *ngIf="h.image" [src]="h.image" [alt]="h.name" loading="lazy" />
+                <lucide-icon *ngIf="!h.image" [img]="HomeIcon" class="ico-18 muted-ico"></lucide-icon>
+              </div>
+              <div class="hr-main">
+                <div class="hr-title-line">
+                  <a [routerLink]="['/housing', h.id]" class="hr-name">{{ h.name }}</a>
+                  <span class="hr-loc">{{ h.location }}</span>
+                </div>
+                <div class="hr-metrics">
+                  <span><strong>{{ h.views_count }}</strong> vue(s)</span>
+                  <span>·</span>
+                  <span><strong>{{ h.unique_visitors }}</strong> visiteur(s)</span>
+                  <span>·</span>
+                  <span><strong>{{ h.inquiries_count }}</strong> contact(s)</span>
+                  <span>·</span>
+                  <span><strong>{{ h.bookings_count }}</strong> rés.</span>
+                </div>
+                <div class="interest-bar-track">
+                  <div class="interest-bar-fill" [style.width.%]="interestWidthPct(h.interest_score)"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <ng-template #noHostelsYet>
+            <div class="empty-compact">Aucune cité enregistrée pour le moment.</div>
+          </ng-template>
         </div>
 
-        <div class="activity-list" *ngIf="recentActivities.length > 0; else noActivity">
-          <div class="activity-row" *ngFor="let act of recentActivities">
-            <div class="act-icon-wrapper" [style.background]="act.iconColor + '15'" [style.color]="act.iconColor">
-              <lucide-icon [img]="act.icon" class="act-icon"></lucide-icon>
+        <!-- Right: Les Meilleurs Choix -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Les Meilleurs Choix</h2>
+              <p class="panel-subtitle">Cités les mieux notées, équipées et plébiscitées</p>
             </div>
-            <div class="act-info">
-              <div class="act-title">{{ act.title }}</div>
-              <div class="act-meta">
-                <span class="act-sub" *ngIf="act.subtitle">{{ act.subtitle }}</span>
-                <span class="act-dot" *ngIf="act.subtitle">•</span>
-                <span class="act-time">{{ act.date }}</span>
+            <button type="button" class="link-btn" (click)="selectTab('hostels')">Comparer →</button>
+          </div>
+
+          <div class="best-choice-list" *ngIf="bestChoiceEstates.length > 0; else noHostelsYet">
+            <div class="best-choice-card" *ngFor="let b of bestChoiceEstates | slice:0:4">
+              <div class="bc-left">
+                <div class="bc-badges">
+                  <span class="bc-badge" [class.top-one]="b.rank === 1">{{ b.badge }}</span>
+                  <span class="bc-verified" *ngIf="b.is_verified">Vérifiée</span>
+                </div>
+                <a [routerLink]="['/housing', b.id]" class="bc-name">{{ b.name }}</a>
+                <p class="bc-reason">{{ b.reason }}</p>
+                <div class="bc-perks" *ngIf="b.perks?.length">
+                  <span class="perk-chip" *ngFor="let p of b.perks | slice:0:4">{{ p }}</span>
+                </div>
+              </div>
+              <div class="bc-score-box">
+                <div class="bc-score-val">{{ b.best_choice_score }}<span>/100</span></div>
+                <div class="bc-rating" *ngIf="b.rating > 0">★ {{ b.rating }}</div>
+                <div class="bc-price">{{ formatPrice(b.min_price) }}</div>
               </div>
             </div>
           </div>
         </div>
 
-        <ng-template #noActivity>
-          <div class="empty-state">
-            <p class="empty-text">Aucune activité récente enregistrée.</p>
-          </div>
-        </ng-template>
-      </div>
+      </section>
 
-    </section>
+      <!-- Traffic Chart (14 days) + Recent Activity Stream Preview -->
+      <section class="dual-panels">
+
+        <!-- 14-day Traffic & Engagement -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Trafic & Activité (14 derniers jours)</h2>
+              <p class="panel-subtitle">Évolution quotidienne des actions et visites sur la plateforme</p>
+            </div>
+          </div>
+
+          <div class="chart-wrapper">
+            <div class="chart-bars">
+              <div class="chart-col" *ngFor="let d of visitorBreakdown.daily_traffic">
+                <span class="col-value">{{ d.actions || d.views }}</span>
+                <div class="col-track" [title]="d.label + ' : ' + d.visitors + ' visiteur(s), ' + d.actions + ' action(s)'">
+                  <div class="col-fill" [style.height.%]="barHeightPct(d.actions || d.views)"></div>
+                </div>
+                <span class="col-label">{{ d.label }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top Searched Criteria -->
+          <div class="search-trends-box" *ngIf="searchInsights.top_filters.length > 0 || searchInsights.recent_queries.length > 0">
+            <div class="st-label">Critères & recherches populaires des étudiants :</div>
+            <div class="st-chips">
+              <span class="st-chip filter" *ngFor="let f of searchInsights.top_filters">
+                {{ f.name }} <strong>({{ f.count }})</strong>
+              </span>
+              <span class="st-chip query" *ngFor="let q of searchInsights.recent_queries | slice:0:5">
+                « {{ q }} »
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview: Qui a fait quoi récemment -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Qui a fait quoi récemment</h2>
+              <p class="panel-subtitle">Dernières actions des visiteurs et utilisateurs</p>
+            </div>
+            <button type="button" class="link-btn" (click)="selectTab('activity')">Journal complet →</button>
+          </div>
+
+          <div class="feed-compact-list" *ngIf="activityFeed.length > 0; else emptyFeedTpl">
+            <div
+              class="feed-compact-item"
+              *ngFor="let ev of activityFeed | slice:0:7"
+              (click)="openVisitorJourney(ev.session_key, ev.user_id)"
+            >
+              <div
+                class="ev-ico-box"
+                [style.background]="getEventStyle(ev.event_type).bg"
+                [style.color]="getEventStyle(ev.event_type).color"
+              >
+                <lucide-icon [img]="getEventStyle(ev.event_type).icon" class="ico-16"></lucide-icon>
+              </div>
+              <div class="ev-body">
+                <div class="ev-top-line">
+                  <span class="ev-actor">{{ ev.actor_name }}</span>
+                  <span class="role-badge sm" [ngClass]="getRoleClass(ev.actor_role)">{{ ev.actor_role }}</span>
+                  <span class="ev-time">{{ formatRelativeTime(ev.created_at) }}</span>
+                </div>
+                <div class="ev-desc">{{ ev.action_label }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Quick Admin Shortcuts -->
+      <section class="shortcuts-section">
+        <div class="section-header">
+          <h2 class="section-title">Outils d’administration rapide</h2>
+        </div>
+        <div class="shortcuts-grid">
+          <a class="shortcut-item" *ngFor="let sc of shortcuts" [routerLink]="sc.link">
+            <div class="sc-icon-wrapper" [style.background]="sc.bg" [style.color]="sc.color">
+              <lucide-icon [img]="sc.icon" class="sc-icon"></lucide-icon>
+            </div>
+            <div class="sc-details">
+              <div class="sc-title">{{ sc.title }}</div>
+              <div class="sc-desc">{{ sc.description }}</div>
+            </div>
+            <lucide-icon [img]="ChevronRightIcon" class="sc-arrow"></lucide-icon>
+          </a>
+        </div>
+      </section>
+
+    </ng-container>
+
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <!-- TAB 2: QUI A FAIT QUOI (JOURNAL D'ACTIVITÉ COMPLET)          -->
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <ng-container *ngIf="activeTab() === 'activity'">
+      <section class="panel-card">
+        <div class="panel-header wrap-gap">
+          <div>
+            <h2 class="panel-title">Journal complet : Qui fait quoi & Qui a fait quoi</h2>
+            <p class="panel-subtitle">
+              Toutes les actions des visiteurs anonymes, étudiants, parents et bailleurs — cliquez sur une ligne pour inspecter le parcours complet
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn-reset-filters"
+            *ngIf="actorFilter() !== 'all' || eventFilter() !== 'all' || estateFilter() || searchQuery"
+            (click)="resetActivityFilters()"
+          >
+            Réinitialiser les filtres
+          </button>
+        </div>
+
+        <!-- Filters Toolbar -->
+        <div class="filters-toolbar">
+          <div class="search-input-box">
+            <lucide-icon [img]="SearchIcon" class="search-ico"></lucide-icon>
+            <input
+              type="text"
+              [(ngModel)]="searchQuery"
+              (input)="onSearchInput()"
+              placeholder="Rechercher un nom, email, cité, action ou IP..."
+              class="filter-input"
+            />
+          </div>
+
+          <select class="filter-select" [ngModel]="actorFilter()" (ngModelChange)="actorFilter.set($event); onFilterChange()">
+            <option value="all">Tous les profils</option>
+            <option value="visitors">Visiteurs anonymes</option>
+            <option value="students">Étudiants / Inscrits</option>
+            <option value="owners">Bailleurs</option>
+          </select>
+
+          <select class="filter-select" [ngModel]="eventFilter()" (ngModelChange)="eventFilter.set($event); onFilterChange()">
+            <option value="all">Toutes les actions</option>
+            <option value="estate_view">Consultations de cités</option>
+            <option value="search">Recherches & Carte</option>
+            <option value="booking">Réservations</option>
+            <option value="contact">Messages & Contacts</option>
+            <option value="review">Avis & Notes</option>
+            <option value="auth">Connexions & Inscriptions</option>
+            <option value="page_view">Navigation pages</option>
+          </select>
+
+          <select class="filter-select" [ngModel]="estateFilter()" (ngModelChange)="estateFilter.set($event); onFilterChange()">
+            <option value="">Toutes les cités</option>
+            <option *ngFor="let est of allEstatesList" [value]="est.id">{{ est.name }}</option>
+          </select>
+        </div>
+
+        <!-- Full Chronological Stream -->
+        <div class="full-feed-list" *ngIf="activityFeed.length > 0; else emptyFeedTpl">
+          <div
+            class="full-feed-row"
+            *ngFor="let ev of activityFeed"
+            (click)="openVisitorJourney(ev.session_key, ev.user_id)"
+          >
+            <div
+              class="ev-ico-box lg"
+              [style.background]="getEventStyle(ev.event_type).bg"
+              [style.color]="getEventStyle(ev.event_type).color"
+            >
+              <lucide-icon [img]="getEventStyle(ev.event_type).icon" class="ico-18"></lucide-icon>
+            </div>
+
+            <div class="ff-content">
+              <div class="ff-header">
+                <div class="ff-actor-wrap">
+                  <span class="ff-actor">{{ ev.actor_name }}</span>
+                  <span class="role-badge" [ngClass]="getRoleClass(ev.actor_role)">{{ ev.actor_role }}</span>
+                  <span class="ff-type-tag" [style.color]="getEventStyle(ev.event_type).color">
+                    {{ getEventStyle(ev.event_type).tag }}
+                  </span>
+                </div>
+                <div class="ff-timestamps">
+                  <span class="ff-rel">{{ formatRelativeTime(ev.created_at) }}</span>
+                  <span class="ff-exact">{{ formatExactDate(ev.created_at) }}</span>
+                </div>
+              </div>
+
+              <div class="ff-action">{{ ev.action_label }}</div>
+
+              <div class="ff-meta-row">
+                <span class="ff-meta-chip" *ngIf="ev.estate_name">
+                  <lucide-icon [img]="HomeIcon" class="ico-12"></lucide-icon>
+                  {{ ev.estate_name }}
+                </span>
+                <span class="ff-meta-chip">
+                  <lucide-icon [img]="getDeviceIcon(ev.device_type)" class="ico-12"></lucide-icon>
+                  {{ getDeviceLabel(ev.device_type) }}{{ ev.browser ? ' · ' + ev.browser : '' }}
+                </span>
+                <span class="ff-meta-chip" *ngIf="ev.ip_address">IP : {{ ev.ip_address }}</span>
+                <span class="ff-meta-chip" *ngIf="ev.actor_email">{{ ev.actor_email }}</span>
+                <span class="ff-inspect-link">Voir tout son parcours →</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </ng-container>
+
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <!-- TAB 3: CITÉS QUI INTÉRESSENT & MEILLEURS CHOIX               -->
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <ng-container *ngIf="activeTab() === 'hostels'">
+
+      <!-- Top Best Choices Cards -->
+      <section class="panel-card mb-section">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Les Meilleurs Choix sur Eyang Estate</h2>
+            <p class="panel-subtitle">
+              Évaluation combinant la note des étudiants, les réservations, la fiabilité des équipements (forage, groupe, WiFi, sécurité) et l’attractivité
+            </p>
+          </div>
+        </div>
+
+        <div class="best-grid-full" *ngIf="bestChoiceEstates.length > 0; else emptyFeedTpl">
+          <div class="best-full-card" *ngFor="let b of bestChoiceEstates | slice:0:6">
+            <div class="bfc-top">
+              <span class="bc-badge" [class.top-one]="b.rank === 1">{{ b.badge }}</span>
+              <span class="bfc-score">Score <strong>{{ b.best_choice_score }}/100</strong></span>
+            </div>
+            <div class="bfc-head">
+              <div class="hr-thumb lg">
+                <img *ngIf="b.image" [src]="b.image" [alt]="b.name" loading="lazy" />
+                <lucide-icon *ngIf="!b.image" [img]="HomeIcon" class="ico-20 muted-ico"></lucide-icon>
+              </div>
+              <div class="bfc-info">
+                <a [routerLink]="['/housing', b.id]" class="bfc-name">{{ b.name }}</a>
+                <div class="bfc-sub">{{ b.location }} · Bailleur : {{ b.owner_name }}</div>
+                <div class="bfc-price">{{ formatPrice(b.min_price) }} / mois</div>
+              </div>
+            </div>
+            <p class="bfc-reason">{{ b.reason }}</p>
+            <div class="bc-perks" *ngIf="b.perks?.length">
+              <span class="perk-chip" *ngFor="let p of b.perks">{{ p }}</span>
+            </div>
+            <div class="bfc-stats-bar">
+              <div><strong>{{ b.views_count }}</strong><span>Vues</span></div>
+              <div><strong>{{ b.bookings_count }}</strong><span>Réservations</span></div>
+              <div><strong>★ {{ b.rating || '–' }}</strong><span>Note ({{ b.reviews_count }})</span></div>
+              <div><strong>{{ b.available_rooms }}/{{ b.total_rooms }}</strong><span>Dispo</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Complete Hostel Interest Ranking Table / Mobile Cards -->
+      <section class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Intérêt détaillé par Cité</h2>
+            <p class="panel-subtitle">Comparez quelles cités attirent le plus de visiteurs et génèrent le plus de contacts et réservations</p>
+          </div>
+        </div>
+
+        <div class="table-responsive" *ngIf="topInterestingEstates.length > 0">
+          <table class="intel-table">
+            <thead>
+              <tr>
+                <th>Rang & Cité</th>
+                <th>Vues</th>
+                <th>Visiteurs Uniques</th>
+                <th>Chambres Inspectées</th>
+                <th>Contacts / Messages</th>
+                <th>Réservations</th>
+                <th>Conversion</th>
+                <th>Disponibilité</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let h of topInterestingEstates; let i = index">
+                <td>
+                  <div class="td-estate">
+                    <span class="td-rank">#{{ i + 1 }}</span>
+                    <div>
+                      <a [routerLink]="['/housing', h.id]" class="td-name">{{ h.name }}</a>
+                      <div class="td-sub">{{ h.location }} · {{ formatPrice(h.min_price) }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td><strong>{{ h.views_count }}</strong></td>
+                <td>{{ h.unique_visitors }}</td>
+                <td>{{ h.room_views }}</td>
+                <td>{{ h.inquiries_count }}</td>
+                <td><span class="booking-pill">{{ h.bookings_count }}</span></td>
+                <td>
+                  <span class="conv-badge" [class.high]="h.conversion_rate >= 15">
+                    {{ h.conversion_rate }}%
+                  </span>
+                </td>
+                <td>{{ h.available_rooms }} / {{ h.total_rooms }} libre(s)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </ng-container>
+
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <!-- TAB 4: VISITEURS & PARCOURS                                  -->
+    <!-- ════════════════════════════════════════════════════════════ -->
+    <ng-container *ngIf="activeTab() === 'visitors'">
+
+      <!-- Audience Breakdown Cards -->
+      <section class="dual-panels mb-section">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Appareils utilisés par les visiteurs</h2>
+              <p class="panel-subtitle">Répartition Mobile, Ordinateur et Tablette</p>
+            </div>
+          </div>
+          <div class="breakdown-bars">
+            <div class="bd-item">
+              <div class="bd-label-row">
+                <span><lucide-icon [img]="SmartphoneIcon" class="ico-14"></lucide-icon> Téléphones mobiles</span>
+                <strong>{{ visitorBreakdown.by_device?.mobile || 0 }} ({{ devicePct('mobile') }}%)</strong>
+              </div>
+              <div class="bd-track"><div class="bd-fill blue" [style.width.%]="devicePct('mobile')"></div></div>
+            </div>
+            <div class="bd-item">
+              <div class="bd-label-row">
+                <span><lucide-icon [img]="MonitorIcon" class="ico-14"></lucide-icon> Ordinateurs</span>
+                <strong>{{ visitorBreakdown.by_device?.desktop || 0 }} ({{ devicePct('desktop') }}%)</strong>
+              </div>
+              <div class="bd-track"><div class="bd-fill green" [style.width.%]="devicePct('desktop')"></div></div>
+            </div>
+            <div class="bd-item">
+              <div class="bd-label-row">
+                <span><lucide-icon [img]="TabletIcon" class="ico-14"></lucide-icon> Tablettes</span>
+                <strong>{{ visitorBreakdown.by_device?.tablet || 0 }} ({{ devicePct('tablet') }}%)</strong>
+              </div>
+              <div class="bd-track"><div class="bd-fill purple" [style.width.%]="devicePct('tablet')"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Profils des visiteurs</h2>
+              <p class="panel-subtitle">Visiteurs non connectés vs étudiants et bailleurs identifiés</p>
+            </div>
+          </div>
+          <div class="breakdown-bars">
+            <div class="bd-item">
+              <div class="bd-label-row">
+                <span>Visiteurs anonymes (non connectés)</span>
+                <strong>{{ visitorBreakdown.by_actor?.anonymous || 0 }} ({{ actorPct('anonymous') }}%)</strong>
+              </div>
+              <div class="bd-track"><div class="bd-fill slate" [style.width.%]="actorPct('anonymous')"></div></div>
+            </div>
+            <div class="bd-item">
+              <div class="bd-label-row">
+                <span>Étudiants & Parents connectés</span>
+                <strong>{{ visitorBreakdown.by_actor?.student || 0 }} ({{ actorPct('student') }}%)</strong>
+              </div>
+              <div class="bd-track"><div class="bd-fill blue" [style.width.%]="actorPct('student')"></div></div>
+            </div>
+            <div class="bd-item">
+              <div class="bd-label-row">
+                <span>Bailleurs connectés</span>
+                <strong>{{ visitorBreakdown.by_actor?.owner || 0 }} ({{ actorPct('owner') }}%)</strong>
+              </div>
+              <div class="bd-track"><div class="bd-fill green" [style.width.%]="actorPct('owner')"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- All Visitor Sessions List -->
+      <section class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Sessions Visiteurs & Utilisateurs</h2>
+            <p class="panel-subtitle">Cliquez sur n’importe quel visiteur pour consulter l’intégralité des pages et cités qu’il a visitées</p>
+          </div>
+        </div>
+
+        <div class="visitor-sessions-grid" *ngIf="recentSessions.length > 0; else emptyFeedTpl">
+          <button
+            type="button"
+            class="visitor-session-card"
+            *ngFor="let s of recentSessions"
+            (click)="openVisitorJourney(s.session_key, s.user_id)"
+          >
+            <div class="vs-top">
+              <div class="vs-identity">
+                <span class="online-indicator" [class.online]="s.is_online"></span>
+                <span class="vs-name">{{ s.actor_name }}</span>
+                <span class="role-badge sm" [ngClass]="getRoleClass(s.actor_role)">{{ s.actor_role }}</span>
+              </div>
+              <span class="vs-last">{{ formatRelativeTime(s.last_seen) }}</span>
+            </div>
+
+            <div class="vs-tech">
+              <span>
+                <lucide-icon [img]="getDeviceIcon(s.device_type)" class="ico-13"></lucide-icon>
+                {{ getDeviceLabel(s.device_type) }} · {{ s.os }} · {{ s.browser }}
+              </span>
+              <span *ngIf="s.ip_address">· IP {{ s.ip_address }}</span>
+            </div>
+
+            <div class="vs-estates" *ngIf="s.estates_viewed?.length > 0">
+              <span class="vs-est-label">Cités consultées :</span>
+              <span class="perk-chip" *ngFor="let en of s.estates_viewed">{{ en }}</span>
+            </div>
+            <div class="vs-estates muted" *ngIf="!s.estates_viewed?.length">
+              Dernière page : {{ s.current_page_label }}
+            </div>
+
+            <div class="vs-footer">
+              <span><strong>{{ s.page_views_count }}</strong> page(s) vue(s) · <strong>{{ s.actions_count }}</strong> action(s)</span>
+              <span class="vs-cta">Ouvrir l’historique →</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+    </ng-container>
+
+    <ng-template #emptyFeedTpl>
+      <div class="empty-state">
+        <p class="empty-text">Aucune activité correspondant à ces critères sur cette période.</p>
+      </div>
+    </ng-template>
 
   </main>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- SLIDE-OVER DRAWER: PARCOURS COMPLET DU VISITEUR / UTILISATEUR -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <div class="journey-backdrop" *ngIf="journeyOpen()" (click)="closeVisitorJourney()">
+    <aside class="journey-drawer" (click)="$event.stopPropagation()" aria-label="Détail du parcours visiteur">
+
+      <div class="jd-header">
+        <div>
+          <span class="jd-overline">Parcours détaillé</span>
+          <h3 class="jd-title" *ngIf="journeyData()?.profile as p">{{ p.actor_name }}</h3>
+          <h3 class="jd-title" *ngIf="!journeyData()">Chargement du profil...</h3>
+        </div>
+        <button type="button" class="jd-close" (click)="closeVisitorJourney()" aria-label="Fermer">
+          <lucide-icon [img]="XIcon" class="ico-18"></lucide-icon>
+        </button>
+      </div>
+
+      <div *ngIf="journeyLoading()" class="loader-center">
+        <div class="custom-spinner"></div>
+        <span class="loader-label">Récupération de l’historique complet...</span>
+      </div>
+
+      <div class="jd-body" *ngIf="!journeyLoading() && journeyData() as jd">
+
+        <!-- Visitor / User Identity Summary -->
+        <div class="jd-profile-box">
+          <div class="jdp-row">
+            <span class="role-badge" [ngClass]="getRoleClass(jd.profile.actor_role)">{{ jd.profile.actor_role }}</span>
+            <span class="jdp-events">{{ jd.profile.total_events }} action(s) enregistrée(s)</span>
+          </div>
+          <div class="jdp-meta-grid">
+            <div *ngIf="jd.profile.actor_email"><span>Email :</span> <strong>{{ jd.profile.actor_email }}</strong></div>
+            <div *ngIf="jd.profile.phone"><span>Téléphone :</span> <strong>{{ jd.profile.phone }}</strong></div>
+            <div><span>Appareil :</span> <strong>{{ getDeviceLabel(jd.profile.device_type) }} ({{ jd.profile.os || 'OS' }} · {{ jd.profile.browser || 'Web' }})</strong></div>
+            <div *ngIf="jd.profile.ip_address"><span>Adresse IP :</span> <strong>{{ jd.profile.ip_address }}</strong></div>
+            <div *ngIf="jd.profile.first_seen"><span>Première visite :</span> <strong>{{ formatExactDate(jd.profile.first_seen) }}</strong></div>
+            <div *ngIf="jd.profile.last_seen"><span>Dernière activité :</span> <strong>{{ formatExactDate(jd.profile.last_seen) }}</strong></div>
+          </div>
+        </div>
+
+        <!-- Cités qui ont intéressé ce visiteur -->
+        <div class="jd-section" *ngIf="jd.interested_estates?.length > 0">
+          <h4 class="jd-sec-title">Cités qui ont intéressé cette personne ({{ jd.interested_estates.length }})</h4>
+          <div class="jd-estates-list">
+            <div class="jd-estate-item" *ngFor="let ie of jd.interested_estates">
+              <div>
+                <a [routerLink]="['/housing', ie.estate_id]" (click)="closeVisitorJourney()" class="jd-est-name">
+                  {{ ie.estate_name }}
+                </a>
+                <div class="jd-est-sub">{{ ie.location }} · {{ ie.views }} consultation(s)</div>
+              </div>
+              <div class="jd-est-tags">
+                <span class="jd-flag booked" *ngIf="ie.booked">Réservé</span>
+                <span class="jd-flag contacted" *ngIf="ie.contacted">Contacté</span>
+                <span class="jd-flag reviewed" *ngIf="ie.reviewed">Avis laissé</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step-by-step Chronological Timeline -->
+        <div class="jd-section">
+          <h4 class="jd-sec-title">Chronologie complète des actions</h4>
+          <div class="jd-timeline">
+            <div class="jdt-item" *ngFor="let t of jd.timeline">
+              <div
+                class="jdt-dot"
+                [style.background]="getEventStyle(t.event_type).color"
+              ></div>
+              <div class="jdt-card">
+                <div class="jdt-top">
+                  <span class="jdt-tag" [style.color]="getEventStyle(t.event_type).color">
+                    {{ getEventStyle(t.event_type).tag }}
+                  </span>
+                  <span class="jdt-date">{{ formatExactDate(t.created_at) }}</span>
+                </div>
+                <div class="jdt-label">{{ t.action_label }}</div>
+                <div class="jdt-path" *ngIf="t.path">Page : {{ t.path }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </div>
+
 </div>

@@ -11,6 +11,7 @@ import {
   EstateService, Estate, EstateFilters,
 } from '../../services/estate.service';
 import { AuthService } from '../../services/auth.service';
+import { ActivityTrackerService } from '../../services/activity-tracker.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
@@ -54,6 +55,7 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
   private estateService = inject(EstateService);
   private auth          = inject(AuthService);
   private translate     = inject(TranslateService);
+  private tracker       = inject(ActivityTrackerService);
   router                = inject(Router);
 
   // ── UI state ──────────────────────────────────────────────────────────
@@ -171,13 +173,17 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
   // ── Server-side search ────────────────────────────────────────────────
   triggerSearch(): void {
     const f: EstateFilters = { status: 'published' };
+    const tags: string[] = [];
     if (this.filterLocation())   f.location   = this.filterLocation();
-    if (this.filterGenerator() != null)  f.generator  = this.filterGenerator() ? 'true' : 'false';
-    if (this.filterForage() != null)     f.forage     = this.filterForage() ? 'true' : 'false';
-    if (this.filterRestaurant() != null) f.restaurant = this.filterRestaurant() ? 'true' : 'false';
-    if (this.filterWifi() != null)       f.wifi       = this.filterWifi() ? 'true' : 'false';
-    if (this.filterPlayground() != null) f.playground = this.filterPlayground() ? 'true' : 'false';
+    if (this.filterGenerator() != null) { f.generator = this.filterGenerator() ? 'true' : 'false'; if (this.filterGenerator()) tags.push('Groupe élec.'); }
+    if (this.filterForage() != null)    { f.forage    = this.filterForage() ? 'true' : 'false'; if (this.filterForage()) tags.push('Forage'); }
+    if (this.filterRestaurant() != null){ f.restaurant= this.filterRestaurant() ? 'true' : 'false'; if (this.filterRestaurant()) tags.push('Restaurant'); }
+    if (this.filterWifi() != null)      { f.wifi      = this.filterWifi() ? 'true' : 'false'; if (this.filterWifi()) tags.push('WiFi'); }
+    if (this.filterPlayground() != null){ f.playground= this.filterPlayground() ? 'true' : 'false'; }
     if (this.filterMinPrice())   f.min_price  = this.filterMinPrice()!;
+    if (this.filterLocation() || tags.length > 0) {
+      this.tracker.trackSearch(this.filterLocation(), tags, '/map-search');
+    }
     if (this.filterMaxPrice())   f.max_price  = this.filterMaxPrice()!;
     if (this.filterMaxDist())    f.max_dist   = this.filterMaxDist()!;
     

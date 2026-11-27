@@ -17,9 +17,15 @@
       <!-- PRINCIPAL -->
       <li class="nav-section-label">Principal</li>
       <li>
-        <a routerLink="/app-admin/overview" routerLinkActive="active" class="nav-link" (click)="navClick()">
+        <a routerLink="/app-admin/overview" [queryParams]="{}" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-link" (click)="navClick()">
           <lucide-icon [img]="DashboardIcon" class="nav-icon"></lucide-icon>
           <span>{{ 'sidebar.overview' | translate }}</span>
+        </a>
+      </li>
+      <li>
+        <a routerLink="/app-admin/overview" [queryParams]="{ tab: 'activity' }" routerLinkActive="active" class="nav-link" (click)="navClick()">
+          <lucide-icon [img]="EyeIcon" class="nav-icon"></lucide-icon>
+          <span>Activités & Visiteurs</span>
         </a>
       </li>
       <li>

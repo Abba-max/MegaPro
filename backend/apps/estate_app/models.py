@@ -516,3 +516,104 @@ class UserProfile(models.Model):
         return f"Profile of {self.user.username}"
 
 
+class VisitorSession(models.Model):
+    DEVICE_CHOICES = (
+        ('mobile', 'Mobile'),
+        ('tablet', 'Tablette'),
+        ('desktop', 'Ordinateur'),
+    )
+    session_key = models.CharField(max_length=64, unique=True, db_index=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='visitor_sessions'
+    )
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.TextField(blank=True, default='')
+    device_type = models.CharField(max_length=20, choices=DEVICE_CHOICES, default='desktop')
+    browser = models.CharField(max_length=60, blank=True, default='')
+    os = models.CharField(max_length=60, blank=True, default='')
+    referrer = models.CharField(max_length=500, blank=True, default='')
+    landing_page = models.CharField(max_length=255, blank=True, default='/')
+    current_page = models.CharField(max_length=255, blank=True, default='/')
+    current_estate = models.ForeignKey(
+        Estate, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='active_visitor_sessions'
+    )
+    page_views_count = models.PositiveIntegerField(default=0)
+    actions_count = models.PositiveIntegerField(default=0)
+    first_seen = models.DateTimeField(auto_now_add=True, db_index=True)
+    last_seen = models.DateTimeField(auto_now=True, db_index=True)
+
+    class Meta:
+        ordering = ['-last_seen']
+
+    def __str__(self):
+        who = self.user.username if self.user else f"Visiteur #{self.session_key[:6].upper()}"
+        return f"{who} ({self.device_type})"
+
+
+class ActivityEvent(models.Model):
+    EVENT_TYPES = (
+        ('page_view', 'Visite de page'),
+        ('estate_view', 'Consultation de cité'),
+        ('room_view', 'Consultation de chambre'),
+        ('search', 'Recherche / Filtrage'),
+        ('map_explore', 'Exploration carte'),
+        ('favorite_add', 'Ajout favori'),
+        ('favorite_remove', 'Retrait favori'),
+        ('contact_click', 'Clic contact / réservation'),
+        ('contact_submit', 'Demande de contact'),
+        ('message_start', 'Ouverture discussion'),
+        ('message_send', 'Message envoyé'),
+        ('booking_created', 'Réservation effectuée'),
+        ('booking_accepted', 'Réservation acceptée'),
+        ('booking_rejected', 'Réservation refusée'),
+        ('booking_cancelled', 'Réservation annulée'),
+        ('review_created', 'Avis publié'),
+        ('review_liked', 'Avis aimé'),
+        ('estate_created', 'Cité publiée'),
+        ('estate_updated', 'Cité modifiée'),
+        ('auth_login', 'Connexion'),
+        ('auth_signup', 'Inscription'),
+        ('auth_logout', 'Déconnexion'),
+    )
+    session = models.ForeignKey(
+        VisitorSession, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='events'
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='activity_events'
+    )
+    estate = models.ForeignKey(
+        Estate, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='activity_events'
+    )
+    room_category = models.ForeignKey(
+        RoomCategory, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='activity_events'
+    )
+    event_type = models.CharField(max_length=40, choices=EVENT_TYPES, db_index=True)
+    action_label = models.CharField(max_length=255)
+    path = models.CharField(max_length=255, blank=True, default='')
+    metadata = models.JSONField(default=dict, blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    device_type = models.CharField(max_length=20, default='desktop')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['event_type', '-created_at']),
+            models.Index(fields=['estate', 'event_type']),
+            models.Index(fields=['user', '-created_at']),
+        ]
+
+    def __str__(self):
+        who = self.user.username if self.user else (
+            f"#{self.session.session_key[:6]}" if self.session else "Anonyme"
+        )
+        return f"[{self.event_type}] {who}: {self.action_label}"
+
+
+

@@ -6,7 +6,7 @@ import {
   LucideAngularModule,
   LayoutDashboard, Users, Home, Calendar, Star,
   BarChart2, Settings, LogOut, Globe, ShieldCheck, X,
-  Mail, Activity, FileText, ShieldAlert
+  Mail, Activity, FileText, ShieldAlert, Eye
 } from 'lucide-angular';
 import { AuthService } from '../../services/auth.service';
 
@@ -36,6 +36,7 @@ export class SidebarComponent {
   readonly MonitoringIcon = Activity;
   readonly LogsIcon       = FileText;
   readonly BanIcon        = ShieldAlert;
+  readonly EyeIcon        = Eye;
 
   constructor(private authService: AuthService, private router: Router) {}
 

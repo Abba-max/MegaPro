@@ -13,6 +13,7 @@ import {
 } from 'lucide-angular';
 import { EstateService, Estate, Review, Conversation, RoomCategory, AverageRating, getAbsoluteUrl,Supplement, EstateCharacteristic} from '../../services/estate.service';
 import { AuthService, User } from '../../services/auth.service';
+import { ActivityTrackerService } from '../../services/activity-tracker.service';
 import { RoomGalleryComponent } from '../../components/room-gallery/room-gallery.component';
 export interface Toast {
   id: number;
@@ -162,7 +163,8 @@ get paidSupplements(): Supplement[] {
     private router: Router,
     private estateService: EstateService,
     private authService: AuthService,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private tracker: ActivityTrackerService
   ) {}
 
   ngOnInit(): void {
@@ -283,6 +285,9 @@ private loadSupplementsAndCharacteristics(estateId: number): void {
 
   selectRoomCategory(rc: RoomCategory): void {
     this.selectedRoomCategory = rc;
+    if (this.housing) {
+      this.tracker.trackRoomView(this.housing.id, this.housing.name, rc.id, rc.name);
+    }
   }
 
   clearRoomCategory(): void {
@@ -443,6 +448,9 @@ private loadSupplementsAndCharacteristics(estateId: number): void {
   // ── Messaging ─────────────────────────────────────────────
 
   openMessageModal(): void {
+    if (this.housing) {
+      this.tracker.trackContactClick(this.housing.id, this.housing.name, 'chat');
+    }
     if (!this.currentUser) {
       this.showToast('Connectez-vous pour envoyer un message', 'info');
       this.openLogin();
@@ -525,7 +533,12 @@ private loadSupplementsAndCharacteristics(estateId: number): void {
   nextPhoto(): void { this.activePhotoIndex = (this.activePhotoIndex + 1) % this.photos.length; }
   openLightbox(i: number): void { this.activePhotoIndex = i; this.showLightbox = true; }
   closeLightbox(): void { this.showLightbox = false; }
-  openContact(): void { this.showContactModal = true; }
+  openContact(): void {
+    this.showContactModal = true;
+    if (this.housing) {
+      this.tracker.trackContactClick(this.housing.id, this.housing.name, 'booking_modal');
+    }
+  }
   closeContact(): void { this.showContactModal = false; }
   openLogin(): void { this.router.navigate(['/login']); }
 

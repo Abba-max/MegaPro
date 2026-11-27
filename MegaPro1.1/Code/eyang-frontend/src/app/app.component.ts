@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { SiteSettingsService } from './services/site-settings.service';
+import { ActivityTrackerService } from './services/activity-tracker.service';
 
 @Component({
   selector: 'app-root',
@@ -12,16 +13,17 @@ import { SiteSettingsService } from './services/site-settings.service';
 export class AppComponent implements OnInit {
   constructor(
     private translate: TranslateService,
-    private siteSettings: SiteSettingsService
+    private siteSettings: SiteSettingsService,
+    private activityTracker: ActivityTrackerService
   ) {}
 
   ngOnInit(): void {
-    // 1. Apply saved language from settings (falls back to localStorage → 'fr')
     const savedLang = this.siteSettings.language
       || localStorage.getItem('lang') as 'fr' | 'en'
       || 'fr';
     this.translate.setDefaultLang('fr');
     this.translate.use(savedLang);
+    this.activityTracker.init();
   }
 }
 

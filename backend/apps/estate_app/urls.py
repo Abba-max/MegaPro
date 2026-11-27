@@ -38,6 +38,11 @@ from .api_views import (
     # cinetpay_notify_view,
     # payment_status_view,
 )
+from .analytics_views import (
+    track_activity_view,
+    admin_analytics_view,
+    admin_visitor_journey_view,
+)
 from .health_view import health_check
 
 # ── DRF Router (handles CRUD + custom @action endpoints automatically) ────────
@@ -97,6 +102,11 @@ urlpatterns = [
     path('api/admin/logs/system/',  admin_system_logs_view,   name='admin-system-logs'),
     path('api/admin/logs/audit/',   admin_audit_logs_view,    name='admin-audit-logs'),
     path('api/admin/banned-words/', admin_banned_words_view,  name='admin-banned-words'),
+
+    # ── Visitor & User Activity Tracking + Analytics ──────────────────────
+    path('api/activity/track/',         track_activity_view,        name='activity-track'),
+    path('api/admin/analytics/',        admin_analytics_view,       name='admin-analytics'),
+    path('api/admin/visitors/journey/', admin_visitor_journey_view, name='admin-visitor-journey'),
 
     # ── Payment endpoints (Temporarily disabled) ──────────────────────────
     # path('api/payments/initiate/<int:order_id>/',  initiate_payment_view, name='payment-initiate'),
