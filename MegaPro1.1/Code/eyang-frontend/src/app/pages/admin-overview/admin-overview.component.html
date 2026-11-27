@@ -141,8 +141,8 @@
         <div class="mini-feed" *ngIf="recentHighlights.length > 0; else noAct">
           <a
             *ngFor="let ev of recentHighlights"
-            routerLink="/app-admin/analytics"
-            [queryParams]="{ tab: 'history' }"
+            routerLink="/app-admin/analytics/journey"
+            [queryParams]="{ session_key: ev.session_key || null, user_id: ev.user_id || null, from_tab: 'history' }"
             class="mini-row"
           >
             <div class="mini-main">

@@ -256,17 +256,10 @@ export class AdminAnalyticsComponent implements OnInit, OnDestroy {
 
   openJourney(sessionKey?: string | null, userId?: number | null): void {
     if (!sessionKey && !userId) return;
-    this.journeyOpen.set(true);
-    this.journeyLoading.set(true);
-    this.journeyData.set(null);
-    this.drawerPage.set(1);
-
-    this.estateService.getVisitorJourney({ session_key: sessionKey, user_id: userId })
-      .pipe(catchError(() => of(null)))
-      .subscribe(res => {
-        this.journeyLoading.set(false);
-        this.journeyData.set(res);
-      });
+    const qp: Record<string, any> = { from_tab: this.activeSubTab() };
+    if (sessionKey) qp['session_key'] = sessionKey;
+    if (userId) qp['user_id'] = userId;
+    this.router.navigate(['/app-admin/analytics/journey'], { queryParams: qp });
   }
 
   closeJourney(): void {

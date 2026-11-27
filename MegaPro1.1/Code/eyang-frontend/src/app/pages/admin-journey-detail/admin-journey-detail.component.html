@@ -1,0 +1,325 @@
+<div class="journey-page">
+
+  <!-- ── Top Navigation Bar ─────────────────────────────────────── -->
+  <header class="jp-topbar">
+    <button type="button" class="back-btn" (click)="goBack()">
+      <lucide-icon [img]="BackIcon" class="ico-15"></lucide-icon>
+      <span>Retour aux analyses</span>
+    </button>
+
+    <button type="button" class="refresh-btn" (click)="load()" [disabled]="isLoading()">
+      <lucide-icon [img]="RotateCwIcon" class="ico-15" [class.spin]="isLoading()"></lucide-icon>
+      <span>Actualiser</span>
+    </button>
+  </header>
+
+  <!-- Loading & Error -->
+  <div *ngIf="isLoading()" class="center-state">
+    <div class="spinner"></div>
+    <span>Chargement du dossier d’activité complet...</span>
+  </div>
+
+  <div *ngIf="!isLoading() && hasError()" class="err-card">
+    <span>Impossible de trouver ce parcours visiteur ou utilisateur.</span>
+    <button type="button" (click)="goBack()">Retour</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- MAIN DEDICATED JOURNEY CONTENT                                -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <main *ngIf="!isLoading() && !hasError() && profile() as p" class="jp-content">
+
+    <!-- 1. Clean Identity & Summary Card -->
+    <section class="identity-card">
+      <div class="id-top">
+        <div class="id-person">
+          <div class="id-avatar">{{ p.initials }}</div>
+          <div>
+            <div class="id-name-row">
+              <h1 class="id-name">{{ p.actor_name }}</h1>
+              <span class="role-tag" [ngClass]="getRoleClass(p.actor_role)">{{ p.actor_role }}</span>
+              <span class="live-tag" *ngIf="p.is_online">En ligne actuellement</span>
+            </div>
+            <p class="id-sub">
+              <span *ngIf="p.actor_email">{{ p.actor_email }} · </span>
+              <span *ngIf="p.phone">Tél : {{ p.phone }} · </span>
+              <span>Dernière activité : {{ relTime(p.last_seen) }} ({{ exactDate(p.last_seen) }})</span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Simple Summary Counters -->
+      <div class="id-kpis">
+        <div class="id-kpi">
+          <strong>{{ p.total_events }}</strong>
+          <span>Actions enregistrées</span>
+        </div>
+        <div class="id-kpi">
+          <strong>{{ p.page_views_total }}</strong>
+          <span>Pages consultées</span>
+        </div>
+        <div class="id-kpi">
+          <strong>{{ p.estates_interested_count }}</strong>
+          <span>Cité(s) regardée(s)</span>
+        </div>
+        <div class="id-kpi">
+          <strong>{{ p.bookings_count + p.inquiries_count }}</strong>
+          <span>Réservations & contacts</span>
+        </div>
+      </div>
+
+      <!-- Technical & Session Info Row -->
+      <div class="id-tech-bar">
+        <span>Appareil principal : <strong>{{ getDeviceLabel(p.device_type) }} ({{ p.os || 'OS' }} · {{ p.browser || 'Web' }})</strong></span>
+        <span *ngIf="p.ip_address">Adresse IP : <strong>{{ p.ip_address }}</strong></span>
+        <span *ngIf="p.landing_page">Page d’entrée : <strong>{{ p.landing_page }}</strong></span>
+        <span *ngIf="p.first_seen">Première visite : <strong>{{ exactDate(p.first_seen) }}</strong></span>
+      </div>
+    </section>
+
+    <!-- 2. Clean Sub-tabs for this Visitor / User -->
+    <nav class="detail-tabs" aria-label="Sections du parcours">
+      <button type="button" class="d-tab" [class.active]="activeTab() === 'timeline'" (click)="selectTab('timeline')">
+        Chronologie des actions ({{ filteredTimeline().length }})
+      </button>
+      <button type="button" class="d-tab" [class.active]="activeTab() === 'estates'" (click)="selectTab('estates')">
+        Cités qui l’intéressent ({{ interestedEstates().length }})
+      </button>
+      <button type="button" class="d-tab" [class.active]="activeTab() === 'engagements'" (click)="selectTab('engagements')">
+        Recherches, Réservations & Avis ({{ allEngagements().length }})
+      </button>
+      <button type="button" class="d-tab" [class.active]="activeTab() === 'sessions'" (click)="selectTab('sessions')">
+        Appareils & Sessions ({{ sessionsHistory().length }})
+      </button>
+    </nav>
+
+    <!-- ────────────────────────────────────────────────────────── -->
+    <!-- SUB-TAB 1: CHRONOLOGIE COMPLÈTE (PAGINATED)                -->
+    <!-- ────────────────────────────────────────────────────────── -->
+    <section *ngIf="activeTab() === 'timeline'" class="surface-box">
+      <div class="filter-row">
+        <div class="search-box">
+          <lucide-icon [img]="SearchIcon" class="s-ico"></lucide-icon>
+          <input
+            type="text"
+            [ngModel]="searchText()"
+            (ngModelChange)="searchText.set($event); onFilterUpdate()"
+            placeholder="Filtrer ses actions, cités ou pages..."
+          />
+        </div>
+
+        <select [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event); onFilterUpdate()">
+          <option value="all">Toutes ses actions</option>
+          <option value="estate_view">Consultations de cités & chambres</option>
+          <option value="search">Recherches & carte</option>
+          <option value="booking">Réservations</option>
+          <option value="contact">Messages & demandes de contact</option>
+          <option value="review">Avis</option>
+          <option value="auth">Connexions & inscription</option>
+          <option value="page_view">Navigation pages</option>
+        </select>
+
+        <button
+          type="button"
+          class="clear-btn"
+          *ngIf="typeFilter() !== 'all' || searchText()"
+          (click)="resetTimelineFilters()"
+        >
+          Réinitialiser
+        </button>
+      </div>
+
+      <ng-container *ngIf="pagedTimeline() as pg">
+        <div class="rows-list" *ngIf="pg.total > 0; else emptyTpl">
+          <div class="detail-row" *ngFor="let t of pg.items">
+            <div
+              class="row-ico"
+              [style.background]="getEventStyle(t.event_type).bg"
+              [style.color]="getEventStyle(t.event_type).color"
+            >
+              <lucide-icon [img]="getEventStyle(t.event_type).icon" class="ico-16"></lucide-icon>
+            </div>
+
+            <div class="row-body">
+              <div class="row-top">
+                <span class="ev-tag" [style.color]="getEventStyle(t.event_type).color">
+                  {{ getEventStyle(t.event_type).tag }}
+                </span>
+                <span class="ev-date">{{ exactDate(t.created_at) }} ({{ relTime(t.created_at) }})</span>
+              </div>
+
+              <div class="ev-main-txt">{{ t.action_label }}</div>
+
+              <div class="ev-sub-meta">
+                <a *ngIf="t.estate_id" [routerLink]="['/housing', t.estate_id]" class="estate-link">
+                  Voir la cité « {{ t.estate_name }} » →
+                </a>
+                <span *ngIf="t.room_name">Chambre : <strong>{{ t.room_name }}</strong></span>
+                <span *ngIf="t.path">Page : {{ t.page_label }} (<code>{{ t.path }}</code>)</span>
+                <span>{{ getDeviceLabel(t.device_type) }}{{ t.browser ? ' · ' + t.browser : '' }}</span>
+                <span *ngIf="t.ip_address">IP : {{ t.ip_address }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <ng-container *ngTemplateOutlet="pagerTpl; context: { slice: pg }"></ng-container>
+      </ng-container>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────── -->
+    <!-- SUB-TAB 2: CITÉS CONSULTÉES & INTÉRÊT (PAGINATED)          -->
+    <!-- ────────────────────────────────────────────────────────── -->
+    <section *ngIf="activeTab() === 'estates'" class="surface-box">
+      <ng-container *ngIf="pagedEstates() as pg">
+        <div class="rows-list" *ngIf="pg.total > 0; else noEstatesTpl">
+          <div class="estate-interest-row" *ngFor="let ie of pg.items">
+            <div class="eir-left">
+              <div class="eir-thumb">
+                <img *ngIf="ie.image" [src]="ie.image" [alt]="ie.estate_name" loading="lazy" />
+                <lucide-icon *ngIf="!ie.image" [img]="HomeIcon" class="ico-18 muted"></lucide-icon>
+              </div>
+              <div>
+                <a [routerLink]="['/housing', ie.estate_id]" class="eir-name">{{ ie.estate_name }}</a>
+                <div class="ev-sub-meta">
+                  {{ ie.location }} ({{ ie.distance }}m du campus) · Dès {{ fcfa(ie.min_price) }}
+                </div>
+                <div class="ev-sub-meta" *ngIf="ie.rooms_names?.length">
+                  Chambres regardées : <strong>{{ ie.rooms_names.join(', ') }}</strong>
+                </div>
+                <div class="ev-sub-meta">
+                  Première vue : {{ exactDate(ie.first_seen) }} · Dernière interaction : {{ exactDate(ie.last_interaction) }}
+                </div>
+              </div>
+            </div>
+
+            <div class="eir-right">
+              <div class="eir-counts">
+                <span><strong>{{ ie.views }}</strong> vue(s) fiche</span>
+                <span><strong>{{ ie.rooms_inspected }}</strong> ch. inspectée(s)</span>
+              </div>
+              <div class="eir-flags">
+                <span class="status-pill booked" *ngIf="ie.booked">Réservé</span>
+                <span class="status-pill contacted" *ngIf="ie.contacted">Contacté</span>
+                <span class="status-pill reviewed" *ngIf="ie.reviewed">Avis laissé</span>
+                <span class="status-pill viewed" *ngIf="!ie.booked && !ie.contacted && !ie.reviewed">Consulté</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <ng-container *ngTemplateOutlet="pagerTpl; context: { slice: pg }"></ng-container>
+      </ng-container>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────── -->
+    <!-- SUB-TAB 3: RECHERCHES, RÉSERVATIONS & AVIS (PAGINATED)     -->
+    <!-- ────────────────────────────────────────────────────────── -->
+    <section *ngIf="activeTab() === 'engagements'" class="surface-box">
+      <ng-container *ngIf="pagedEngagements() as pg">
+        <div class="rows-list" *ngIf="pg.total > 0; else noEngageTpl">
+          <div class="detail-row" *ngFor="let item of pg.items">
+            <div class="row-body">
+              <div class="row-top">
+                <span class="status-pill" [style.background]="item.bg" [style.color]="item.color">
+                  {{ item.category }}
+                </span>
+                <span class="ev-date">{{ exactDate(item.created_at) }}</span>
+              </div>
+              <div class="ev-main-txt">{{ item.title }}</div>
+              <div class="ev-sub-meta">
+                <span>{{ item.detail }}</span>
+                <a *ngIf="item.estate_id" [routerLink]="['/housing', item.estate_id]" class="estate-link">
+                  Ouvrir la cité →
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <ng-container *ngTemplateOutlet="pagerTpl; context: { slice: pg }"></ng-container>
+      </ng-container>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────── -->
+    <!-- SUB-TAB 4: APPAREILS & SESSIONS (PAGINATED)                -->
+    <!-- ────────────────────────────────────────────────────────── -->
+    <section *ngIf="activeTab() === 'sessions'" class="surface-box">
+      <ng-container *ngIf="pagedSessions() as pg">
+        <div class="rows-list" *ngIf="pg.total > 0; else emptyTpl">
+          <div class="detail-row" *ngFor="let s of pg.items">
+            <div class="row-ico" style="background:#F1F5F9; color:#334155">
+              <lucide-icon [img]="getDeviceIcon(s.device_type)" class="ico-16"></lucide-icon>
+            </div>
+            <div class="row-body">
+              <div class="row-top">
+                <strong>Session #{{ s.short_id }} · {{ getDeviceLabel(s.device_type) }} ({{ s.os }} · {{ s.browser }})</strong>
+                <span class="ev-date">{{ exactDate(s.last_seen) }}</span>
+              </div>
+              <div class="ev-main-txt">
+                Entrée : {{ s.landing_page }} → Dernière page : <strong>{{ s.current_estate_name || s.current_page }}</strong>
+              </div>
+              <div class="ev-sub-meta">
+                <span><strong>{{ s.page_views_count }}</strong> page(s) vue(s)</span>
+                <span>· <strong>{{ s.actions_count }}</strong> action(s)</span>
+                <span>· Durée : ~{{ s.duration_min }} min</span>
+                <span *ngIf="s.ip_address">· IP : {{ s.ip_address }}</span>
+                <span class="live-tag" *ngIf="s.is_online">Session active</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <ng-container *ngTemplateOutlet="pagerTpl; context: { slice: pg }"></ng-container>
+      </ng-container>
+    </section>
+
+    <!-- ── Universal Pagination Footer ────────────────────────────── -->
+    <ng-template #pagerTpl let-slice="slice">
+      <div class="pager-bar" *ngIf="slice && slice.total > 0">
+        <div class="pager-info">
+          Affichage <strong>{{ slice.startItem }}–{{ slice.endItem }}</strong> sur <strong>{{ slice.total }}</strong>
+          <select class="size-select" [ngModel]="pageSize()" (ngModelChange)="onPageSizeChange($event)">
+            <option [ngValue]="6">6 / page</option>
+            <option [ngValue]="10">10 / page</option>
+            <option [ngValue]="20">20 / page</option>
+          </select>
+        </div>
+
+        <div class="pager-btns" *ngIf="slice.totalPages > 1">
+          <button type="button" class="pg-btn" [disabled]="slice.page <= 1" (click)="goToPage(slice.page - 1, slice.totalPages)">
+            <lucide-icon [img]="PrevIcon" class="ico-14"></lucide-icon>
+            <span>Précédent</span>
+          </button>
+          <button
+            type="button"
+            *ngFor="let pNum of slice.pages"
+            class="pg-num"
+            [class.active]="pNum === slice.page"
+            (click)="goToPage(pNum, slice.totalPages)"
+          >
+            {{ pNum }}
+          </button>
+          <button type="button" class="pg-btn" [disabled]="slice.page >= slice.totalPages" (click)="goToPage(slice.page + 1, slice.totalPages)">
+            <span>Suivant</span>
+            <lucide-icon [img]="NextIcon" class="ico-14"></lucide-icon>
+          </button>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template #emptyTpl>
+      <div class="empty-msg">Aucune donnée correspondant à cette sélection.</div>
+    </ng-template>
+
+    <ng-template #noEstatesTpl>
+      <div class="empty-msg">Cette personne n’a pas encore consulté de fiche de cité spécifique.</div>
+    </ng-template>
+
+    <ng-template #noEngageTpl>
+      <div class="empty-msg">Aucune recherche, réservation, prise de contact ou avis enregistré pour cette personne.</div>
+    </ng-template>
+
+  </main>
+</div>

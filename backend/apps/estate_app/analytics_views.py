@@ -88,6 +88,12 @@ def track_activity_view(request):
     if path.startswith('/app-admin') and event_type == 'page_view':
         return Response({'ok': True, 'ignored': 'admin_nav'}, status=status.HTTP_200_OK)
 
+    # Heartbeat only refreshes VisitorSession.last_seen ("En direct") without adding duplicate timeline rows
+    if metadata.get('heartbeat'):
+        from .activity_tracker import get_or_create_session
+        get_or_create_session(request=request, session_key=session_key or None, path=path, referrer=referrer)
+        return Response({'ok': True, 'heartbeat': True}, status=status.HTTP_200_OK)
+
     estate = None
     estate_id = data.get('estate_id')
     if estate_id:
@@ -717,6 +723,7 @@ def admin_analytics_view(request):
     # ── 8. Filtered Activity Stream ("Qui a fait quoi") ──────────────────────
     feed_qs = (
         events_period
+        .exclude(metadata__heartbeat=True)
         .select_related('user', 'session', 'estate', 'room_category')
         .order_by('-created_at')
     )
@@ -868,7 +875,9 @@ def admin_analytics_view(request):
 @api_view(['GET'])
 @permission_classes([IsEyangAdmin])
 def admin_visitor_journey_view(request):
-    """Returns the complete chronological journey of a visitor or registered user."""
+    """Returns the complete detailed profile, hostel interests, concrete actions, sessions, and timeline."""
+    now = timezone.now()
+    live_cutoff = now - timedelta(minutes=15)
     session_key = (request.query_params.get('session_key') or '').strip()
     user_id = request.query_params.get('user_id')
 
@@ -890,52 +899,79 @@ def admin_visitor_journey_view(request):
         return Response({'error': 'Visiteur ou utilisateur introuvable.'}, status=404)
 
     if user_obj:
+        sessions_list = list(user_obj.visitor_sessions.select_related('current_estate').order_by('-last_seen'))
+        if session_obj and session_obj not in sessions_list:
+            sessions_list.insert(0, session_obj)
+        primary_session = session_obj or (sessions_list[0] if sessions_list else None)
         events_qs = (
             ActivityEvent.objects
-            .filter(Q(user=user_obj) | (Q(session=session_obj) if session_obj else Q(pk__in=[])))
+            .filter(Q(user=user_obj) | (Q(session__in=sessions_list) if sessions_list else Q(pk__in=[])))
+            .exclude(metadata__heartbeat=True)
             .select_related('estate', 'room_category', 'session')
+            .prefetch_related('estate__images', 'estate__room_categories')
             .order_by('-created_at')
         )
-        sessions_list = list(user_obj.visitor_sessions.order_by('-last_seen'))
-        primary_session = session_obj or (sessions_list[0] if sessions_list else None)
     else:
+        sessions_list = [session_obj] if session_obj else []
+        primary_session = session_obj
         events_qs = (
             ActivityEvent.objects
             .filter(session=session_obj)
+            .exclude(metadata__heartbeat=True)
             .select_related('estate', 'room_category', 'session')
+            .prefetch_related('estate__images', 'estate__room_categories')
             .order_by('-created_at')
         )
-        primary_session = session_obj
 
     actor = _format_actor(user_obj, session=primary_session)
 
     estate_interest = {}
     searches_made = []
     timeline = []
-    for ev in events_qs[:200]:
+    page_views_total = 0
+
+    for ev in events_qs[:500]:
+        if ev.event_type in ('page_view', 'estate_view', 'map_explore'):
+            page_views_total += 1
+
         if ev.event_type == 'search':
             meta = ev.metadata or {}
             searches_made.append({
+                'id': ev.id,
                 'query': meta.get('query') or '',
                 'filters': meta.get('filters') or [],
+                'path': ev.path,
                 'created_at': ev.created_at.isoformat(),
             })
+
         if ev.estate:
-            entry = estate_interest.setdefault(ev.estate_id, {
-                'estate_id': ev.estate_id,
-                'estate_name': ev.estate.name,
-                'location': ev.estate.location,
+            est = ev.estate
+            rcs = list(est.room_categories.all())
+            min_p = min((rc.price for rc in rcs if rc.price), default=0)
+            entry = estate_interest.setdefault(est.id, {
+                'estate_id': est.id,
+                'estate_name': est.name,
+                'location': est.location,
+                'distance': est.distance,
+                'min_price': min_p,
+                'image': _estate_image_url(est, request),
                 'views': 0,
                 'rooms_inspected': 0,
+                'rooms_names': [],
                 'booked': False,
                 'contacted': False,
                 'reviewed': False,
+                'first_seen': ev.created_at.isoformat(),
                 'last_interaction': ev.created_at.isoformat(),
             })
+            # Since events_qs is descending, keep updating first_seen to the earliest
+            entry['first_seen'] = ev.created_at.isoformat()
             if ev.event_type == 'estate_view':
                 entry['views'] += 1
             elif ev.event_type == 'room_view':
                 entry['rooms_inspected'] += 1
+                if ev.room_category and ev.room_category.name not in entry['rooms_names']:
+                    entry['rooms_names'].append(ev.room_category.name)
             elif ev.event_type.startswith('booking_'):
                 entry['booked'] = True
             elif ev.event_type in ('contact_click', 'contact_submit', 'message_start', 'message_send'):
@@ -952,7 +988,9 @@ def admin_visitor_journey_view(request):
             'room_name': ev.room_category.name if ev.room_category else None,
             'path': ev.path,
             'page_label': _human_page_label(ev.path),
-            'device_type': ev.device_type,
+            'device_type': ev.device_type or (ev.session.device_type if ev.session else 'desktop'),
+            'browser': ev.session.browser if ev.session else '',
+            'os': ev.session.os if ev.session else '',
             'ip_address': ev.ip_address,
             'metadata': ev.metadata or {},
             'created_at': ev.created_at.isoformat(),
@@ -964,15 +1002,102 @@ def admin_visitor_journey_view(request):
         reverse=True,
     )
 
+    # Concrete DB records when linked to a registered user
+    bookings_list = []
+    reviews_list = []
+    inquiries_list = []
+    if user_obj:
+        for r in Reservation.objects.filter(user=user_obj).select_related('room_category__estate').order_by('-created_at')[:50]:
+            est = r.room_category.estate if r.room_category else None
+            bookings_list.append({
+                'id': r.id,
+                'kind': 'Réservation',
+                'estate_id': est.id if est else None,
+                'estate_name': est.name if est else 'Logement',
+                'room_name': r.room_category.name if r.room_category else 'Chambre',
+                'status': r.status,
+                'total_price': float(r.total_price or 0),
+                'check_in': r.check_in.isoformat() if r.check_in else None,
+                'check_out': r.check_out.isoformat() if r.check_out else None,
+                'created_at': r.created_at.isoformat(),
+            })
+        for o in QuickOrder.objects.filter(user=user_obj).select_related('estate', 'room_category').order_by('-created_at')[:50]:
+            bookings_list.append({
+                'id': o.id,
+                'kind': 'Commande rapide',
+                'estate_id': o.estate_id,
+                'estate_name': o.estate.name,
+                'room_name': o.room_category.name if o.room_category else 'Standard',
+                'status': o.status,
+                'total_price': 0,
+                'check_in': None,
+                'check_out': None,
+                'created_at': o.created_at.isoformat(),
+            })
+        for rev in Review.objects.filter(user=user_obj).select_related('estate').order_by('-created_at')[:50]:
+            reviews_list.append({
+                'id': rev.id,
+                'estate_id': rev.estate_id,
+                'estate_name': rev.estate.name,
+                'rating': rev.rating,
+                'comment': rev.comment,
+                'created_at': rev.created_at.isoformat(),
+            })
+        for conv in Conversation.objects.filter(Q(client=user_obj) | Q(owner=user_obj)).select_related('estate').order_by('-updated_at')[:50]:
+            inquiries_list.append({
+                'id': conv.id,
+                'kind': 'Discussion messagerie',
+                'estate_id': conv.estate_id,
+                'estate_name': conv.estate.name,
+                'messages_count': conv.messages.count(),
+                'created_at': conv.updated_at.isoformat(),
+            })
+        for cr in ContactRequest.objects.filter(user=user_obj).select_related('estate').order_by('-submitted_at')[:50]:
+            inquiries_list.append({
+                'id': cr.id,
+                'kind': 'Formulaire de contact',
+                'estate_id': cr.estate_id,
+                'estate_name': cr.estate.name if cr.estate else 'Général',
+                'messages_count': 1,
+                'created_at': cr.submitted_at.isoformat(),
+            })
+
+    sessions_history = []
+    for s in sessions_list:
+        dur_m = max(1, int((s.last_seen - s.first_seen).total_seconds() // 60))
+        sessions_history.append({
+            'session_key': s.session_key,
+            'short_id': s.session_key[:6].upper(),
+            'device_type': s.device_type,
+            'os': s.os,
+            'browser': s.browser,
+            'ip_address': s.ip_address,
+            'landing_page': _human_page_label(s.landing_page),
+            'current_page': _human_page_label(s.current_page),
+            'current_estate_name': s.current_estate.name if s.current_estate else None,
+            'page_views_count': s.page_views_count,
+            'actions_count': s.actions_count,
+            'duration_min': dur_m,
+            'first_seen': s.first_seen.isoformat(),
+            'last_seen': s.last_seen.isoformat(),
+            'is_online': s.last_seen >= live_cutoff,
+        })
+
+    is_online_now = any(s['is_online'] for s in sessions_history)
+    initials = ''.join(w[0].upper() for w in (actor['name'] or 'V').split()[:2]) or 'V'
+
     return Response({
         'profile': {
             'actor_name': actor['name'],
+            'initials': initials,
             'actor_role': actor['role'],
             'actor_email': actor['email'],
             'user_id': actor['user_id'],
             'phone': getattr(user_obj, 'contact', None) if user_obj else None,
+            'address': getattr(user_obj, 'address', None) if user_obj else None,
             'joined_at': user_obj.date_joined.isoformat() if user_obj else None,
             'is_authenticated': actor['is_authenticated'],
+            'is_online': is_online_now,
             'session_key': primary_session.session_key if primary_session else session_key,
             'short_id': primary_session.session_key[:6].upper() if primary_session else 'USER',
             'device_type': primary_session.device_type if primary_session else 'desktop',
@@ -981,10 +1106,23 @@ def admin_visitor_journey_view(request):
             'ip_address': primary_session.ip_address if primary_session else None,
             'landing_page': _human_page_label(primary_session.landing_page) if primary_session else None,
             'first_seen': primary_session.first_seen.isoformat() if primary_session else (user_obj.date_joined.isoformat() if user_obj else None),
-            'last_seen': primary_session.last_seen.isoformat() if primary_session else None,
+            'last_seen': primary_session.last_seen.isoformat() if primary_session else (timeline[0]['created_at'] if timeline else None),
             'total_events': len(timeline),
+            'page_views_total': page_views_total,
+            'estates_interested_count': len(interested_estates),
+            'searches_count': len(searches_made),
+            'bookings_count': len(bookings_list),
+            'inquiries_count': len(inquiries_list),
+            'reviews_count': len(reviews_list),
+            'sessions_count': len(sessions_history),
         },
         'interested_estates': interested_estates,
-        'searches_made': searches_made[:10],
+        'searches_made': searches_made,
+        'concrete_actions': {
+            'bookings': bookings_list,
+            'inquiries': inquiries_list,
+            'reviews': reviews_list,
+        },
+        'sessions_history': sessions_history,
         'timeline': timeline,
     })
