@@ -120,6 +120,54 @@
               </button>
             </div>
 
+            <!-- ══ ARCHITECTURAL STRUCTURE & RENTAL CONDITIONS ══ -->
+            <div class="detail-card" *ngIf="savedBuildings.length > 0 || savedConditions">
+              <h3 class="detail-card-title">
+                <lucide-icon [img]="BuildingIcon" class="detail-card-title-icon"></lucide-icon>
+                Structure de la cité & Conditions pratiques
+              </h3>
+
+              <p class="hd-landmark" *ngIf="savedConditions?.landmark">
+                <strong>Point de repère :</strong> {{ savedConditions.landmark }}
+              </p>
+
+              <div class="hd-cond-grid" *ngIf="savedConditions as sc">
+                <div class="hd-cond-item" *ngIf="sc.payment_cycle">
+                  <span>Règlement loyer</span>
+                  <strong>{{ paymentCycleLabel(sc.payment_cycle) }}</strong>
+                </div>
+                <div class="hd-cond-item" *ngIf="sc.electricity_meter">
+                  <span>Électricité</span>
+                  <strong>{{ meterLabel(sc.electricity_meter) }}</strong>
+                </div>
+                <div class="hd-cond-item" *ngIf="sc.water_supply">
+                  <span>Approvisionnement eau</span>
+                  <strong>{{ waterLabel(sc.water_supply) }}</strong>
+                </div>
+                <div class="hd-cond-item" *ngIf="sc.gate_curfew">
+                  <span>Accès & Horaires</span>
+                  <strong>{{ curfewLabel(sc.gate_curfew) }}</strong>
+                </div>
+              </div>
+
+              <div class="hd-blds-wrap" *ngIf="savedBuildings.length > 0">
+                <div class="hd-bld-card" *ngFor="let b of savedBuildings">
+                  <div class="hd-bld-name">{{ b.name }} ({{ b.floors?.length > 1 ? 'R+' + (b.floors.length - 1) : 'RDC' }})</div>
+                  <div class="hd-bld-floors">
+                    <div class="hd-fl-row" *ngFor="let fl of reversedBuildingFloors(b)">
+                      <span class="hd-fl-tag">{{ fl.shortLabel }}</span>
+                      <span class="hd-fl-units">
+                        <ng-container *ngIf="fl.chambres > 0">{{ fl.chambres }} chambre(s) </ng-container>
+                        <ng-container *ngIf="fl.studios > 0">· {{ fl.studios }} studio(s) </ng-container>
+                        <ng-container *ngIf="fl.doubles > 0">· {{ fl.doubles }} double(s)</ng-container>
+                        <ng-container *ngIf="!fl.chambres && !fl.studios && !fl.doubles">Espaces communs</ng-container>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- ══ ROOM CATEGORIES ══ -->
             <div class="detail-card" *ngIf="housing!.room_categories && housing!.room_categories.length > 0">
               <h3 class="detail-card-title">

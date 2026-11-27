@@ -115,6 +115,7 @@ export interface EstateRaw {
   max_capacity?: number;
   etages?: number;
   allowed_gender?: 'all' | 'male' | 'female';
+  custom_characteristics?: Record<string, any>;
   characteristics?: EstateCharacteristic[];
   supplements?: Supplement[];
   /** true = admin approved, badge shown on card */

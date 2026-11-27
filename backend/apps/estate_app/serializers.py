@@ -388,7 +388,7 @@ class EstateSerializer(serializers.ModelSerializer):
             'caretaker', 'security_guard', 'restaurant_on_site',
             'borehole_forage', 'generator_available', 'parking',
             'cctv', 'cleaning_service', 'Terrain_de_sport', 'playground',
-            'allowed_gender', 'max_capacity',
+            'allowed_gender', 'max_capacity', 'custom_characteristics',
             'characteristics', 'supplements',
             # ── Admin verification ────────────────────────────────────────────
             'is_verified',
@@ -461,6 +461,13 @@ class EstateSerializer(serializers.ModelSerializer):
                     if isinstance(data, dict): data.pop(f, None)
                     elif hasattr(data, 'pop'): data.pop(f)
                 except: pass
+
+        if 'custom_characteristics' in data and isinstance(data['custom_characteristics'], str):
+            import json
+            try:
+                data['custom_characteristics'] = json.loads(data['custom_characteristics'])
+            except Exception:
+                data['custom_characteristics'] = {}
 
         return super().to_internal_value(data)
 

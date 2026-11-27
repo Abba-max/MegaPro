@@ -309,6 +309,59 @@ private loadSupplementsAndCharacteristics(estateId: number): void {
     return desc.substring(0, this.DESC_LIMIT) + '...';
   }
 
+  get savedBuildings(): any[] {
+    return this.housing?.custom_characteristics?.['buildings'] || [];
+  }
+
+  get savedConditions(): any | null {
+    return this.housing?.custom_characteristics?.['conditions'] || null;
+  }
+
+  reversedBuildingFloors(b: any): any[] {
+    return [...(b?.floors || [])].sort((a: any, z: any) => (z.level || 0) - (a.level || 0));
+  }
+
+  paymentCycleLabel(v: string): string {
+    const m: Record<string, string> = {
+      annuel_10: 'Annuel académique (10 mois)',
+      annuel_12: 'Annuel (12 mois)',
+      semestriel: 'Semestriel (6 mois)',
+      trimestriel: 'Trimestriel (3 mois)',
+      mensuel: 'Mensuel'
+    };
+    return m[v] || v;
+  }
+
+  meterLabel(v: string): string {
+    const m: Record<string, string> = {
+      cashpower_indiv: 'Compteur prépayé individuel (CashPower)',
+      sous_compteur: 'Sous-compteur individuel',
+      inclus: 'Électricité incluse',
+      partage: 'Compteur partagé'
+    };
+    return m[v] || v;
+  }
+
+  waterLabel(v: string): string {
+    const m: Record<string, string> = {
+      forage_24h: 'Forage autonome 24h/24',
+      camwater_forage: 'CAMWATER + Forage',
+      camwater: 'CAMWATER',
+      puits: 'Puits aménagé'
+    };
+    return m[v] || v;
+  }
+
+  curfewLabel(v: string): string {
+    const m: Record<string, string> = {
+      libre_24h: 'Accès libre 24h/24',
+      cle_resident: 'Clé individuelle résident',
+      '23h': 'Fermeture portail à 23h00',
+      '22h': 'Fermeture portail à 22h00'
+    };
+    return m[v] || v;
+  }
+
   // ── Star helpers ──────────────────────────────────────────
 
   getStarArray(rating: number | string): number[] {

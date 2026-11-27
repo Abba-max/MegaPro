@@ -6,10 +6,8 @@ import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import * as L from 'leaflet';
 import {
   LucideAngularModule,
-  ArrowLeft, Save, Plus, Trash2, Check, Home, Building2,
-  MapPin, Upload, X, Search, LocateFixed, UserPlus, Sparkles,
-  Droplets, Zap, Wifi, ShieldCheck, Car, Utensils, Tv,
-  CheckCircle, AlertCircle, ChevronRight, ChevronDown, Eye
+  ArrowLeft, Save, Plus, Trash2, Home, Building2, Upload,
+  LocateFixed, UserPlus, CheckCircle, AlertCircle, ChevronRight, Copy
 } from 'lucide-angular';
 import {
   EstateService, EstateImage, AdminUser, getAbsoluteUrl
@@ -18,8 +16,9 @@ import { AuthService } from '../../services/auth.service';
 import { forkJoin, of, Observable } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import {
-  BuilderTab, EYANG_LOCATION_PRESETS, ROOM_TEMPLATES,
-  EditableRoomDraft, QuickPresetLocation, RoomTemplatePreset, createBlankRoomDraft
+  BuilderTab, EYANG_LOCATION_PRESETS, QuickPresetLocation,
+  BuildingPlanConfig, FloorPlanConfig, RentalConditionsConfig, ExtraPerksConfig,
+  EditableRoomDraft, floorLabel, createDefaultBuilding, createBlankRoomDraft
 } from './housing-editor.models';
 
 @Component({
@@ -30,79 +29,59 @@ import {
   styleUrl: './housing-editor.component.css'
 })
 export class HousingEditorComponent implements OnInit, OnDestroy {
-  readonly BackIcon    = ArrowLeft;
-  readonly SaveIcon    = Save;
-  readonly PlusIcon    = Plus;
-  readonly TrashIcon   = Trash2;
-  readonly CheckIcon   = Check;
-  readonly HomeIcon    = Home;
-  readonly RoomIcon    = Building2;
-  readonly MapPinIcon  = MapPin;
-  readonly UploadIcon  = Upload;
-  readonly XIcon       = X;
-  readonly SearchIcon  = Search;
-  readonly LocateIcon  = LocateFixed;
-  readonly UserPlusIcon= UserPlus;
-  readonly SparklesIcon= Sparkles;
-  readonly WaterIcon   = Droplets;
-  readonly PowerIcon   = Zap;
-  readonly WifiIcon    = Wifi;
-  readonly ShieldIcon  = ShieldCheck;
-  readonly CarIcon     = Car;
-  readonly FoodIcon    = Utensils;
-  readonly TvIcon      = Tv;
-  readonly OkIcon      = CheckCircle;
-  readonly AlertIcon   = AlertCircle;
-  readonly NextIcon    = ChevronRight;
-  readonly DownIcon    = ChevronDown;
-  readonly EyeIcon     = Eye;
+  readonly BackIcon     = ArrowLeft;
+  readonly SaveIcon     = Save;
+  readonly PlusIcon     = Plus;
+  readonly TrashIcon    = Trash2;
+  readonly HomeIcon     = Home;
+  readonly BuildingIcon = Building2;
+  readonly UploadIcon   = Upload;
+  readonly LocateIcon   = LocateFixed;
+  readonly UserPlusIcon = UserPlus;
+  readonly OkIcon       = CheckCircle;
+  readonly AlertIcon    = AlertCircle;
+  readonly NextIcon     = ChevronRight;
+  readonly CopyIcon     = Copy;
 
   readonly locationPresets = EYANG_LOCATION_PRESETS;
-  readonly roomTemplates   = ROOM_TEMPLATES;
 
   isAdminMode = signal(true);
   isEditMode  = signal(false);
   editId      = signal<number | null>(null);
-  activeTab   = signal<BuilderTab>('general');
+  activeTab   = signal<BuilderTab>('identity');
 
   isLoading = signal(true);
   isSaving  = signal(false);
   feedback  = signal<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Core Estate Fields
-  name           = '';
-  location       = '';
-  distance       = 350;
-  etages         = 1;
-  maxCapacity: number | null = null;
+  // ── 1. Identity & Conditions ──────────────────────────────────────────────
+  name          = '';
+  location      = '';
+  distance      = 350;
   allowedGender: 'all' | 'male' | 'female' = 'all';
   status: 'published' | 'draft' | 'archived' = 'published';
-  description    = '';
+  description   = '';
   ownerId: number | null = null;
-  lat            = 3.884041;
-  lng            = 11.390736;
+  lat           = 3.884041;
+  lng           = 11.390736;
 
-  // Unified Amenity Booleans
-  borehole_forage     = false;
-  generator_available = false;
-  wifi                = false;
-  water_bills         = false;
-  electricity_bills   = false;
-  fence               = false;
-  security_guard      = false;
-  caretaker           = false;
-  cctv                = false;
-  parking             = false;
-  cleaning_service    = false;
-  restaurant_on_site  = false;
-  tv                  = false;
-  fridge              = false;
-  Terrain_de_sport    = false;
+  conditions: RentalConditionsConfig = {
+    landmark: '',
+    road_access: 'bitume',
+    payment_cycle: 'annuel_10',
+    deposit_policy: '1_mois',
+    deposit_amount: null,
+    min_lease_months: 10,
+    electricity_meter: 'cashpower_indiv',
+    water_supply: 'forage_24h',
+    gate_curfew: 'libre_24h',
+    visitors_rule: 'autorises_jour'
+  };
 
-  // Owners & Quick Owner Creation (Admin only)
-  owners          = signal<AdminUser[]>([]);
-  ownerSearch     = signal('');
-  filteredOwners  = computed(() => {
+  // Owners & Quick Owner Creation (Admin)
+  owners         = signal<AdminUser[]>([]);
+  ownerSearch    = signal('');
+  filteredOwners = computed(() => {
     const q = this.ownerSearch().toLowerCase().trim();
     const list = this.owners();
     if (!q) return list;
@@ -112,29 +91,56 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       (u.username || '').toLowerCase().includes(q)
     );
   });
-  showQuickOwner     = signal(false);
-  isCreatingOwner    = signal(false);
-  quickOwnerName     = '';
-  quickOwnerPhone    = '';
-  quickOwnerEmail    = '';
+  showQuickOwner  = signal(false);
+  isCreatingOwner = signal(false);
+  quickOwnerName  = '';
+  quickOwnerPhone = '';
+  quickOwnerEmail = '';
 
-  // Characteristics & Supplements
+  // ── 2. Buildings, Floors & Room Categories ────────────────────────────────
+  buildings          = signal<BuildingPlanConfig[]>([createDefaultBuilding(0)]);
+  activeBuildingIdx  = signal(0);
+  autoSyncRooms      = signal(true);
+  rooms              = signal<EditableRoomDraft[]>([]);
+  deletedRoomIds: number[] = [];
+
+  // ── 3. Amenities & Extra Perks ────────────────────────────────────────────
+  borehole_forage     = true;
+  generator_available = false;
+  wifi                = false;
+  water_bills         = false;
+  electricity_bills   = false;
+  fence               = true;
+  security_guard      = false;
+  caretaker           = true;
+  cctv                = false;
+  parking             = false;
+  cleaning_service    = false;
+  restaurant_on_site  = false;
+  tv                  = false;
+  fridge              = false;
+  Terrain_de_sport    = false;
+
+  extraPerks: ExtraPerksConfig = {
+    water_tank: true,
+    solar_backup: false,
+    night_lighting: true,
+    study_room: false,
+    laundry_area: true,
+    shared_kitchen: false
+  };
+
   globalCharacteristics   = signal<any[]>([]);
   selectedCharacteristics = signal<number[]>([]);
   newCharName             = '';
-  supplements             = signal<{ name: string; price: number; is_paid_service: boolean; description?: string }[]>([]);
+  supplements             = signal<{ name: string; price: number; is_paid_service: boolean }[]>([]);
 
-  // Rooms (Inline Builder!)
-  rooms            = signal<EditableRoomDraft[]>([]);
-  deletedRoomIds: number[] = [];
-
-  // Estate Photos
+  // ── 4. GPS & Photos ───────────────────────────────────────────────────────
   existingImages: EstateImage[] = [];
   removedImageIds: number[]     = [];
   selectedFiles: File[]         = [];
   previewImages: string[]       = [];
 
-  // Map state
   private map: L.Map | null = null;
   private marker: L.Marker | null = null;
   searchAddressQuery = '';
@@ -153,17 +159,20 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     this.isAdminMode.set(url.startsWith('/app-admin'));
 
     const idParam = this.route.snapshot.paramMap.get('id');
-    const tabParam = this.route.snapshot.queryParamMap.get('section') as BuilderTab | null;
-    if (tabParam && ['general', 'rooms', 'amenities', 'gps', 'photos'].includes(tabParam)) {
-      this.activeTab.set(tabParam);
+    const sec = this.route.snapshot.queryParamMap.get('section');
+    if (sec === 'rooms' || sec === 'architecture') {
+      this.activeTab.set('architecture');
+    } else if (sec === 'amenities') {
+      this.activeTab.set('amenities');
+    } else if (sec === 'gps' || sec === 'photos' || sec === 'media_gps') {
+      this.activeTab.set('media_gps');
     }
 
     if (idParam && !isNaN(Number(idParam))) {
       this.isEditMode.set(true);
       this.editId.set(Number(idParam));
     } else {
-      // Start new hostels with 1 ready-to-fill room category so price is never 0 by mistake
-      this.rooms.set([createBlankRoomDraft(ROOM_TEMPLATES[0])]);
+      this.syncRoomsFromBuildings();
     }
 
     this.loadInitialData();
@@ -214,13 +223,13 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
           this.populateFromEstate(res.estate, res.estChars || [], res.estSupps || []);
         }
         this.isLoading.set(false);
-        if (this.activeTab() === 'gps') {
+        if (this.activeTab() === 'media_gps') {
           setTimeout(() => this.initMap(), 120);
         }
       },
       error: () => {
         this.isLoading.set(false);
-        this.showNotice('error', 'Impossible de charger les données du logement.');
+        this.showNotice('error', 'Impossible de charger les données de la cité.');
       }
     });
   }
@@ -229,8 +238,6 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     this.name = e.name || '';
     this.location = e.location || '';
     this.distance = e.distance ?? 350;
-    this.etages = e.etages ?? 1;
-    this.maxCapacity = e.max_capacity ?? null;
     this.allowedGender = e.allowed_gender || 'all';
     this.status = e.status || 'published';
     this.description = e.description || '';
@@ -254,42 +261,90 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     this.fridge              = !!e.fridge;
     this.Terrain_de_sport    = !!e.Terrain_de_sport;
 
+    const cc = e.custom_characteristics || {};
+    if (cc.conditions) {
+      this.conditions = { ...this.conditions, ...cc.conditions };
+    }
+    if (cc.extra_perks) {
+      this.extraPerks = { ...this.extraPerks, ...cc.extra_perks };
+    }
+
     this.existingImages = [...(e.images || [])].map(img => ({
       ...img, image: getAbsoluteUrl(img.image, 500)
     }));
-
     this.selectedCharacteristics.set(chars.map((c: any) => c.characteristic));
     this.supplements.set((supps || []).map((s: any) => ({
-      name: s.name, price: Number(s.price) || 0, is_paid_service: s.is_paid_service, description: s.description || ''
+      name: s.name, price: Number(s.price) || 0, is_paid_service: !!s.is_paid_service
     })));
 
-    const mappedRooms: EditableRoomDraft[] = (e.room_categories || []).map((rc: any, idx: number) => ({
-      uid: `existing-${rc.id}`,
-      id: rc.id,
-      name: rc.name || '',
-      price: Number(rc.price) || 0,
-      occupancy: rc.occupancy || 'single',
-      room_size: rc.room_size || '2',
-      total_rooms: rc.total_rooms ?? 1,
-      available_rooms: rc.available_rooms ?? 1,
-      initial_available_rooms: rc.available_rooms ?? 1,
-      surface_area: rc.surface_area ?? null,
-      wifi: !!rc.wifi,
-      tv: !!rc.tv,
-      fridge: !!rc.fridge,
-      description: rc.description || '',
-      existingImages: (rc.images || []).map((ri: any) => ({ ...ri, image: getAbsoluteUrl(ri.image, 400) })),
-      removedImageIds: [],
-      newFiles: [],
-      previewUrls: [],
-      expanded: idx === 0
-    }));
+    // Restore saved room categories first
+    const mappedRooms: EditableRoomDraft[] = (e.room_categories || []).map((rc: any, idx: number) => {
+      const nm = (rc.name || '').toLowerCase();
+      let kind: 'chambre' | 'studio' | 'double' | 'custom' = 'custom';
+      if (nm.includes('studio')) kind = 'studio';
+      else if (nm.includes('double') || rc.occupancy === 'double') kind = 'double';
+      else if (nm.includes('chambre')) kind = 'chambre';
+
+      return {
+        uid: `existing-${rc.id}`,
+        id: rc.id,
+        linkedKind: kind,
+        name: rc.name || '',
+        price: Number(rc.price) || 0,
+        occupancy: rc.occupancy || 'single',
+        room_size: rc.room_size || '2',
+        total_rooms: rc.total_rooms ?? 1,
+        available_rooms: rc.available_rooms ?? 1,
+        initial_available_rooms: rc.available_rooms ?? 1,
+        surface_area: rc.surface_area ?? null,
+        wifi: !!rc.wifi,
+        tv: !!rc.tv,
+        fridge: !!rc.fridge,
+        internal_shower: true,
+        internal_kitchen: kind === 'studio',
+        balcony: false,
+        description: rc.description || '',
+        existingImages: (rc.images || []).map((ri: any) => ({ ...ri, image: getAbsoluteUrl(ri.image, 400) })),
+        removedImageIds: [],
+        newFiles: [],
+        previewUrls: [],
+        expanded: idx === 0
+      };
+    });
     this.rooms.set(mappedRooms);
+
+    // Restore or infer building/floor plan
+    if (Array.isArray(cc.buildings) && cc.buildings.length > 0) {
+      this.buildings.set(cc.buildings);
+      this.autoSyncRooms.set(false); // Preserve exact DB rooms until user edits floors
+    } else {
+      const numUpper = Math.max(0, (Number(e.etages) || 1) - 1);
+      const totalLevels = numUpper + 1;
+      const totCh = mappedRooms.filter(r => r.linkedKind === 'chambre').reduce((s, r) => s + r.total_rooms, 0);
+      const totSt = mappedRooms.filter(r => r.linkedKind === 'studio').reduce((s, r) => s + r.total_rooms, 0);
+      const totDb = mappedRooms.filter(r => r.linkedKind === 'double').reduce((s, r) => s + r.total_rooms, 0);
+
+      const floors: FloorPlanConfig[] = [];
+      for (let lv = 0; lv < totalLevels; lv++) {
+        const lbl = floorLabel(lv);
+        floors.push({
+          level: lv,
+          label: lbl.label,
+          shortLabel: lbl.shortLabel,
+          chambres: lv === 0 ? totCh : 0,
+          studios: lv === 0 ? totSt : 0,
+          doubles: lv === 0 ? totDb : 0,
+          note: ''
+        });
+      }
+      this.buildings.set([{ uid: 'bld-1', name: 'Bâtiment A', floors }]);
+      this.autoSyncRooms.set(false);
+    }
   }
 
   selectTab(t: BuilderTab): void {
     this.activeTab.set(t);
-    if (t === 'gps') {
+    if (t === 'media_gps') {
       setTimeout(() => {
         if (this.map) this.map.invalidateSize();
         else this.initMap();
@@ -309,76 +364,222 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     }
   }
 
-  get walkingMinutes(): number {
-    return Math.max(1, Math.round((this.distance || 0) / 80));
+  // ── Building & Floor Plan Operations + Visual Preview Helpers ─────────────
+  get activeBuilding(): BuildingPlanConfig {
+    const list = this.buildings();
+    const idx = Math.min(this.activeBuildingIdx(), Math.max(0, list.length - 1));
+    return list[idx];
   }
 
-  get minRoomPrice(): number {
-    const prices = this.rooms().map(r => Number(r.price) || 0).filter(p => p > 0);
-    return prices.length ? Math.min(...prices) : 0;
+  addBuilding(): void {
+    const nextIdx = this.buildings().length;
+    this.buildings.update(list => [...list, createDefaultBuilding(nextIdx)]);
+    this.activeBuildingIdx.set(nextIdx);
+    this.onArchitectureChanged();
   }
 
-  get totalRoomsCount(): number {
-    return this.rooms().reduce((acc, r) => acc + (Number(r.total_rooms) || 0), 0);
-  }
-
-  get activePerksList(): string[] {
-    const p: string[] = [];
-    if (this.borehole_forage) p.push('Forage');
-    if (this.generator_available) p.push('Groupe élec.');
-    if (this.wifi) p.push('WiFi');
-    if (this.fence || this.security_guard || this.cctv) p.push('Sécurisé');
-    if (this.water_bills) p.push('Eau incluse');
-    if (this.electricity_bills) p.push('Élec. incluse');
-    if (this.restaurant_on_site) p.push('Restaurant');
-    if (this.parking) p.push('Parking');
-    return p;
-  }
-
-  get coverPreview(): string | null {
-    if (this.previewImages.length > 0) return this.previewImages[0];
-    if (this.existingImages.length > 0) return this.existingImages[0].image;
-    return null;
-  }
-
-  // ── Quick Inline Owner Creation (Admin) ───────────────────────────────────
-  submitQuickOwner(): void {
-    const full = this.quickOwnerName.trim();
-    if (!full) {
-      this.showNotice('error', 'Indiquez le nom du bailleur.');
-      return;
+  removeBuilding(idx: number): void {
+    if (this.buildings().length <= 1) return;
+    this.buildings.update(list => list.filter((_, i) => i !== idx));
+    if (this.activeBuildingIdx() >= this.buildings().length) {
+      this.activeBuildingIdx.set(this.buildings().length - 1);
     }
-    this.isCreatingOwner.set(true);
-    this.estateService.quickCreateOwner({
-      full_name: full,
-      phone: this.quickOwnerPhone.trim(),
-      email: this.quickOwnerEmail.trim()
-    }).subscribe({
-      next: created => {
-        this.isCreatingOwner.set(false);
-        this.owners.update(list => {
-          const exists = list.some(u => u.id === created.id);
-          return exists ? list : [created, ...list];
-        });
-        this.ownerId = created.id;
-        this.showQuickOwner.set(false);
-        this.quickOwnerName = '';
-        this.quickOwnerPhone = '';
-        this.quickOwnerEmail = '';
-        this.showNotice('success', `Bailleur « ${created.name} » ajouté et sélectionné.`);
-      },
-      error: err => {
-        this.isCreatingOwner.set(false);
-        this.showNotice('error', err?.error?.error || 'Impossible de créer ce bailleur.');
-      }
-    });
+    this.onArchitectureChanged();
   }
 
-  // ── Rooms Management ──────────────────────────────────────────────────────
-  addRoomFromTemplate(tpl?: RoomTemplatePreset): void {
+  addFloorToActive(): void {
+    const bld = this.activeBuilding;
+    if (!bld || bld.floors.length >= 12) return;
+    const nextLevel = bld.floors.length;
+    const rdc = bld.floors[0];
+    const lbl = floorLabel(nextLevel);
+    bld.floors.push({
+      level: nextLevel,
+      label: lbl.label,
+      shortLabel: lbl.shortLabel,
+      chambres: rdc ? rdc.chambres : 4,
+      studios: rdc ? rdc.studios : 1,
+      doubles: rdc ? rdc.doubles : 0,
+      note: ''
+    });
+    this.buildings.set([...this.buildings()]);
+    this.onArchitectureChanged();
+  }
+
+  removeTopFloorFromActive(): void {
+    const bld = this.activeBuilding;
+    if (!bld || bld.floors.length <= 1) return;
+    bld.floors.pop();
+    this.buildings.set([...this.buildings()]);
+    this.onArchitectureChanged();
+  }
+
+  copyRdcToAllFloors(): void {
+    const bld = this.activeBuilding;
+    if (!bld || bld.floors.length <= 1) return;
+    const rdc = bld.floors[0];
+    for (let i = 1; i < bld.floors.length; i++) {
+      bld.floors[i].chambres = rdc.chambres;
+      bld.floors[i].studios  = rdc.studios;
+      bld.floors[i].doubles  = rdc.doubles;
+    }
+    this.buildings.set([...this.buildings()]);
+    this.onArchitectureChanged();
+  }
+
+  stepFloorUnit(fl: FloorPlanConfig, field: 'chambres' | 'studios' | 'doubles', delta: number): void {
+    fl[field] = Math.max(0, (Number(fl[field]) || 0) + delta);
+    this.buildings.set([...this.buildings()]);
+    this.onArchitectureChanged();
+  }
+
+  onFloorInput(): void {
+    for (const b of this.buildings()) {
+      for (const f of b.floors) {
+        f.chambres = Math.max(0, Number(f.chambres) || 0);
+        f.studios  = Math.max(0, Number(f.studios) || 0);
+        f.doubles  = Math.max(0, Number(f.doubles) || 0);
+      }
+    }
+    this.buildings.set([...this.buildings()]);
+    this.onArchitectureChanged();
+  }
+
+  onArchitectureChanged(): void {
+    this.autoSyncRooms.set(true);
+    this.syncRoomsFromBuildings();
+  }
+
+  /** Visual floors from top (R+N) down to RDC (0) for architectural elevation preview */
+  reversedFloors(b: BuildingPlanConfig): FloorPlanConfig[] {
+    return [...(b?.floors || [])].sort((a, z) => z.level - a.level);
+  }
+
+  /** Generate up to 14 mini visual unit cells per floor for the live building preview */
+  floorVisualCells(fl: FloorPlanConfig): { type: 'C' | 'S' | 'D'; label: string }[] {
+    const cells: { type: 'C' | 'S' | 'D'; label: string }[] = [];
+    const maxCells = 14;
+    for (let i = 1; i <= (fl.studios || 0) && cells.length < maxCells; i++) {
+      cells.push({ type: 'S', label: `S${i}` });
+    }
+    for (let i = 1; i <= (fl.chambres || 0) && cells.length < maxCells; i++) {
+      cells.push({ type: 'C', label: `C${i}` });
+    }
+    for (let i = 1; i <= (fl.doubles || 0) && cells.length < maxCells; i++) {
+      cells.push({ type: 'D', label: `D${i}` });
+    }
+    return cells;
+  }
+
+  floorTotalUnits(fl: FloorPlanConfig): number {
+    return (fl.chambres || 0) + (fl.studios || 0) + (fl.doubles || 0);
+  }
+
+  floorOverflowCount(fl: FloorPlanConfig): number {
+    return Math.max(0, this.floorTotalUnits(fl) - 14);
+  }
+
+  get archTotals(): { buildings: number; maxFloors: number; chambres: number; studios: number; doubles: number; totalUnits: number } {
+    const blds = this.buildings();
+    let maxF = 1;
+    let ch = 0, st = 0, db = 0;
+    for (const b of blds) {
+      if (b.floors.length > maxF) maxF = b.floors.length;
+      for (const f of b.floors) {
+        ch += Number(f.chambres) || 0;
+        st += Number(f.studios) || 0;
+        db += Number(f.doubles) || 0;
+      }
+    }
+    return {
+      buildings: blds.length,
+      maxFloors: maxF,
+      chambres: ch,
+      studios: st,
+      doubles: db,
+      totalUnits: ch + st + db
+    };
+  }
+
+  syncRoomsFromBuildings(): void {
+    const t = this.archTotals;
+    const current = [...this.rooms()];
+    const updated: EditableRoomDraft[] = [];
+
+    const upsertKind = (
+      kind: 'chambre' | 'studio' | 'double',
+      count: number,
+      defaults: { name: string; price: number; occ: 'single' | 'double'; size: '1' | '2'; area: number; kitchen: boolean; desc: string }
+    ) => {
+      const existing = current.find(r => r.linkedKind === kind);
+      if (count > 0) {
+        if (existing) {
+          const diff = count - existing.total_rooms;
+          existing.total_rooms = count;
+          existing.available_rooms = Math.max(0, Math.min(count, existing.available_rooms + diff));
+          updated.push(existing);
+        } else {
+          updated.push(createBlankRoomDraft({
+            linkedKind: kind,
+            name: defaults.name,
+            price: defaults.price,
+            occupancy: defaults.occ,
+            room_size: defaults.size,
+            total_rooms: count,
+            surface_area: defaults.area,
+            internal_kitchen: defaults.kitchen,
+            description: defaults.desc,
+            expanded: updated.length === 0
+          }));
+        }
+      } else if (existing?.id) {
+        // Keep DB room if already persisted unless explicitly deleted by admin
+        updated.push(existing);
+      }
+    };
+
+    upsertKind('chambre', t.chambres, {
+      name: 'Chambre Moderne Individuelle',
+      price: 35000,
+      occ: 'single',
+      size: '2',
+      area: 14,
+      kitchen: false,
+      desc: 'Chambre individuelle avec douche interne et coin étude.'
+    });
+
+    upsertKind('studio', t.studios, {
+      name: 'Studio Moderne',
+      price: 55000,
+      occ: 'single',
+      size: '1',
+      area: 22,
+      kitchen: true,
+      desc: 'Studio spacieux avec coin cuisine interne et salle d’eau privative.'
+    });
+
+    upsertKind('double', t.doubles, {
+      name: 'Chambre Double / Binôme',
+      price: 45000,
+      occ: 'double',
+      size: '1',
+      area: 20,
+      kitchen: false,
+      desc: 'Grande chambre prévue pour deux étudiants.'
+    });
+
+    // Preserve any custom categories added manually
+    for (const customRm of current.filter(r => r.linkedKind === 'custom')) {
+      updated.push(customRm);
+    }
+
+    this.rooms.set(updated);
+  }
+
+  addCustomRoomCategory(): void {
     this.rooms.update(list => [
       ...list.map(r => ({ ...r, expanded: false })),
-      createBlankRoomDraft(tpl)
+      createBlankRoomDraft({ linkedKind: 'custom', name: 'Catégorie Spéciale', price: 65000, total_rooms: 2, expanded: true })
     ]);
   }
 
@@ -386,22 +587,12 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     this.rooms.update(list => list.map(r => r.uid === uid ? { ...r, expanded: !r.expanded } : r));
   }
 
-  onTotalRoomsChange(rm: EditableRoomDraft, val: number): void {
-    const n = Math.max(1, Number(val) || 1);
-    rm.total_rooms = n;
-    if (!rm.id || rm.available_rooms > n) {
-      rm.available_rooms = n;
-    }
-  }
-
   removeRoom(idx: number): void {
-    const current = [...this.rooms()];
-    const target = current[idx];
-    if (target?.id) {
-      this.deletedRoomIds.push(target.id);
-    }
-    current.splice(idx, 1);
-    this.rooms.set(current);
+    const list = [...this.rooms()];
+    const rm = list[idx];
+    if (rm?.id) this.deletedRoomIds.push(rm.id);
+    list.splice(idx, 1);
+    this.rooms.set(list);
   }
 
   onRoomFiles(event: Event, rm: EditableRoomDraft): void {
@@ -426,6 +617,62 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     if (img?.id) rm.removedImageIds.push(img.id);
   }
 
+  // ── Computed Summary Getters ──────────────────────────────────────────────
+  get walkingMinutes(): number {
+    return Math.max(1, Math.round((this.distance || 0) / 80));
+  }
+
+  get minRoomPrice(): number {
+    const prices = this.rooms().map(r => Number(r.price) || 0).filter(p => p > 0);
+    return prices.length ? Math.min(...prices) : 0;
+  }
+
+  get totalConfiguredRooms(): number {
+    return this.rooms().reduce((s, r) => s + (Number(r.total_rooms) || 0), 0);
+  }
+
+  get checkedPerksCount(): number {
+    const flags = [
+      this.borehole_forage, this.generator_available, this.wifi, this.water_bills,
+      this.electricity_bills, this.fence, this.security_guard, this.caretaker,
+      this.cctv, this.parking, this.cleaning_service, this.restaurant_on_site,
+      this.tv, this.fridge, this.Terrain_de_sport,
+      this.extraPerks.water_tank, this.extraPerks.solar_backup, this.extraPerks.night_lighting,
+      this.extraPerks.study_room, this.extraPerks.laundry_area, this.extraPerks.shared_kitchen
+    ];
+    return flags.filter(Boolean).length;
+  }
+
+  // ── Quick Owner Creation ──────────────────────────────────────────────────
+  submitQuickOwner(): void {
+    const full = this.quickOwnerName.trim();
+    if (!full) {
+      this.showNotice('error', 'Indiquez le nom du bailleur.');
+      return;
+    }
+    this.isCreatingOwner.set(true);
+    this.estateService.quickCreateOwner({
+      full_name: full,
+      phone: this.quickOwnerPhone.trim(),
+      email: this.quickOwnerEmail.trim()
+    }).subscribe({
+      next: created => {
+        this.isCreatingOwner.set(false);
+        this.owners.update(list => list.some(u => u.id === created.id) ? list : [created, ...list]);
+        this.ownerId = created.id;
+        this.showQuickOwner.set(false);
+        this.quickOwnerName = '';
+        this.quickOwnerPhone = '';
+        this.quickOwnerEmail = '';
+        this.showNotice('success', `Bailleur « ${created.name} » créé et sélectionné.`);
+      },
+      error: err => {
+        this.isCreatingOwner.set(false);
+        this.showNotice('error', err?.error?.error || 'Impossible de créer ce bailleur.');
+      }
+    });
+  }
+
   // ── Characteristics & Supplements ─────────────────────────────────────────
   toggleCharacteristic(id: number): void {
     this.selectedCharacteristics.update(list =>
@@ -438,26 +685,22 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     if (!cname) return;
     this.estateService.createCharacteristic({ name: cname }).subscribe({
       next: c => {
-        this.globalCharacteristics.update(list =>
-          list.some(x => x.id === c.id) ? list : [...list, c]
-        );
-        if (!this.selectedCharacteristics().includes(c.id)) {
-          this.toggleCharacteristic(c.id);
-        }
+        this.globalCharacteristics.update(list => list.some(x => x.id === c.id) ? list : [...list, c]);
+        if (!this.selectedCharacteristics().includes(c.id)) this.toggleCharacteristic(c.id);
         this.newCharName = '';
       }
     });
   }
 
   addSupplement(): void {
-    this.supplements.update(list => [...list, { name: '', price: 0, is_paid_service: false, description: '' }]);
+    this.supplements.update(list => [...list, { name: '', price: 0, is_paid_service: false }]);
   }
 
   removeSupplement(i: number): void {
     this.supplements.update(list => list.filter((_, idx) => idx !== i));
   }
 
-  // ── Estate Photos ─────────────────────────────────────────────────────────
+  // ── Estate Photos & Map ───────────────────────────────────────────────────
   onEstateFilesSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (!input.files) return;
@@ -480,23 +723,20 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     if (img?.id) this.removedImageIds.push(img.id);
   }
 
-  // ── Leaflet GPS Picker ────────────────────────────────────────────────────
   private initMap(): void {
     const el = document.getElementById('dedicated-map-picker');
     if (!el || this.map) return;
 
     this.map = L.map(el).setView([this.lat, this.lng], 15);
     L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap',
-      maxZoom: 20
+      attribution: '© OpenStreetMap', maxZoom: 20
     }).addTo(this.map);
 
     const icon = L.icon({
       iconUrl: 'assets/leaflet/marker-icon.png',
       iconRetinaUrl: 'assets/leaflet/marker-icon-2x.png',
       shadowUrl: 'assets/leaflet/marker-shadow.png',
-      iconSize: [25, 41],
-      iconAnchor: [12, 41]
+      iconSize: [25, 41], iconAnchor: [12, 41]
     });
 
     this.marker = L.marker([this.lat, this.lng], { icon, draggable: true }).addTo(this.map);
@@ -527,7 +767,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
 
   useMyGeolocation(): void {
     if (!navigator.geolocation) {
-      this.showNotice('error', 'La géolocalisation n’est pas disponible sur cet appareil.');
+      this.showNotice('error', 'Géolocalisation indisponible sur cet appareil.');
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -535,7 +775,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
         this.lat = Number(pos.coords.latitude.toFixed(6));
         this.lng = Number(pos.coords.longitude.toFixed(6));
         this.syncMapMarker();
-        this.showNotice('success', 'Position GPS actuelle récupérée.');
+        this.showNotice('success', 'Coordonnées GPS mises à jour.');
       },
       () => this.showNotice('error', 'Impossible de lire votre position GPS.')
     );
@@ -554,36 +794,23 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
             this.lng = Number(parseFloat(res[0].lon).toFixed(6));
             this.syncMapMarker();
           } else {
-            this.showNotice('error', 'Aucun lieu trouvé pour cette recherche.');
+            this.showNotice('error', 'Lieu introuvable.');
           }
         },
         error: () => { this.isGeocoding = false; }
       });
   }
 
-  // ── Full Unified Save (Estate + Images + Rooms + Room Images) ─────────────
+  // ── Full Unified Save ─────────────────────────────────────────────────────
   saveAll(): void {
     if (!this.name.trim() || !this.location.trim()) {
-      this.activeTab.set('general');
-      this.showNotice('error', 'Veuillez renseigner au minimum le nom de la cité et son quartier.');
+      this.activeTab.set('identity');
+      this.showNotice('error', 'Indiquez au minimum le nom de la cité et son quartier.');
       return;
     }
 
-    const validRooms = this.rooms().filter(r => r.name.trim().length > 0);
-    for (const rm of validRooms) {
-      if (rm.price < 0 || rm.total_rooms < 1) {
-        this.activeTab.set('rooms');
-        this.showNotice('error', `Vérifiez le tarif et le nombre de chambres pour « ${rm.name} ».`);
-        return;
-      }
-    }
-
-    if (this.maxCapacity && this.maxCapacity > 0) {
-      const sumRooms = validRooms.reduce((acc, r) => acc + Number(r.total_rooms || 0), 0);
-      if (sumRooms > this.maxCapacity) {
-        this.maxCapacity = sumRooms;
-      }
-    }
+    const validRooms = this.rooms().filter(r => r.name.trim().length > 0 && r.total_rooms > 0);
+    const totals = this.archTotals;
 
     this.isSaving.set(true);
 
@@ -591,8 +818,8 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       name: this.name.trim(),
       location: this.location.trim(),
       distance: Number(this.distance) || 0,
-      etages: Math.max(0, Number(this.etages) || 1),
-      max_capacity: this.maxCapacity || null,
+      etages: totals.maxFloors,
+      max_capacity: Math.max(totals.totalUnits, this.totalConfiguredRooms) || null,
       allowed_gender: this.allowedGender,
       status: this.status,
       description: this.description.trim(),
@@ -616,6 +843,12 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       tv: this.tv,
       fridge: this.fridge,
       Terrain_de_sport: this.Terrain_de_sport,
+      custom_characteristics: {
+        buildings: this.buildings(),
+        architecture_summary: totals,
+        conditions: this.conditions,
+        extra_perks: this.extraPerks
+      },
       characteristics: this.selectedCharacteristics(),
       supplements: this.supplements().filter(s => s.name.trim().length > 0)
     };
@@ -633,20 +866,25 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
         const eid = savedEstate.id;
         const tasks: Observable<any>[] = [];
 
-        // 1. Delete removed estate images
         for (const imgId of this.removedImageIds) {
           tasks.push(this.estateService.deleteEstateImage(eid, imgId).pipe(catchError(() => of(null))));
         }
-        // 2. Upload new estate images
         if (this.selectedFiles.length > 0) {
           tasks.push(this.estateService.uploadEstateImages(eid, this.selectedFiles).pipe(catchError(() => of(null))));
         }
-        // 3. Delete removed room categories
         for (const delRid of this.deletedRoomIds) {
           tasks.push(this.estateService.deleteRoomCategory(delRid).pipe(catchError(() => of(null))));
         }
-        // 4. Create or Update each room category + its images
         for (const rm of validRooms) {
+          const comfortTags: string[] = [];
+          if (rm.internal_shower) comfortTags.push('Douche interne');
+          if (rm.internal_kitchen) comfortTags.push('Coin cuisine');
+          if (rm.balcony) comfortTags.push('Balcon');
+          const baseDesc = rm.description.trim();
+          const finalDesc = comfortTags.length && !baseDesc.includes(comfortTags[0])
+            ? `${comfortTags.join(' · ')}${baseDesc ? ' — ' + baseDesc : ''}`
+            : baseDesc;
+
           const roomBody: any = {
             estate: eid,
             name: rm.name.trim(),
@@ -659,7 +897,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
             wifi: rm.wifi,
             tv: rm.tv,
             fridge: rm.fridge,
-            description: rm.description.trim()
+            description: finalDesc
           };
           if (!rm.id || rm.available_rooms !== rm.initial_available_rooms) {
             roomBody.available_rooms = Math.min(roomBody.total_rooms, Math.max(0, Number(rm.available_rooms) || 0));
@@ -695,18 +933,14 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       },
       error: err => {
         this.isSaving.set(false);
-        const detail = err?.error?.detail || err?.error?.non_field_errors?.[0] || 'Erreur lors de l’enregistrement de la cité.';
+        const detail = err?.error?.detail || err?.error?.non_field_errors?.[0] || 'Erreur lors de l’enregistrement.';
         this.showNotice('error', detail);
       }
     });
   }
 
   goBack(): void {
-    if (this.isAdminMode()) {
-      this.router.navigate(['/app-admin/logements']);
-    } else {
-      this.router.navigate(['/dashboard']);
-    }
+    this.router.navigate([this.isAdminMode() ? '/app-admin/logements' : '/dashboard']);
   }
 
   private showNotice(type: 'success' | 'error', text: string): void {
