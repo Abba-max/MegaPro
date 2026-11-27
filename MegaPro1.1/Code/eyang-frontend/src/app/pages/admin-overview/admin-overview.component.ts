@@ -45,12 +45,9 @@ export class AdminOverviewComponent implements OnInit {
   maxTraffic = 1;
 
   analyticsHubLinks = [
-    { label: 'En direct', desc: 'Qui est sur le site maintenant', tab: 'live', icon: Activity, color: '#059669', bg: '#ECFDF5' },
-    { label: 'Qui a fait quoi', desc: 'Historique de chaque action', tab: 'history', icon: Clock, color: '#2563EB', bg: '#EFF6FF' },
-    { label: 'Intérêt des Cités', desc: 'Quelles cités attirent le plus', tab: 'interest', icon: Eye, color: '#0284C7', bg: '#E0F2FE' },
-    { label: 'Meilleurs Choix', desc: 'Classement qualité sur /100', tab: 'best', icon: Award, color: '#D97706', bg: '#FFFBEB' },
-    { label: 'Visiteurs', desc: 'Appareils, profils & parcours', tab: 'visitors', icon: Globe, color: '#7C3AED', bg: '#F5F3FF' },
-    { label: 'Recherches', desc: 'Besoins & filtres étudiants', tab: 'searches', icon: Search, color: '#0D9488', bg: '#CCFBF1' }
+    { label: 'Activités en direct & Journal', desc: 'Qui fait quoi maintenant et tout l’historique', tab: 'history', icon: Clock, color: '#2563EB', bg: '#EFF6FF' },
+    { label: 'Cités & Meilleurs choix', desc: 'Intérêt des cités, score /100 & recherches', tab: 'interest', icon: Award, color: '#D97706', bg: '#FFFBEB' },
+    { label: 'Visiteurs & Parcours', desc: 'Fiches visiteurs, appareils et habitudes', tab: 'list', icon: Globe, color: '#0284C7', bg: '#E0F2FE' }
   ];
 
   shortcuts = [

@@ -676,7 +676,7 @@ def admin_analytics_view(request):
         sessions_period
         .select_related('user', 'current_estate')
         .prefetch_related('events__estate')
-        .order_by('-last_seen')[:60]
+        .order_by('-last_seen')[:250]
     )
     recent_sessions = []
     for s in recent_sessions_qs:
@@ -762,7 +762,7 @@ def admin_analytics_view(request):
         )
 
     activity_feed = []
-    for ev in feed_qs[:120]:
+    for ev in feed_qs[:300]:
         actor = _format_actor(ev.user, session=ev.session, metadata=ev.metadata)
         activity_feed.append({
             'id': ev.id,
