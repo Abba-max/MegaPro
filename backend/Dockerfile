@@ -13,7 +13,9 @@ FROM python:3.13-slim AS python-builder
 
 WORKDIR /install
 
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --fix-missing \
+    -o Acquire::Retries=5 \
+    -o Acquire::http::Timeout=60 \
     gcc \
     libpq-dev \
     libcairo2-dev \
@@ -33,7 +35,9 @@ ENV PYTHONUNBUFFERED=1
 WORKDIR /app
 
 # Install only runtime libraries (no compiler/dev tools)
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --fix-missing \
+    -o Acquire::Retries=5 \
+    -o Acquire::http::Timeout=60 \
     libpq5 \
     libcairo2 \
     libpango-1.0-0 \

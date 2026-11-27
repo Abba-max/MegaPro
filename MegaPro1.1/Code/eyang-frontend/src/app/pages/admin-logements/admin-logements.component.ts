@@ -781,8 +781,9 @@ export class AdminLogementsComponent implements OnInit {
     const lng = this.estateForm.get('lng')?.value || 11.390736;
 
     this.map = L.map(el).setView([lat, lng], 15);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap contributors'
+    L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap France | © OpenStreetMap contributors',
+      maxZoom: 20
     }).addTo(this.map);
 
     const icon = L.icon({

@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import {
   LucideAngularModule,
   User, Mail, Phone, MapPin, Calendar, Camera, Save, Loader, ArrowLeft,
-  Lock, Eye, EyeOff, ShieldCheck, UserCog, Key
+  Lock, Eye, EyeOff, ShieldCheck, UserCog, Key, CheckCircle2, AlertCircle, X
 } from 'lucide-angular';
 import { AuthService, User as AuthUser } from '../../services/auth.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -35,6 +35,9 @@ export class ProfileComponent implements OnInit {
   readonly ShieldCheckIcon = ShieldCheck;
   readonly UserCogIcon = UserCog;
   readonly KeyIcon = Key;
+  readonly CheckCircleIcon = CheckCircle2;
+  readonly AlertCircleIcon = AlertCircle;
+  readonly XIcon = X;
 
   currentUser: AuthUser | null = null;
   activeTab: 'profile' | 'security' = 'profile';
@@ -43,6 +46,7 @@ export class ProfileComponent implements OnInit {
   isChangingPassword = signal(false);
   isResettingPassword = signal(false);
   avatarPreview: string | null = null;
+  avatarLoadFailed = false;
   avatarFile: File | null = null;
 
   // Profile fields
@@ -53,6 +57,11 @@ export class ProfileComponent implements OnInit {
   bio = '';
   gender = '';
   birthDate = '';
+
+  // Validation state
+  profileError = '';
+  securityError = '';
+  confirmTouched = false;
 
   // Password fields
   oldPassword = '';
@@ -74,8 +83,9 @@ export class ProfileComponent implements OnInit {
     this.authService.currentUser$.subscribe(user => {
       if (user) {
         this.currentUser = user;
-        this.firstName = user.name.split(' ')[0] || '';
-        this.lastName = user.name.split(' ').slice(1).join(' ') || '';
+        const parts = (user.name || '').trim().split(/\s+/);
+        this.firstName = parts[0] || '';
+        this.lastName = parts.slice(1).join(' ') || '';
         this.phone = user.phone || '';
         this.address = user.address || '';
         if (user.profile) {
@@ -83,62 +93,142 @@ export class ProfileComponent implements OnInit {
           this.gender = user.profile.gender || '';
           this.birthDate = user.profile.birth_date || '';
           this.avatarPreview = user.profile.avatar || null;
+          this.avatarLoadFailed = false;
         }
       }
     });
   }
 
-  setTab(tab: 'profile' | 'security'): void {
-    this.activeTab = tab;
+  get roleLabel(): string {
+    const role = this.currentUser?.role;
+    const labels: Record<string, string> = {
+      Student: 'Étudiant',
+      Parent: 'Parent',
+      Owner: 'Bailleur',
+      Admin: 'Administrateur'
+    };
+    return (role && labels[role]) ? labels[role] : (role || 'Utilisateur');
   }
 
-  onAvatarChange(event: any): void {
-    const file = event.target.files[0];
-    if (file) {
-      this.avatarFile = file;
-      const reader = new FileReader();
-      reader.onload = () => { this.avatarPreview = reader.result as string; };
-      reader.readAsDataURL(file);
+  get displayInitials(): string {
+    const fn = this.firstName.trim();
+    const ln = this.lastName.trim();
+    if (fn || ln) {
+      return `${fn[0] || ''}${ln[0] || ''}`.toUpperCase();
+    }
+    return this.currentUser?.initials || 'U';
+  }
+
+  get hasValidAvatar(): boolean {
+    return !!this.avatarPreview && !this.avatarLoadFailed;
+  }
+
+  onAvatarImgError(): void {
+    this.avatarLoadFailed = true;
+  }
+
+  setTab(tab: 'profile' | 'security'): void {
+    this.activeTab = tab;
+    this.profileError = '';
+    this.securityError = '';
+  }
+
+  onAvatarChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      this.showToast('La photo dépasse la taille maximale de 5 Mo.', 'error');
+      return;
+    }
+
+    this.avatarFile = file;
+    this.avatarLoadFailed = false;
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.avatarPreview = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  clearProfileError(): void {
+    if (this.profileError) {
+      this.profileError = '';
+    }
+  }
+
+  clearSecurityError(): void {
+    if (this.securityError) {
+      this.securityError = '';
     }
   }
 
   saveProfile(): void {
-    if (!this.currentUser) return;
+    if (!this.currentUser || this.isSaving()) return;
+    this.profileError = '';
+
+    if (!this.firstName.trim() || !this.lastName.trim()) {
+      this.profileError = 'Veuillez renseigner votre prénom et votre nom de famille.';
+      return;
+    }
+
+    const normalizedPhone = this.phone.replace(/\s+/g, '').trim();
+    if (normalizedPhone.length > 13) {
+      this.profileError = 'Le numéro de téléphone ne doit pas dépasser 13 caractères (ex: +237675193603).';
+      return;
+    }
+
     this.isSaving.set(true);
 
     const formData = new FormData();
-    formData.append('first_name', this.firstName);
-    formData.append('last_name', this.lastName);
-    formData.append('contact', this.phone);
-    formData.append('address', this.address);
-    formData.append('bio', this.bio);
+    formData.append('first_name', this.firstName.trim());
+    formData.append('last_name', this.lastName.trim());
+    formData.append('contact', normalizedPhone);
+    formData.append('address', this.address.trim().slice(0, 50));
+    formData.append('bio', this.bio.trim());
     formData.append('gender', this.gender);
     formData.append('birth_date', this.birthDate);
-    if (this.avatarFile) formData.append('avatar', this.avatarFile);
+    if (this.avatarFile) {
+      formData.append('avatar', this.avatarFile);
+    }
 
     this.authService.updateProfile(formData).subscribe({
       next: () => {
         this.isSaving.set(false);
-        this.showToast('Profil enregistré avec succès !', 'success');
+        this.avatarFile = null;
+        this.showToast('Vos informations ont bien été enregistrées.', 'success');
       },
       error: (err) => {
         this.isSaving.set(false);
-        this.showToast('Erreur lors de l\'enregistrement.', 'error');
+        const errors = err?.error;
+        let detailMsg = 'Impossible d\'enregistrer les modifications. Vérifiez vos informations.';
+        if (errors && typeof errors === 'object') {
+          if (errors.contact) detailMsg = 'Le format du numéro de téléphone est invalide (13 caractères maximum).';
+          else if (errors.address) detailMsg = 'L\'adresse est trop longue (50 caractères maximum).';
+          else if (typeof errors.detail === 'string') detailMsg = errors.detail;
+        }
+        this.profileError = detailMsg;
+        this.showToast(detailMsg, 'error');
       }
     });
   }
 
   changePassword(): void {
-    if (!this.newPassword || !this.oldPassword) {
-      this.showToast('Veuillez remplir tous les champs.', 'error');
-      return;
-    }
-    if (this.newPassword !== this.confirmPassword) {
-      this.showToast('Les nouveaux mots de passe ne correspondent pas.', 'error');
+    if (this.isChangingPassword()) return;
+    this.securityError = '';
+    this.confirmTouched = true;
+
+    if (!this.oldPassword || !this.newPassword || !this.confirmPassword) {
+      this.securityError = 'Veuillez remplir les trois champs de mot de passe.';
       return;
     }
     if (this.newPassword.length < 8) {
-      this.showToast('Le mot de passe doit contenir au moins 8 caractères.', 'error');
+      this.securityError = 'Le nouveau mot de passe doit contenir au moins 8 caractères.';
+      return;
+    }
+    if (this.newPassword !== this.confirmPassword) {
+      this.securityError = 'La confirmation ne correspond pas au nouveau mot de passe.';
       return;
     }
 
@@ -149,27 +239,29 @@ export class ProfileComponent implements OnInit {
         this.oldPassword = '';
         this.newPassword = '';
         this.confirmPassword = '';
-        this.showToast('Mot de passe modifié avec succès !', 'success');
+        this.confirmTouched = false;
+        this.showToast('Votre mot de passe a été mis à jour avec succès.', 'success');
       },
       error: (err) => {
         this.isChangingPassword.set(false);
-        const msg = err?.error?.detail || 'Erreur lors du changement de mot de passe.';
+        const msg = err?.error?.detail || 'Le mot de passe actuel est incorrect ou le nouveau mot de passe est trop simple.';
+        this.securityError = msg;
         this.showToast(msg, 'error');
       }
     });
   }
 
   requestPasswordReset(): void {
-    if (!this.currentUser?.email) return;
+    if (!this.currentUser?.email || this.isResettingPassword()) return;
     this.isResettingPassword.set(true);
     this.authService.forgotPassword(this.currentUser.email).subscribe({
       next: (res) => {
         this.isResettingPassword.set(false);
-        this.showToast(res.message || 'Un lien de réinitialisation a été envoyé à votre e-mail.', 'success');
+        this.showToast(res.message || 'Un lien de réinitialisation a été envoyé à votre adresse e-mail.', 'success');
       },
       error: (err) => {
         this.isResettingPassword.set(false);
-        this.showToast(err?.error?.error || 'Erreur lors de l\'envoi du lien.', 'error');
+        this.showToast(err?.error?.error || 'Impossible d\'envoyer le lien pour le moment.', 'error');
       }
     });
   }
@@ -183,9 +275,9 @@ export class ProfileComponent implements OnInit {
     if (/[A-Z]/.test(p)) score++;
     if (/[0-9]/.test(p)) score++;
     if (/[^A-Za-z0-9]/.test(p)) score++;
-    if (score <= 1) return { level: 1, label: 'Faible', color: '#ef4444' };
-    if (score <= 3) return { level: 2, label: 'Moyen', color: '#f59e0b' };
-    return { level: 3, label: 'Fort', color: '#10b981' };
+    if (score <= 1) return { level: 1, label: 'Faible', color: '#DC2626' };
+    if (score <= 3) return { level: 2, label: 'Moyen', color: '#D97706' };
+    return { level: 3, label: 'Robuste', color: '#059669' };
   }
 
   dismissToast(id: number): void {

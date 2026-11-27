@@ -576,8 +576,9 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
       attributionControl: false,
     });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
+    L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap France | © OpenStreetMap contributors',
+      maxZoom: 20,
     }).addTo(this.estateMap);
 
     L.control.attribution({ position: 'bottomright', prefix: '© OSM' }).addTo(this.estateMap);
@@ -1809,8 +1810,9 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
       }
 
       this.map = L.map(container).setView([lat, lng], 15);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap contributors'
+      L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap France | © OpenStreetMap contributors',
+        maxZoom: 20
       }).addTo(this.map);
 
       this.marker = L.marker([lat, lng], { draggable: true }).addTo(this.map);

@@ -1,267 +1,465 @@
 <div class="profile-page">
 
   <!-- ── Page Header ─────────────────────────────────────── -->
-  <div class="profile-header">
+  <header class="profile-header">
     <a routerLink="/dashboard" class="back-link">
-      <lucide-icon [img]="ArrowLeftIcon" class="back-icon"></lucide-icon>
-      <span>Tableau de Bord</span>
+      <lucide-icon [img]="ArrowLeftIcon" class="back-icon" aria-hidden="true"></lucide-icon>
+      <span>Retour au tableau de bord</span>
     </a>
+
     <div class="header-title-row">
-      <div class="header-icon-wrap">
+      <div class="header-icon-wrap" aria-hidden="true">
         <lucide-icon [img]="UserCogIcon" class="header-icon"></lucide-icon>
       </div>
-      <div>
+      <div class="header-copy">
         <h1 class="page-title">Mon Profil</h1>
-        <p class="page-subtitle">Gérez vos informations personnelles et votre sécurité</p>
+        <p class="page-subtitle">Consultez et modifiez vos coordonnées personnelles et la sécurité de votre compte.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="profile-shell" *ngIf="currentUser">
+    <div class="profile-layout">
+
+      <!-- ── Left Summary & Navigation Card ────────────────── -->
+      <aside class="profile-sidebar" aria-label="Aperçu du compte">
+        <div class="sidebar-identity">
+          <div class="avatar-block">
+            <div class="avatar-frame">
+              <img *ngIf="hasValidAvatar"
+                   [src]="avatarPreview"
+                   [alt]="'Photo de profil de ' + currentUser.name"
+                   (error)="onAvatarImgError()"
+                   class="profile-avatar-img">
+              <div *ngIf="!hasValidAvatar" class="avatar-initials" aria-hidden="true">
+                {{ displayInitials }}
+              </div>
+            </div>
+
+            <input type="file"
+                   id="avatar-upload"
+                   name="avatar"
+                   accept="image/png,image/jpeg,image/webp"
+                   class="visually-hidden"
+                   (change)="onAvatarChange($event)">
+            <label for="avatar-upload" class="avatar-upload-btn">
+              <lucide-icon [img]="CameraIcon" class="camera-icon" aria-hidden="true"></lucide-icon>
+              <span>Changer la photo</span>
+            </label>
+            <span class="avatar-hint">JPG, PNG ou WebP · max 5 Mo</span>
+          </div>
+
+          <div class="identity-meta">
+            <h2 class="sidebar-name">{{ firstName || lastName ? (firstName + ' ' + lastName).trim() : currentUser.name }}</h2>
+            <div class="badge-row">
+              <span class="role-badge"
+                    [class.role-student]="currentUser.role === 'Student'"
+                    [class.role-parent]="currentUser.role === 'Parent'"
+                    [class.role-owner]="currentUser.role === 'Owner'"
+                    [class.role-admin]="currentUser.role === 'Admin'">
+                {{ roleLabel }}
+              </span>
+            </div>
+            <p class="sidebar-email">{{ currentUser.email }}</p>
+          </div>
+        </div>
+
+        <div class="sidebar-divider"></div>
+
+        <!-- Section Navigation -->
+        <nav class="sidebar-nav" aria-label="Sections du profil">
+          <button type="button"
+                  class="nav-item"
+                  [class.active]="activeTab === 'profile'"
+                  [attr.aria-current]="activeTab === 'profile' ? 'page' : null"
+                  (click)="setTab('profile')">
+            <lucide-icon [img]="UserIcon" class="nav-icon" aria-hidden="true"></lucide-icon>
+            <span>Informations personnelles</span>
+          </button>
+          <button type="button"
+                  class="nav-item"
+                  [class.active]="activeTab === 'security'"
+                  [attr.aria-current]="activeTab === 'security' ? 'page' : null"
+                  (click)="setTab('security')">
+            <lucide-icon [img]="ShieldCheckIcon" class="nav-icon" aria-hidden="true"></lucide-icon>
+            <span>Mot de passe et sécurité</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-divider sidebar-bio-divider"></div>
+
+        <!-- Bio & Contact Summary -->
+        <div class="bio-preview">
+          <span class="bio-label">Présentation</span>
+          <p class="bio-text" *ngIf="bio">{{ bio }}</p>
+          <p class="bio-placeholder" *ngIf="!bio">Aucune présentation renseignée pour le moment.</p>
+        </div>
+      </aside>
+
+      <!-- ── Main Form Panel ───────────────────────────────── -->
+      <div class="profile-main">
+
+        <!-- ═══ TAB 1: PERSONAL INFORMATION ════════════════ -->
+        <section class="tab-panel" *ngIf="activeTab === 'profile'" aria-labelledby="heading-personal-info">
+          <div class="panel-header">
+            <div class="panel-icon-box" aria-hidden="true">
+              <lucide-icon [img]="UserIcon" class="panel-header-icon"></lucide-icon>
+            </div>
+            <div>
+              <h2 id="heading-personal-info" class="panel-title">Informations personnelles</h2>
+              <p class="panel-sub">Ces coordonnées permettent aux propriétaires ou à l'équipe Eyang Estate de vous contacter facilement.</p>
+            </div>
+          </div>
+
+          <div class="inline-alert inline-alert--error" role="alert" *ngIf="profileError">
+            <lucide-icon [img]="AlertCircleIcon" class="alert-icon" aria-hidden="true"></lucide-icon>
+            <span>{{ profileError }}</span>
+          </div>
+
+          <form (ngSubmit)="saveProfile()" aria-labelledby="heading-personal-info" class="edit-form" novalidate>
+
+            <!-- Fieldset 1: Identity -->
+            <fieldset class="form-section">
+              <legend class="section-legend">Identité</legend>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="firstName" class="input-label">
+                    Prénom <span class="req-mark" aria-hidden="true">*</span>
+                  </label>
+                  <input type="text"
+                         id="firstName"
+                         name="firstName"
+                         [(ngModel)]="firstName"
+                         (input)="clearProfileError()"
+                         autocomplete="given-name"
+                         enterkeyhint="next"
+                         required
+                         [attr.aria-invalid]="profileError && !firstName.trim() ? 'true' : null"
+                         class="form-input"
+                         placeholder="Ex : Emmanuel">
+                </div>
+
+                <div class="form-group">
+                  <label for="lastName" class="input-label">
+                    Nom de famille <span class="req-mark" aria-hidden="true">*</span>
+                  </label>
+                  <input type="text"
+                         id="lastName"
+                         name="lastName"
+                         [(ngModel)]="lastName"
+                         (input)="clearProfileError()"
+                         autocomplete="family-name"
+                         enterkeyhint="next"
+                         required
+                         [attr.aria-invalid]="profileError && !lastName.trim() ? 'true' : null"
+                         class="form-input"
+                         placeholder="Ex : Tsafack">
+                </div>
+
+                <div class="form-group full-width">
+                  <label for="accountEmail" class="input-label">Adresse e-mail du compte</label>
+                  <div class="input-wrapper">
+                    <lucide-icon [img]="MailIcon" class="field-icon" aria-hidden="true"></lucide-icon>
+                    <input type="email"
+                           id="accountEmail"
+                           name="accountEmail"
+                           [value]="currentUser.email"
+                           readonly
+                           aria-describedby="email-readonly-hint"
+                           class="form-input has-icon input-readonly">
+                  </div>
+                  <span id="email-readonly-hint" class="field-hint">Utilisée pour votre connexion et vos notifications importantes.</span>
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- Fieldset 2: Contact -->
+            <fieldset class="form-section">
+              <legend class="section-legend">Coordonnées</legend>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="phone" class="input-label">Numéro de téléphone</label>
+                  <div class="input-wrapper">
+                    <lucide-icon [img]="PhoneIcon" class="field-icon" aria-hidden="true"></lucide-icon>
+                    <input type="tel"
+                           id="phone"
+                           name="phone"
+                           [(ngModel)]="phone"
+                           (input)="clearProfileError()"
+                           autocomplete="tel"
+                           inputmode="tel"
+                           enterkeyhint="next"
+                           maxlength="16"
+                           aria-describedby="phone-hint"
+                           class="form-input has-icon"
+                           placeholder="+237 6XX XXX XXX">
+                  </div>
+                  <span id="phone-hint" class="field-hint">Exemple : +237675193603</span>
+                </div>
+
+                <div class="form-group">
+                  <label for="address" class="input-label">Ville ou quartier</label>
+                  <div class="input-wrapper">
+                    <lucide-icon [img]="MapPinIcon" class="field-icon" aria-hidden="true"></lucide-icon>
+                    <input type="text"
+                           id="address"
+                           name="address"
+                           [(ngModel)]="address"
+                           (input)="clearProfileError()"
+                           autocomplete="street-address"
+                           enterkeyhint="next"
+                           maxlength="50"
+                           class="form-input has-icon"
+                           placeholder="Ex : Eyang, Yaoundé">
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- Fieldset 3: Additional Details -->
+            <fieldset class="form-section">
+              <legend class="section-legend">Informations complémentaires</legend>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="birthDate" class="input-label">Date de naissance</label>
+                  <div class="input-wrapper">
+                    <lucide-icon [img]="CalendarIcon" class="field-icon" aria-hidden="true"></lucide-icon>
+                    <input type="date"
+                           id="birthDate"
+                           name="birthDate"
+                           [(ngModel)]="birthDate"
+                           autocomplete="bday"
+                           class="form-input has-icon">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <span class="input-label" id="gender-group-label">Genre</span>
+                  <div class="gender-pills" role="radiogroup" aria-labelledby="gender-group-label">
+                    <label class="gender-pill" [class.selected]="gender === 'M'">
+                      <input type="radio" name="gender" value="M" [(ngModel)]="gender" class="visually-hidden">
+                      <span>Masculin</span>
+                    </label>
+                    <label class="gender-pill" [class.selected]="gender === 'F'">
+                      <input type="radio" name="gender" value="F" [(ngModel)]="gender" class="visually-hidden">
+                      <span>Féminin</span>
+                    </label>
+                    <label class="gender-pill" [class.selected]="gender === 'O'">
+                      <input type="radio" name="gender" value="O" [(ngModel)]="gender" class="visually-hidden">
+                      <span>Autre</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="form-group full-width">
+                  <label for="bio" class="input-label">Présentation (optionnel)</label>
+                  <textarea id="bio"
+                            name="bio"
+                            [(ngModel)]="bio"
+                            rows="4"
+                            maxlength="500"
+                            aria-describedby="bio-hint"
+                            placeholder="Présentez-vous en quelques mots (études, établissement, attentes de logement...)"
+                            class="form-input textarea-field"></textarea>
+                  <span id="bio-hint" class="field-hint">{{ bio.length }}/500 caractères</span>
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-save" [disabled]="isSaving()">
+                <lucide-icon [img]="isSaving() ? LoaderIcon : SaveIcon"
+                             class="btn-icon"
+                             [class.spinning]="isSaving()"
+                             aria-hidden="true"></lucide-icon>
+                <span>{{ isSaving() ? 'Enregistrement en cours...' : 'Enregistrer les modifications' }}</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- ═══ TAB 2: PASSWORD & SECURITY ═════════════════ -->
+        <section class="tab-panel" *ngIf="activeTab === 'security'" aria-labelledby="heading-security">
+          <div class="panel-header">
+            <div class="panel-icon-box panel-icon-box--security" aria-hidden="true">
+              <lucide-icon [img]="ShieldCheckIcon" class="panel-header-icon panel-header-icon--security"></lucide-icon>
+            </div>
+            <div>
+              <h2 id="heading-security" class="panel-title">Mot de passe et sécurité</h2>
+              <p class="panel-sub">Modifiez votre mot de passe à tout moment pour protéger l'accès à votre compte.</p>
+            </div>
+          </div>
+
+          <div class="security-tips">
+            <lucide-icon [img]="KeyIcon" class="tip-icon" aria-hidden="true"></lucide-icon>
+            <div class="tip-text">
+              <strong>Conseil pratique :</strong> Choisissez un mot de passe d'au moins 8 caractères combinant des lettres et des chiffres faciles à retenir pour vous.
+            </div>
+          </div>
+
+          <div class="inline-alert inline-alert--error" role="alert" *ngIf="securityError">
+            <lucide-icon [img]="AlertCircleIcon" class="alert-icon" aria-hidden="true"></lucide-icon>
+            <span>{{ securityError }}</span>
+          </div>
+
+          <form class="edit-form" (ngSubmit)="changePassword()" aria-labelledby="heading-security" novalidate>
+
+            <!-- Current password -->
+            <fieldset class="form-section">
+              <legend class="section-legend">Vérification</legend>
+              <div class="form-group">
+                <div class="label-row">
+                  <label for="oldPassword" class="input-label">
+                    Mot de passe actuel <span class="req-mark" aria-hidden="true">*</span>
+                  </label>
+                  <button type="button"
+                          class="forgot-password-btn"
+                          (click)="requestPasswordReset()"
+                          [disabled]="isResettingPassword()">
+                    {{ isResettingPassword() ? 'Envoi du lien...' : 'Mot de passe oublié ? Recevoir un lien par e-mail' }}
+                  </button>
+                </div>
+
+                <div class="input-wrapper">
+                  <lucide-icon [img]="LockIcon" class="field-icon" aria-hidden="true"></lucide-icon>
+                  <input [type]="showOldPassword ? 'text' : 'password'"
+                         id="oldPassword"
+                         name="oldPassword"
+                         [(ngModel)]="oldPassword"
+                         (input)="clearSecurityError()"
+                         autocomplete="current-password"
+                         enterkeyhint="next"
+                         required
+                         class="form-input has-icon has-toggle"
+                         placeholder="Saisissez votre mot de passe actuel">
+                  <button type="button"
+                          class="toggle-visibility"
+                          [attr.aria-pressed]="showOldPassword"
+                          [attr.aria-label]="showOldPassword ? 'Masquer le mot de passe actuel' : 'Afficher le mot de passe actuel'"
+                          (click)="showOldPassword = !showOldPassword">
+                    <lucide-icon [img]="showOldPassword ? EyeOffIcon : EyeIcon" class="toggle-icon" aria-hidden="true"></lucide-icon>
+                  </button>
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- New password -->
+            <fieldset class="form-section">
+              <legend class="section-legend">Nouveau mot de passe</legend>
+
+              <div class="form-stack">
+                <div class="form-group">
+                  <label for="newPassword" class="input-label">
+                    Choisissez un nouveau mot de passe <span class="req-mark" aria-hidden="true">*</span>
+                  </label>
+                  <div class="input-wrapper">
+                    <lucide-icon [img]="LockIcon" class="field-icon" aria-hidden="true"></lucide-icon>
+                    <input [type]="showNewPassword ? 'text' : 'password'"
+                           id="newPassword"
+                           name="newPassword"
+                           [(ngModel)]="newPassword"
+                           (input)="clearSecurityError()"
+                           autocomplete="new-password"
+                           enterkeyhint="next"
+                           minlength="8"
+                           required
+                           aria-describedby="new-pw-hint"
+                           class="form-input has-icon has-toggle"
+                           placeholder="Minimum 8 caractères">
+                    <button type="button"
+                            class="toggle-visibility"
+                            [attr.aria-pressed]="showNewPassword"
+                            [attr.aria-label]="showNewPassword ? 'Masquer le nouveau mot de passe' : 'Afficher le nouveau mot de passe'"
+                            (click)="showNewPassword = !showNewPassword">
+                      <lucide-icon [img]="showNewPassword ? EyeOffIcon : EyeIcon" class="toggle-icon" aria-hidden="true"></lucide-icon>
+                    </button>
+                  </div>
+                  <span id="new-pw-hint" class="field-hint">Au moins 8 caractères. Cliquez sur l'icône œil à droite pour vérifier votre saisie.</span>
+
+                  <!-- Strength meter -->
+                  <div class="strength-meter" *ngIf="newPassword.length > 0" aria-live="polite">
+                    <div class="strength-bars" aria-hidden="true">
+                      <div class="strength-bar"
+                           [style.background]="passwordStrength.level >= 1 ? passwordStrength.color : ''"></div>
+                      <div class="strength-bar"
+                           [style.background]="passwordStrength.level >= 2 ? passwordStrength.color : ''"></div>
+                      <div class="strength-bar"
+                           [style.background]="passwordStrength.level >= 3 ? passwordStrength.color : ''"></div>
+                    </div>
+                    <span class="strength-label" [style.color]="passwordStrength.color">
+                      Niveau : {{ passwordStrength.label }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="confirmPassword" class="input-label">
+                    Confirmez le nouveau mot de passe <span class="req-mark" aria-hidden="true">*</span>
+                  </label>
+                  <div class="input-wrapper">
+                    <lucide-icon [img]="LockIcon" class="field-icon" aria-hidden="true"></lucide-icon>
+                    <input [type]="showConfirmPassword ? 'text' : 'password'"
+                           id="confirmPassword"
+                           name="confirmPassword"
+                           [(ngModel)]="confirmPassword"
+                           (input)="clearSecurityError()"
+                           (blur)="confirmTouched = true"
+                           autocomplete="new-password"
+                           enterkeyhint="done"
+                           required
+                           [attr.aria-invalid]="confirmTouched && confirmPassword && confirmPassword !== newPassword ? 'true' : null"
+                           [attr.aria-describedby]="confirmTouched && confirmPassword && confirmPassword !== newPassword ? 'confirm-pw-err' : null"
+                           class="form-input has-icon has-toggle"
+                           [class.input-error]="confirmTouched && confirmPassword && confirmPassword !== newPassword"
+                           [class.input-ok]="confirmPassword && confirmPassword === newPassword && newPassword.length >= 8"
+                           placeholder="Retapez le nouveau mot de passe">
+                    <button type="button"
+                            class="toggle-visibility"
+                            [attr.aria-pressed]="showConfirmPassword"
+                            [attr.aria-label]="showConfirmPassword ? 'Masquer la confirmation' : 'Afficher la confirmation'"
+                            (click)="showConfirmPassword = !showConfirmPassword">
+                      <lucide-icon [img]="showConfirmPassword ? EyeOffIcon : EyeIcon" class="toggle-icon" aria-hidden="true"></lucide-icon>
+                    </button>
+                  </div>
+                  <span id="confirm-pw-err" class="match-hint" *ngIf="confirmTouched && confirmPassword && confirmPassword !== newPassword">
+                    Les deux mots de passe ne sont pas identiques.
+                  </span>
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-save" [disabled]="isChangingPassword()">
+                <lucide-icon [img]="isChangingPassword() ? LoaderIcon : ShieldCheckIcon"
+                             class="btn-icon"
+                             [class.spinning]="isChangingPassword()"
+                             aria-hidden="true"></lucide-icon>
+                <span>{{ isChangingPassword() ? 'Mise à jour en cours...' : 'Mettre à jour le mot de passe' }}</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
       </div>
     </div>
   </div>
 
-  <div class="profile-layout" *ngIf="currentUser">
-
-    <!-- ── Left Sidebar ──────────────────────────────────── -->
-    <aside class="profile-sidebar">
-      <div class="sidebar-avatar-section">
-        <div class="avatar-ring">
-          <div class="avatar-image-container">
-            <img [src]="avatarPreview || '/assets/images/default-avatar.png'" alt="Avatar" class="profile-avatar-img">
-            <label for="avatar-upload" class="avatar-overlay">
-              <lucide-icon [img]="CameraIcon" class="camera-icon"></lucide-icon>
-              <span>Changer</span>
-            </label>
-            <input type="file" id="avatar-upload" accept="image/*" (change)="onAvatarChange($event)" style="display:none;">
-          </div>
-        </div>
-        <h2 class="sidebar-name">{{ currentUser.name }}</h2>
-        <span class="role-badge" [class.role-student]="currentUser.role==='Student'"
-              [class.role-owner]="currentUser.role==='Owner'"
-              [class.role-admin]="currentUser.role==='Admin'">
-          {{ currentUser.role }}
-        </span>
-        <p class="sidebar-email">{{ currentUser.email }}</p>
-      </div>
-
-      <div class="sidebar-divider"></div>
-
-      <!-- Tab Navigation -->
-      <nav class="sidebar-nav">
-        <button class="nav-item" [class.active]="activeTab==='profile'" (click)="setTab('profile')">
-          <lucide-icon [img]="UserIcon" class="nav-icon"></lucide-icon>
-          <span>Informations</span>
-        </button>
-        <button class="nav-item" [class.active]="activeTab==='security'" (click)="setTab('security')">
-          <lucide-icon [img]="ShieldCheckIcon" class="nav-icon"></lucide-icon>
-          <span>Sécurité</span>
-        </button>
-      </nav>
-
-      <div class="sidebar-divider"></div>
-
-      <!-- Bio preview -->
-      <div class="bio-preview">
-        <span class="bio-label">Biographie</span>
-        <p class="bio-text" *ngIf="bio">{{ bio }}</p>
-        <p class="bio-placeholder" *ngIf="!bio">Aucune biographie rédigée.</p>
-      </div>
-    </aside>
-
-    <!-- ── Main Content ──────────────────────────────────── -->
-    <main class="profile-main">
-
-      <!-- ═══ PROFILE TAB ════════════════════════════════ -->
-      <div class="tab-panel" *ngIf="activeTab==='profile'">
-        <div class="panel-header">
-          <lucide-icon [img]="UserIcon" class="panel-header-icon"></lucide-icon>
-          <div>
-            <h3 class="panel-title">Informations Personnelles</h3>
-            <p class="panel-sub">Mettez à jour vos coordonnées et votre présentation</p>
-          </div>
-        </div>
-
-        <form (ngSubmit)="saveProfile()" #profileForm="ngForm" class="edit-form">
-
-          <!-- Section: Identity -->
-          <div class="form-section">
-            <h4 class="section-label">Identité</h4>
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="firstName" class="input-label">Prénom</label>
-                <input type="text" id="firstName" name="firstName" [(ngModel)]="firstName" required class="form-input" placeholder="Jean">
-              </div>
-              <div class="form-group">
-                <label for="lastName" class="input-label">Nom</label>
-                <input type="text" id="lastName" name="lastName" [(ngModel)]="lastName" required class="form-input" placeholder="Dupont">
-              </div>
-            </div>
-          </div>
-
-          <!-- Section: Contact -->
-          <div class="form-section">
-            <h4 class="section-label">Contact</h4>
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="phone" class="input-label">Numéro de Téléphone</label>
-                <div class="input-wrapper">
-                  <lucide-icon [img]="PhoneIcon" class="field-icon"></lucide-icon>
-                  <input type="tel" id="phone" name="phone" [(ngModel)]="phone" class="form-input has-icon" placeholder="+237 6XX XXX XXX">
-                </div>
-              </div>
-              <div class="form-group">
-                <label for="address" class="input-label">Adresse</label>
-                <div class="input-wrapper">
-                  <lucide-icon [img]="MapPinIcon" class="field-icon"></lucide-icon>
-                  <input type="text" id="address" name="address" [(ngModel)]="address" class="form-input has-icon" placeholder="Votre ville...">
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Section: Profile Details -->
-          <div class="form-section">
-            <h4 class="section-label">Détails du Profil</h4>
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="birthDate" class="input-label">Date de Naissance</label>
-                <div class="input-wrapper">
-                  <lucide-icon [img]="CalendarIcon" class="field-icon"></lucide-icon>
-                  <input type="date" id="birthDate" name="birthDate" [(ngModel)]="birthDate" class="form-input has-icon">
-                </div>
-              </div>
-              <div class="form-group">
-                <label for="gender" class="input-label">Genre</label>
-                <select id="gender" name="gender" [(ngModel)]="gender" class="form-input form-select">
-                  <option value="">Sélectionner...</option>
-                  <option value="M">Masculin</option>
-                  <option value="F">Féminin</option>
-                  <option value="O">Autre</option>
-                </select>
-              </div>
-            </div>
-            <div class="form-group full-width">
-              <label for="bio" class="input-label">Biographie</label>
-              <textarea id="bio" name="bio" [(ngModel)]="bio" rows="4"
-                        placeholder="Parlez-nous un peu de vous..."
-                        class="form-input textarea-field"></textarea>
-            </div>
-          </div>
-
-          <div class="form-actions">
-            <button type="submit" class="btn-primary" [disabled]="isSaving() || !profileForm.form.valid">
-              <lucide-icon [img]="isSaving() ? LoaderIcon : SaveIcon" class="btn-icon" [class.spinning]="isSaving()"></lucide-icon>
-              <span>{{ isSaving() ? 'Enregistrement...' : 'Sauvegarder le Profil' }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <!-- ═══ SECURITY TAB ════════════════════════════════ -->
-      <div class="tab-panel" *ngIf="activeTab==='security'">
-        <div class="panel-header">
-          <lucide-icon [img]="ShieldCheckIcon" class="panel-header-icon panel-header-icon--security"></lucide-icon>
-          <div>
-            <h3 class="panel-title">Sécurité du Compte</h3>
-            <p class="panel-sub">Modifiez votre mot de passe pour sécuriser votre compte</p>
-          </div>
-        </div>
-
-        <!-- Security tips -->
-        <div class="security-tips">
-          <lucide-icon [img]="KeyIcon" class="tip-icon"></lucide-icon>
-          <div class="tip-text">
-            <strong>Conseils de sécurité :</strong> Utilisez au moins 8 caractères, mélangez lettres, chiffres et symboles, évitez les mots communs.
-          </div>
-        </div>
-
-        <form class="edit-form" (ngSubmit)="changePassword()">
-
-          <!-- Current password -->
-          <div class="form-section">
-            <h4 class="section-label">Mot de passe actuel</h4>
-            <div class="form-group">
-              <label for="oldPassword" class="input-label">Entrez votre mot de passe actuel</label>
-              <div class="input-wrapper">
-                <lucide-icon [img]="LockIcon" class="field-icon"></lucide-icon>
-                <input [type]="showOldPassword ? 'text' : 'password'" id="oldPassword" name="oldPassword"
-                       [(ngModel)]="oldPassword" required class="form-input has-icon has-toggle"
-                       placeholder="••••••••">
-                <button type="button" class="toggle-visibility" (click)="showOldPassword = !showOldPassword">
-                  <lucide-icon [img]="showOldPassword ? EyeOffIcon : EyeIcon" class="toggle-icon"></lucide-icon>
-                </button>
-              </div>
-              <div style="text-align: right; margin-top: 8px;">
-                <button type="button" class="forgot-password-link" (click)="requestPasswordReset()" [disabled]="isResettingPassword()" style="background: none; border: none; color: #2563eb; font-size: 14px; cursor: pointer; text-decoration: underline; padding: 0;">
-                  {{ isResettingPassword() ? 'Envoi en cours...' : 'Mot de passe oublié ?' }}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- New password -->
-          <div class="form-section">
-            <h4 class="section-label">Nouveau mot de passe</h4>
-            <div class="form-group">
-              <label for="newPassword" class="input-label">Nouveau mot de passe</label>
-              <div class="input-wrapper">
-                <lucide-icon [img]="LockIcon" class="field-icon"></lucide-icon>
-                <input [type]="showNewPassword ? 'text' : 'password'" id="newPassword" name="newPassword"
-                       [(ngModel)]="newPassword" required class="form-input has-icon has-toggle"
-                       placeholder="••••••••">
-                <button type="button" class="toggle-visibility" (click)="showNewPassword = !showNewPassword">
-                  <lucide-icon [img]="showNewPassword ? EyeOffIcon : EyeIcon" class="toggle-icon"></lucide-icon>
-                </button>
-              </div>
-              <!-- Strength meter -->
-              <div class="strength-meter" *ngIf="newPassword.length > 0">
-                <div class="strength-bars">
-                  <div class="strength-bar" [class.active]="passwordStrength.level >= 1"
-                       [style.background]="passwordStrength.level >= 1 ? passwordStrength.color : ''"></div>
-                  <div class="strength-bar" [class.active]="passwordStrength.level >= 2"
-                       [style.background]="passwordStrength.level >= 2 ? passwordStrength.color : ''"></div>
-                  <div class="strength-bar" [class.active]="passwordStrength.level >= 3"
-                       [style.background]="passwordStrength.level >= 3 ? passwordStrength.color : ''"></div>
-                </div>
-                <span class="strength-label" [style.color]="passwordStrength.color">
-                  {{ passwordStrength.label }}
-                </span>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="confirmPassword" class="input-label">Confirmer le nouveau mot de passe</label>
-              <div class="input-wrapper">
-                <lucide-icon [img]="LockIcon" class="field-icon"></lucide-icon>
-                <input [type]="showConfirmPassword ? 'text' : 'password'" id="confirmPassword" name="confirmPassword"
-                       [(ngModel)]="confirmPassword" required class="form-input has-icon has-toggle"
-                       [class.input-error]="confirmPassword && confirmPassword !== newPassword"
-                       [class.input-ok]="confirmPassword && confirmPassword === newPassword"
-                       placeholder="••••••••">
-                <button type="button" class="toggle-visibility" (click)="showConfirmPassword = !showConfirmPassword">
-                  <lucide-icon [img]="showConfirmPassword ? EyeOffIcon : EyeIcon" class="toggle-icon"></lucide-icon>
-                </button>
-              </div>
-              <span class="match-hint" *ngIf="confirmPassword && confirmPassword !== newPassword">
-                Les mots de passe ne correspondent pas
-              </span>
-            </div>
-          </div>
-
-          <div class="form-actions">
-            <button type="submit" class="btn-security" [disabled]="isChangingPassword() || !oldPassword || !newPassword || newPassword !== confirmPassword">
-              <lucide-icon [img]="isChangingPassword() ? LoaderIcon : ShieldCheckIcon" class="btn-icon" [class.spinning]="isChangingPassword()"></lucide-icon>
-              <span>{{ isChangingPassword() ? 'Modification...' : 'Modifier le Mot de Passe' }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-
-    </main>
-  </div>
-
   <!-- Toast notifications -->
-  <div class="toast-container">
-    <div *ngFor="let t of toasts" class="toast" [class.toast-success]="t.type==='success'" [class.toast-error]="t.type==='error'">
-      <span>{{ t.message }}</span>
-      <button class="toast-close" (click)="dismissToast(t.id)">✕</button>
+  <div class="toast-container" role="status" aria-live="polite">
+    <div *ngFor="let t of toasts"
+         class="toast"
+         [class.toast-success]="t.type === 'success'"
+         [class.toast-error]="t.type === 'error'">
+      <lucide-icon [img]="t.type === 'success' ? CheckCircleIcon : AlertCircleIcon"
+                   class="toast-icon"
+                   aria-hidden="true"></lucide-icon>
+      <span class="toast-text">{{ t.message }}</span>
+      <button type="button"
+              class="toast-close"
+              aria-label="Fermer la notification"
+              (click)="dismissToast(t.id)">
+        <lucide-icon [img]="XIcon" class="toast-close-icon" aria-hidden="true"></lucide-icon>
+      </button>
     </div>
   </div>
 </div>

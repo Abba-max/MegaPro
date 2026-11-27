@@ -116,7 +116,8 @@
 
 
                 <!-- Error Message -->
-                <div class="error-area mt-4" *ngIf="error">
+                <div class="error-area mt-4 fade-in" *ngIf="error">
+                    <lucide-icon [img]="AlertIcon" class="error-icon"></lucide-icon>
                     <p class="error-msg">{{ error }}</p>
                 </div>
 

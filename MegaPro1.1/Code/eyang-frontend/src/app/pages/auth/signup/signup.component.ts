@@ -5,7 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { 
   LucideAngularModule, Mail, Lock, Eye, EyeOff, User, 
   Phone, ArrowRight, ArrowLeft, Check, GraduationCap, 
-  Users, Building, Shield, Upload, X, CheckCircle 
+  Users, Building, Shield, Upload, X, CheckCircle, AlertCircle
 } from 'lucide-angular';
 import { AuthService } from '../../../services/auth.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -35,6 +35,7 @@ export class SignupComponent {
   readonly UploadIcon   = Upload;
   readonly XIcon        = X;
   readonly SuccessIcon  = CheckCircle;
+  readonly AlertIcon    = AlertCircle;
 
   // Step state
   currentStep = 1;
@@ -82,7 +83,10 @@ export class SignupComponent {
       }
 
       if (this.signupForm.password.length < 8) {
-        this.error = this.translate.instant('auth.error_password_too_short') || 'Le mot de passe doit comporter au moins 8 caractères.';
+        const trans = this.translate.instant('auth.error_password_too_short');
+        this.error = (trans && trans !== 'auth.error_password_too_short') 
+          ? trans 
+          : 'Le mot de passe doit comporter au moins 8 caractères.';
         return;
       }
 
@@ -177,29 +181,63 @@ export class SignupComponent {
       error: (err) => {
         this.isLoading.set(false);
         const errors = err.error;
-        let friendlyMessage = this.translate.instant('auth.error_signup_failed') || 'Une erreur est survenue lors de l\'inscription.';
-        
+        let friendlyMessage = 'Une petite erreur est survenue lors de votre inscription. Veuillez vérifier vos informations.';
+
         if (errors && typeof errors === 'object') {
-          const firstKey = Object.keys(errors)[0];
-          if (firstKey) {
-            const firstError = errors[firstKey];
-            const rawError = Array.isArray(firstError) ? firstError[0] : firstError;
-            
-            // Map common backend technical errors to user-friendly messages
-            if (rawError.includes('already exists') || rawError.includes('unique')) {
-              if (firstKey === 'email') friendlyMessage = 'Cette adresse email est déjà utilisée.';
-              else if (firstKey === 'username') friendlyMessage = 'Ce nom d\'utilisateur est déjà pris.';
-              else friendlyMessage = 'Ces informations sont déjà utilisées par un autre compte.';
-            } else if (rawError.includes('password')) {
-              friendlyMessage = 'Le mot de passe ne respecte pas les critères de sécurité.';
-            } else {
-               friendlyMessage = `Veuillez vérifier le champ: ${firstKey}.`;
+          if (typeof errors.detail === 'string') {
+            friendlyMessage = errors.detail;
+          } else {
+            const friendlyTips: string[] = [];
+
+            // 1. Nom d'utilisateur déjà pris
+            if (errors['username']) {
+              friendlyTips.push("Le nom d'utilisateur choisi à l'étape 1 est déjà utilisé. Cliquez sur « Retour » et essayez-en un autre (ajoutez par exemple votre année de naissance ou quelques chiffres).");
+            }
+
+            // 2. Email déjà utilisé
+            if (errors['email']) {
+              friendlyTips.push("Cette adresse email est déjà associée à un compte existant. Si c'est le vôtre, vous pouvez directement vous connecter.");
+            }
+
+            // 3. Mot de passe
+            if (errors['password']) {
+              const pwdErr = Array.isArray(errors['password']) ? errors['password'].join(', ') : errors['password'];
+              friendlyTips.push(`Votre mot de passe doit être plus robuste (${pwdErr}).`);
+            }
+
+            // 4. Téléphone
+            if (errors['phone']) {
+              friendlyTips.push("Le numéro de téléphone semble incomplet ou incorrect.");
+            }
+
+            // 5. Nom / Prénom
+            if (errors['first_name'] || errors['last_name']) {
+              friendlyTips.push("Veuillez renseigner votre prénom et votre nom de famille.");
+            }
+
+            // 6. Pièce d'identité pour propriétaire
+            if (errors['id_card']) {
+              friendlyTips.push("Veuillez joindre une photo de votre pièce d'identité.");
+            }
+
+            // Tout autre champ restant non couvert
+            const handled = ['username', 'email', 'password', 'phone', 'first_name', 'last_name', 'id_card', 'role', 'address'];
+            for (const key of Object.keys(errors)) {
+              if (!handled.includes(key)) {
+                const val = errors[key];
+                const msg = Array.isArray(val) ? val.join(', ') : val;
+                friendlyTips.push(`${msg}`);
+              }
+            }
+
+            if (friendlyTips.length > 0) {
+              friendlyMessage = friendlyTips.join(' ');
             }
           }
         } else if (err.status === 0 || err.status >= 500) {
-           friendlyMessage = 'Erreur de connexion au serveur. Veuillez réessayer plus tard.';
+          friendlyMessage = "Impossible de joindre le serveur pour le moment. Vérifiez votre connexion Internet et réessayez dans un instant.";
         }
-        
+
         this.error = friendlyMessage;
       }
     });

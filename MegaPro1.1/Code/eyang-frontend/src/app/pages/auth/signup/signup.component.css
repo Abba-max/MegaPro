@@ -191,7 +191,7 @@
 
 .modern-input {
     width: 100%;
-    padding: 0.875rem 1rem 0.875rem 3rem;
+    padding: 0.875rem 3rem 0.875rem 3rem;
     border: 1.5px solid #E2E8F0;
     border-radius: 14px;
     font-size: 0.9375rem;
@@ -213,13 +213,23 @@
 
 .pw-toggle {
     position: absolute;
-    right: 1rem;
+    right: 0.75rem;
     background: none;
     border: none;
-    color: var(--auth-text-muted);
+    color: #94A3B8;
     cursor: pointer;
     display: flex;
     align-items: center;
+    justify-content: center;
+    padding: 6px;
+    border-radius: 8px;
+    z-index: 5;
+    transition: all 0.2s ease;
+}
+
+.pw-toggle:hover {
+    color: var(--auth-text);
+    background: #F1F5F9;
 }
 
 
@@ -366,6 +376,35 @@
     color: var(--auth-accent);
     font-weight: 700;
     text-decoration: none;
+}
+
+/* ── Error & Alert Styling ────────────────────────────────────── */
+.error-area {
+    margin-top: 1rem;
+    padding: 0.875rem 1rem;
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    border-left: 4px solid #EF4444;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    box-shadow: 0 2px 4px rgba(239, 68, 68, 0.06);
+}
+
+.error-icon {
+    width: 20px;
+    height: 20px;
+    color: #DC2626;
+    flex-shrink: 0;
+}
+
+.error-msg {
+    color: #B91C1C;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.4;
+    margin: 0;
 }
 
 /* ── Navigation Actions ────────────────────────────────────── */

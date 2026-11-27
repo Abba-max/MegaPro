@@ -3,68 +3,49 @@
 .gitignore
 
 # Python / Django
-__pycache__/
+**/__pycache__/
 *.py[cod]
 *$py.class
 *.so
-venv/
-env/
-.venv/
+**/venv/
+**/env/
+**/.venv/
+backend/venv/
 .env
+backend/.env
 backend/**/.env
-backend/project/.env
+*.sqlite3
+*.db
+backend/*.sqlite3
+backend/*.db
+backend/scratch/
+backend/traceback.txt
 
 # Node / Angular
-node_modules/
+**/node_modules/
+**/dist/
+**/.angular/
 npm-debug.log
 MegaPro1.1/Code/eyang-frontend/node_modules/
 MegaPro1.1/Code/eyang-frontend/dist/
 MegaPro1.1/Code/eyang-frontend/.angular/
+MegaPro1.1/Doc/
 
-# Media & Static files
+# Pre-built frontend & local media/static (rebuilt inside Docker)
+backend/frontend_build/
 backend/media/
 backend/static_cdn/
-postgres_data/
-
-# Docker and IDE files
-.dockerignore
-docker-compose.yml
-.vscode/
-.idea/
-# Git
-.git
-.gitignore
-
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-.venv/
-venv/
-env/
-
-# Django
-db.sqlite3
 media/
 static_cdn/
+postgres_data/
 
-# Node / Angular
-node_modules/
-dist/
-.angular/
-
-# Docker
+# Docker, docs, IDE, logs, OS
 .dockerignore
 docker-compose.yml
-
-# IDE
+*.md
 .vscode/
+**/.vscode/
 .idea/
-
-# Logs
 *.log
-
-# OS
 .DS_Store
 Thumbs.db

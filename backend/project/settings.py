@@ -1,6 +1,7 @@
 # project/settings.py
 from pathlib import Path
 import os
+import sys
 import dj_database_url
 from decouple import config
 from datetime import timedelta
@@ -13,7 +14,7 @@ DEBUG      = config('DEBUG', default=True, cast=bool)
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='147.93.47.169,127.0.0.1,eyang-estate.onrender.com,localhost,https://eyangestate.com,http://eyangestate.com,https://www.eyangestate.com,http://www.eyangestate.com').split(',')
 
 # ── Security Settings (Production) ──────────────────────────────────────────
-if not DEBUG:
+if not DEBUG and 'test' not in sys.argv:
     SECURE_SSL_REDIRECT = config('SECURE_SSL_REDIRECT', default=True, cast=bool)
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
@@ -224,7 +225,7 @@ FRONTEND_URL           = config('FRONTEND_URL', default='https://eyangestate.com
 # ── Celery ─────────────────────────────────────────────────────────────────
 CELERY_BROKER_URL = config('REDIS_URL', default=config('CELERY_BROKER_URL', default='redis://eyangestate.com/0'))
 CELERY_RESULT_BACKEND = CELERY_BROKER_URL
-CELERY_TASK_ALWAYS_EAGER = config('CELERY_TASK_ALWAYS_EAGER', cast=bool, default=DEBUG)
+CELERY_TASK_ALWAYS_EAGER = config('CELERY_TASK_ALWAYS_EAGER', cast=bool, default=DEBUG or 'test' in sys.argv)
 
 # ── CinetPay ───────────────────────────────────────────────────────────────
 CINETPAY_API_KEY  = config('CINETPAY_API_KEY',  default='')

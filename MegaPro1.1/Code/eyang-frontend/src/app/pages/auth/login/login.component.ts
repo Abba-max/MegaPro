@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { LucideAngularModule, Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-angular';
+import { LucideAngularModule, Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-angular';
 import { AuthService } from '../../../services/auth.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute } from '@angular/router';
@@ -20,6 +20,8 @@ export class LoginComponent {
   readonly EyeIcon     = Eye;
   readonly EyeOffIcon  = EyeOff;
   readonly ArrowIcon   = ArrowRight;
+  readonly AlertIcon   = AlertCircle;
+  readonly CheckIcon   = CheckCircle2;
 
   email = '';
   password = '';

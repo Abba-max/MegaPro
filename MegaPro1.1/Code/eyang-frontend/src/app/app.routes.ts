@@ -4,6 +4,28 @@ import { PublicLayoutComponent } from './components/public-layout/public-layout.
 import { authGuard, adminGuard, ownerGuard } from './services/auth.guard';
 
 export const routes: Routes = [
+  // ── Standalone Auth routes (clean, modern full-page design) ─────────
+  {
+    path: 'login',
+    loadComponent: () => import('./pages/auth/login/login.component').then(c => c.LoginComponent)
+  },
+  {
+    path: 'signup',
+    loadComponent: () => import('./pages/auth/signup/signup.component').then(c => c.SignupComponent)
+  },
+  {
+    path: 'verify',
+    loadComponent: () => import('./pages/auth/verify/verify.component').then(c => c.VerifyComponent)
+  },
+  {
+    path: 'forgot-password',
+    loadComponent: () => import('./pages/auth/forgot-password/forgot-password.component').then(c => c.ForgotPasswordComponent)
+  },
+  {
+    path: 'reset-password',
+    loadComponent: () => import('./pages/auth/reset-password/reset-password.component').then(c => c.ResetPasswordComponent)
+  },
+
   // ── Public routes (no auth required) ──────────────────────────────
   {
     path: '',
@@ -24,26 +46,6 @@ export const routes: Routes = [
       {
         path: 'contact',
         loadComponent: () => import('./pages/contact/contact.component').then(c => c.ContactComponent)
-      },
-      {
-        path: 'login',
-        loadComponent: () => import('./pages/auth/login/login.component').then(c => c.LoginComponent)
-      },
-      {
-        path: 'signup',
-        loadComponent: () => import('./pages/auth/signup/signup.component').then(c => c.SignupComponent)
-      },
-      {
-        path: 'verify',
-        loadComponent: () => import('./pages/auth/verify/verify.component').then(c => c.VerifyComponent)
-      },
-      {
-        path: 'forgot-password',
-        loadComponent: () => import('./pages/auth/forgot-password/forgot-password.component').then(c => c.ForgotPasswordComponent)
-      },
-      {
-        path: 'reset-password',
-        loadComponent: () => import('./pages/auth/reset-password/reset-password.component').then(c => c.ResetPasswordComponent)
       },
       {
         path: 'privacy',

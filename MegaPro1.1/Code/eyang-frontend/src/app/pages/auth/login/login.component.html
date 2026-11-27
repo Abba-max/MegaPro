@@ -45,11 +45,13 @@
                         <a routerLink="/forgot-password" class="forgot-link">{{ 'auth.forgot_password' | translate }}</a>
                     </div>
 
-                    <div class="success-area mt-4" *ngIf="successMessage">
+                    <div class="success-area mt-4 fade-in" *ngIf="successMessage">
+                        <lucide-icon [img]="CheckIcon" class="status-icon success-icon"></lucide-icon>
                         <p class="success-msg">{{ successMessage }}</p>
                     </div>
 
-                    <div class="error-area mt-4" *ngIf="error">
+                    <div class="error-area mt-4 fade-in" *ngIf="error">
+                        <lucide-icon [img]="AlertIcon" class="status-icon error-icon"></lucide-icon>
                         <p class="error-msg">{{ error }}</p>
                     </div>
 

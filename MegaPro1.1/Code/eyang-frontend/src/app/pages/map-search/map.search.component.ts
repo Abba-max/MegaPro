@@ -157,7 +157,10 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
       center: EYANG_CENTER, zoom: DEFAULT_ZOOM,
       zoomControl: false, attributionControl: false,
     });
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(this.map);
+    L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap France | © OpenStreetMap contributors',
+      maxZoom: 20
+    }).addTo(this.map);
     L.control.zoom({ position: 'bottomright' }).addTo(this.map);
     L.control.attribution({ position: 'bottomright', prefix: '© OSM' }).addTo(this.map);
     this.markerLayer = L.layerGroup().addTo(this.map);

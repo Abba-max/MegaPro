@@ -920,7 +920,10 @@
     "error_signup_failed": "L'inscription a échoué. Veuillez réessayer.",
     "registration_success_login": "Inscription réussie. Vous pouvez maintenant vous connecter.",
     "error_invalid_credentials": "Email ou mot de passe invalide.",
-    "create_account": "Créer un compte"
+    "create_account": "Créer un compte",
+    "error_password_too_short": "Le mot de passe doit comporter au moins 8 caractères.",
+    "error_invalid_email": "Veuillez entrer une adresse email valide.",
+    "error_phone_invalid": "Veuillez entrer un numéro de téléphone valide."
   },
   "why": {
     "title": "Pourquoi choisir Eyang Estate ?",
