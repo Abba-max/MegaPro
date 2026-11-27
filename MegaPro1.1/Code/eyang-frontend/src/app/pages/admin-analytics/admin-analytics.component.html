@@ -1,0 +1,892 @@
+<div class="analytics-page">
+
+  <!-- ── Top Header & Period Selector ───────────────────────────── -->
+  <header class="an-header">
+    <div class="an-head-left">
+      <a routerLink="/app-admin/overview" class="back-link">
+        <lucide-icon [img]="BackIcon" class="ico-14"></lucide-icon>
+        <span>Retour à la Vue d’ensemble</span>
+      </a>
+      <h1 class="an-title">Analyses Détaillées & Suivi d’Activités</h1>
+      <p class="an-subtitle">
+        Chaque onglet ci-dessous analyse un aspect précis de la plateforme avec des explications simples et détaillées.
+      </p>
+    </div>
+
+    <div class="an-controls">
+      <div class="period-bar" role="group" aria-label="Choisir la période">
+        <button type="button" class="p-btn" [class.active]="period() === 'today'" (click)="setPeriod('today')">Aujourd’hui</button>
+        <button type="button" class="p-btn" [class.active]="period() === '7d'" (click)="setPeriod('7d')">7 jours</button>
+        <button type="button" class="p-btn" [class.active]="period() === '30d'" (click)="setPeriod('30d')">30 jours</button>
+        <button type="button" class="p-btn" [class.active]="period() === 'all'" (click)="setPeriod('all')">Tout</button>
+      </div>
+
+      <button type="button" class="btn-refresh" (click)="load(true)" [disabled]="isLoading() || isRefreshing()">
+        <lucide-icon [img]="RotateCwIcon" class="ico-15" [class.spinning]="isLoading() || isRefreshing()"></lucide-icon>
+        <span class="hide-xs">Actualiser</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ── 6 Dedicated Individual Tabs ────────────────────────────── -->
+  <nav class="individual-tabs" aria-label="Rubriques d'analyse">
+    <button type="button" class="ind-tab" [class.active]="activeTab() === 'live'" (click)="selectTab('live')">
+      <lucide-icon [img]="ActivityIcon" class="ico-16"></lucide-icon>
+      <span>1. En direct</span>
+      <span class="t-badge green">{{ kpis?.active_now?.total || 0 }}</span>
+    </button>
+
+    <button type="button" class="ind-tab" [class.active]="activeTab() === 'history'" (click)="selectTab('history')">
+      <lucide-icon [img]="ClockIcon" class="ico-16"></lucide-icon>
+      <span>2. Qui a fait quoi</span>
+      <span class="t-badge">{{ activityFeed.length }}</span>
+    </button>
+
+    <button type="button" class="ind-tab" [class.active]="activeTab() === 'interest'" (click)="selectTab('interest')">
+      <lucide-icon [img]="EyeIcon" class="ico-16"></lucide-icon>
+      <span>3. Intérêt des Cités</span>
+      <span class="t-badge">{{ interestingEstates.length }}</span>
+    </button>
+
+    <button type="button" class="ind-tab" [class.active]="activeTab() === 'best'" (click)="selectTab('best')">
+      <lucide-icon [img]="AwardIcon" class="ico-16"></lucide-icon>
+      <span>4. Meilleurs Choix</span>
+    </button>
+
+    <button type="button" class="ind-tab" [class.active]="activeTab() === 'visitors'" (click)="selectTab('visitors')">
+      <lucide-icon [img]="GlobeIcon" class="ico-16"></lucide-icon>
+      <span>5. Visiteurs</span>
+      <span class="t-badge">{{ kpis?.unique_visitors || 0 }}</span>
+    </button>
+
+    <button type="button" class="ind-tab" [class.active]="activeTab() === 'searches'" (click)="selectTab('searches')">
+      <lucide-icon [img]="SearchIcon" class="ico-16"></lucide-icon>
+      <span>6. Recherches & Besoins</span>
+    </button>
+  </nav>
+
+  <!-- Loading / Error -->
+  <div *ngIf="isLoading()" class="state-center">
+    <div class="spinner"></div>
+    <span>Analyse des données en cours...</span>
+  </div>
+
+  <div *ngIf="!isLoading() && hasError()" class="error-card">
+    <div>
+      <strong>Impossible de récupérer les données d’analyse</strong>
+      <p>Vérifiez la connexion au serveur puis cliquez sur Réessayer.</p>
+    </div>
+    <button type="button" class="btn-retry" (click)="load(false)">Réessayer</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- TAB BODIES (ONE FOCUSED SUBJECT AT A TIME)                    -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <main *ngIf="!isLoading() && !hasError()" class="tab-stage">
+
+    <!-- ────────────────────────────────────────────────────────── -->
+    <!-- TAB 1: EN DIRECT (QUI FAIT QUOI MAINTENANT)                -->
+    <!-- ────────────────────────────────────────────────────────── -->
+    <section *ngIf="activeTab() === 'live'" class="tab-pane">
+
+      <div class="explain-banner green">
+        <lucide-icon [img]="InfoIcon" class="ico-20 shrink-0"></lucide-icon>
+        <div>
+          <strong>Lecture simple — Activité en direct (15 dernières minutes) :</strong>
+          <p>
+            Il y a actuellement <strong>{{ kpis?.active_now?.total || 0 }} personne(s)</strong> sur Eyang Estate :
+            <strong>{{ kpis?.active_now?.authenticated || 0 }} utilisateur(s) connecté(s)</strong> et
+            <strong>{{ kpis?.active_now?.anonymous || 0 }} visiteur(s) anonyme(s)</strong>.
+            Cliquez sur une carte pour voir toutes les étapes de sa visite.
+          </p>
+        </div>
+      </div>
+
+      <!-- 3 Clear Live Counters -->
+      <div class="summary-strip cols-3">
+        <div class="sum-box">
+          <span class="sum-lbl">Personnes actives maintenant</span>
+          <strong class="sum-val green-txt">{{ kpis?.active_now?.total || 0 }}</strong>
+          <span class="sum-sub">Actualisé automatiquement toutes les 30 s</span>
+        </div>
+        <div class="sum-box">
+          <span class="sum-lbl">Utilisateurs connectés</span>
+          <strong class="sum-val">{{ kpis?.active_now?.authenticated || 0 }}</strong>
+          <span class="sum-sub">Étudiants, parents ou bailleurs identifiés</span>
+        </div>
+        <div class="sum-box">
+          <span class="sum-lbl">Visiteurs non connectés</span>
+          <strong class="sum-val">{{ kpis?.active_now?.anonymous || 0 }}</strong>
+          <span class="sum-sub">Personnes découvrant le site sans compte</span>
+        </div>
+      </div>
+
+      <!-- Active Visitor Cards -->
+      <div class="card-block">
+        <div class="block-head">
+          <div>
+            <h2>Personnes présentes sur le site en ce moment</h2>
+            <p>Détail exact de la page ou de la cité qu’elles regardent actuellement</p>
+          </div>
+        </div>
+
+        <div class="live-grid" *ngIf="liveNow.length > 0; else noLiveTpl">
+          <button
+            type="button"
+            *ngFor="let s of liveNow"
+            class="live-detail-card"
+            (click)="openJourney(s.session_key, s.user_id)"
+          >
+            <div class="ldc-head">
+              <div class="ldc-who">
+                <span class="pulse-dot"></span>
+                <strong>{{ s.actor_name }}</strong>
+                <span class="role-pill" [ngClass]="getRoleClass(s.actor_role)">{{ s.actor_role }}</span>
+              </div>
+              <span class="ldc-ago">
+                {{ s.seconds_ago < 45 ? 'En ligne à l’instant' : 'Il y a ' + (s.seconds_ago / 60 | number:'1.0-0') + ' min' }}
+              </span>
+            </div>
+
+            <div class="ldc-current-box">
+              <span class="ldc-box-lbl">Ce qu’il fait maintenant :</span>
+              <div class="ldc-doing-main" *ngIf="s.current_estate_name">
+                Regarde la cité : <strong>« {{ s.current_estate_name }} »</strong>
+              </div>
+              <div class="ldc-doing-main" *ngIf="!s.current_estate_name">
+                {{ s.last_action_label || s.current_page_label }}
+              </div>
+              <div class="ldc-page-sub">Page active : {{ s.current_page_label }}</div>
+            </div>
+
+            <div class="ldc-meta-list">
+              <span>
+                <lucide-icon [img]="getDeviceIcon(s.device_type)" class="ico-13"></lucide-icon>
+                {{ getDeviceLabel(s.device_type) }} ({{ s.os || 'OS' }} · {{ s.browser || 'Web' }})
+              </span>
+              <span *ngIf="s.ip_address">IP : {{ s.ip_address }}</span>
+              <span>Durée : ~{{ s.session_duration_min }} min · {{ s.page_views_count }} page(s) vue(s)</span>
+            </div>
+
+            <div class="ldc-cta">Voir tout son parcours étape par étape →</div>
+          </button>
+        </div>
+
+        <ng-template #noLiveTpl>
+          <div class="empty-friendly">
+            <strong>Personne ne navigue sur le site public en cette minute précise.</strong>
+            <p>Dès qu’un étudiant ou visiteur ouvre une page ou regarde une cité, sa carte apparaît ici en direct. Consultez l’onglet <em>« 2. Qui a fait quoi »</em> pour voir tout l’historique.</p>
+          </div>
+        </ng-template>
+      </div>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────── -->
+    <!-- TAB 2: QUI A FAIT QUOI (HISTORIQUE COMPLET & PAR PERSONNE) -->
+    <!-- ────────────────────────────────────────────────────────── -->
+    <section *ngIf="activeTab() === 'history'" class="tab-pane">
+
+      <div class="explain-banner blue">
+        <lucide-icon [img]="InfoIcon" class="ico-20 shrink-0"></lucide-icon>
+        <div>
+          <strong>Lecture simple — Qui a fait quoi :</strong>
+          <p>
+            Retrouvez ici <strong>chaque action enregistrée</strong> sur la plateforme. Vous pouvez basculer entre le
+            <strong>Fil chronologique complet</strong> (toutes les actions minute par minute, y compris les visiteurs anonymes)
+            et le <strong>Bilan par utilisateur inscrit</strong> (résumé de tout ce qu’a fait chaque membre).
+          </p>
+        </div>
+      </div>
+
+      <!-- Sub-mode switcher: Chronological Stream vs Per Registered User -->
+      <div class="submode-switch">
+        <button
+          type="button"
+          class="sub-btn"
+          [class.active]="historyViewMode() === 'stream'"
+          (click)="historyViewMode.set('stream')"
+        >
+          Fil chronologique complet ({{ activityFeed.length }} actions)
+        </button>
+        <button
+          type="button"
+          class="sub-btn"
+          [class.active]="historyViewMode() === 'by_user'"
+          (click)="historyViewMode.set('by_user')"
+        >
+          Bilan par utilisateur inscrit ({{ usersSummary.length }} comptes)
+        </button>
+      </div>
+
+      <!-- Mode A: Chronological Stream -->
+      <div class="card-block" *ngIf="historyViewMode() === 'stream'">
+        <div class="filters-grid">
+          <div class="search-field">
+            <lucide-icon [img]="SearchIcon" class="s-ico"></lucide-icon>
+            <input
+              type="text"
+              [(ngModel)]="searchQuery"
+              (input)="onSearchInput()"
+              placeholder="Chercher un nom, email, cité, action ou IP..."
+            />
+          </div>
+
+          <select [ngModel]="actorFilter()" (ngModelChange)="actorFilter.set($event); onFilterChange()">
+            <option value="all">Tous les profils (Inscrits + Anonymes)</option>
+            <option value="visitors">Visiteurs anonymes uniquement</option>
+            <option value="students">Étudiants & Parents inscrits</option>
+            <option value="owners">Bailleurs</option>
+          </select>
+
+          <select [ngModel]="eventFilter()" (ngModelChange)="eventFilter.set($event); onFilterChange()">
+            <option value="all">Tous les types d’actions</option>
+            <option value="estate_view">Consultations de cités & chambres</option>
+            <option value="search">Recherches & Exploration carte</option>
+            <option value="booking">Réservations</option>
+            <option value="contact">Messages & Demandes de contact</option>
+            <option value="review">Avis publiés</option>
+            <option value="auth">Connexions & Inscriptions</option>
+            <option value="page_view">Visites de pages</option>
+          </select>
+
+          <select [ngModel]="estateFilter()" (ngModelChange)="estateFilter.set($event); onFilterChange()">
+            <option value="">Toutes les cités</option>
+            <option *ngFor="let est of allEstatesList" [value]="est.id">{{ est.name }}</option>
+          </select>
+        </div>
+
+        <div class="reset-row" *ngIf="actorFilter() !== 'all' || eventFilter() !== 'all' || estateFilter() || searchQuery">
+          <span>{{ activityFeed.length }} résultat(s) affiché(s)</span>
+          <button type="button" class="btn-clear" (click)="resetFilters()">Effacer les filtres</button>
+        </div>
+
+        <div class="history-list" *ngIf="activityFeed.length > 0; else emptyHistoryTpl">
+          <div
+            class="history-row"
+            *ngFor="let ev of activityFeed"
+            (click)="openJourney(ev.session_key, ev.user_id)"
+          >
+            <div
+              class="h-ico"
+              [style.background]="getEventStyle(ev.event_type).bg"
+              [style.color]="getEventStyle(ev.event_type).color"
+            >
+              <lucide-icon [img]="getEventStyle(ev.event_type).icon" class="ico-18"></lucide-icon>
+            </div>
+
+            <div class="h-body">
+              <div class="h-top">
+                <div class="h-who-group">
+                  <strong class="h-who">{{ ev.actor_name }}</strong>
+                  <span class="role-pill" [ngClass]="getRoleClass(ev.actor_role)">{{ ev.actor_role }}</span>
+                  <span class="h-cat" [style.color]="getEventStyle(ev.event_type).color">
+                    {{ getEventStyle(ev.event_type).tag }}
+                  </span>
+                </div>
+                <div class="h-when">
+                  <strong>{{ relTime(ev.created_at) }}</strong>
+                  <span class="hide-xs">({{ exactDate(ev.created_at) }})</span>
+                </div>
+              </div>
+
+              <div class="h-what">{{ ev.action_label }}</div>
+
+              <div class="h-details">
+                <span class="meta-tag" *ngIf="ev.estate_name">Cité : <strong>{{ ev.estate_name }}</strong></span>
+                <span class="meta-tag" *ngIf="ev.room_name">Chambre : {{ ev.room_name }}</span>
+                <span class="meta-tag" *ngIf="ev.actor_email">{{ ev.actor_email }}</span>
+                <span class="meta-tag">
+                  <lucide-icon [img]="getDeviceIcon(ev.device_type)" class="ico-12"></lucide-icon>
+                  {{ getDeviceLabel(ev.device_type) }}{{ ev.browser ? ' · ' + ev.browser : '' }}
+                </span>
+                <span class="meta-tag" *ngIf="ev.ip_address">IP : {{ ev.ip_address }}</span>
+                <span class="h-open-link">Parcours complet →</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode B: Summary Per Registered User -->
+      <div class="card-block" *ngIf="historyViewMode() === 'by_user'">
+        <div class="block-head">
+          <div>
+            <h2>Activité cumulée par compte inscrit</h2>
+            <p>Cliquez sur un utilisateur pour ouvrir la chronologie complète de ses actions sur la plateforme</p>
+          </div>
+        </div>
+
+        <div class="user-summary-grid">
+          <button
+            type="button"
+            class="user-sum-card"
+            *ngFor="let u of usersSummary"
+            (click)="openJourney(null, u.user_id)"
+          >
+            <div class="usc-head">
+              <div>
+                <strong class="usc-name">{{ u.name }}</strong>
+                <div class="usc-email">{{ u.email }}{{ u.phone ? ' · ' + u.phone : '' }}</div>
+              </div>
+              <span class="role-pill" [ngClass]="getRoleClass(u.role)">{{ u.role }}</span>
+            </div>
+
+            <div class="usc-last">
+              <span>Dernière action ({{ relTime(u.last_action_at) }}) :</span>
+              <strong>{{ u.last_action_label }}</strong>
+            </div>
+
+            <div class="usc-estates" *ngIf="u.estates_viewed?.length">
+              <span>Cités consultées/liées :</span>
+              <span class="chip" *ngFor="let en of u.estates_viewed">{{ en }}</span>
+            </div>
+
+            <div class="usc-counters">
+              <div><strong>{{ u.total_actions }}</strong><span>Actions</span></div>
+              <div><strong>{{ u.bookings_count }}</strong><span>Réservations</span></div>
+              <div><strong>{{ u.messages_count }}</strong><span>Messages</span></div>
+              <div><strong>{{ u.reviews_count }}</strong><span>Avis</span></div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────── -->
+    <!-- TAB 3: INTÉRÊT DES CITÉS (QUELLES CITÉS INTÉRESSENT)       -->
+    <!-- ────────────────────────────────────────────────────────── -->
+    <section *ngIf="activeTab() === 'interest'" class="tab-pane">
+
+      <div class="explain-banner sky">
+        <lucide-icon [img]="InfoIcon" class="ico-20 shrink-0"></lucide-icon>
+        <div>
+          <strong>Lecture simple — Quelles cités intéressent les visiteurs :</strong>
+          <p>
+            {{ plainSummary?.interest }}
+            Pour chaque cité, suivez le parcours des étudiants en 4 étapes :
+            <strong>1. Fiche vue → 2. Chambres regardées → 3. Contacts bailleur → 4. Réservations</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="interest-cards-stack" *ngIf="interestingEstates.length > 0; else noHostelsTpl">
+        <article class="interest-detail-card" *ngFor="let h of interestingEstates; let idx = index">
+          <div class="idc-header">
+            <div class="idc-left">
+              <span class="rank-circle">#{{ idx + 1 }}</span>
+              <div class="idc-thumb">
+                <img *ngIf="h.image" [src]="h.image" [alt]="h.name" loading="lazy" />
+                <lucide-icon *ngIf="!h.image" [img]="HomeIcon" class="ico-20 muted-ico"></lucide-icon>
+              </div>
+              <div>
+                <div class="idc-title-row">
+                  <a [routerLink]="['/housing', h.id]" class="idc-name">{{ h.name }}</a>
+                  <span class="verified-tag" *ngIf="h.is_verified">Vérifiée</span>
+                </div>
+                <div class="idc-sub">
+                  {{ h.location }} ({{ h.distance }}m du campus) · Bailleur : {{ h.owner_name }} · À partir de <strong>{{ fcfa(h.min_price) }}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="idc-conv-box">
+              <span class="idc-conv-lbl">Taux d’engagement</span>
+              <strong class="idc-conv-val">{{ h.conversion_rate }}%</strong>
+              <span class="idc-conv-sub">{{ h.available_rooms }}/{{ h.total_rooms }} ch. libres</span>
+            </div>
+          </div>
+
+          <!-- 4-Step Visual Funnel -->
+          <div class="funnel-grid">
+            <div class="funnel-step">
+              <span class="fs-step">1. Consultations fiche</span>
+              <strong class="fs-num">{{ h.views_count }}</strong>
+              <span class="fs-hint">{{ h.unique_visitors }} visiteur(s) distinct(s)</span>
+            </div>
+            <div class="funnel-step">
+              <span class="fs-step">2. Chambres inspectées</span>
+              <strong class="fs-num">{{ h.room_views }}</strong>
+              <span class="fs-hint">Clics sur types de chambres</span>
+            </div>
+            <div class="funnel-step">
+              <span class="fs-step">3. Prises de contact</span>
+              <strong class="fs-num">{{ h.inquiries_count }}</strong>
+              <span class="fs-hint">{{ h.conversations_count }} disc. · {{ h.contact_requests_count }} form.</span>
+            </div>
+            <div class="funnel-step highlight">
+              <span class="fs-step">4. Réservations</span>
+              <strong class="fs-num">{{ h.bookings_count }}</strong>
+              <span class="fs-hint">{{ h.accepted_bookings }} confirmée(s)</span>
+            </div>
+          </div>
+
+          <!-- Popular rooms inside this hostel -->
+          <div class="idc-rooms-row" *ngIf="h.popular_rooms?.length">
+            <span>Chambres les plus regardées :</span>
+            <span class="chip" *ngFor="let r of h.popular_rooms">{{ r.name }} ({{ r.views }}x)</span>
+          </div>
+
+          <!-- Plain-French Automatic Diagnostic -->
+          <div class="diag-bar" [ngClass]="'diag-' + h.diagnostic_status">
+            <strong>Diagnostic :</strong> {{ h.diagnostic_text }}
+          </div>
+        </article>
+      </div>
+
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────── -->
+    <!-- TAB 4: LES MEILLEURS CHOIX (SCORE /100 & RECOMMANDATIONS)  -->
+    <!-- ────────────────────────────────────────────────────────── -->
+    <section *ngIf="activeTab() === 'best'" class="tab-pane">
+
+      <div class="explain-banner amber">
+        <lucide-icon [img]="AwardIcon" class="ico-20 shrink-0"></lucide-icon>
+        <div>
+          <strong>Comment sont calculés « Les Meilleurs Choix » (Score sur 100) :</strong>
+          <p>
+            Chaque cité est évaluée objectivement sur 4 critères faciles à comprendre :
+            <strong>Avis étudiants (/35 pts)</strong> +
+            <strong>Demande & réservations (/25 pts)</strong> +
+            <strong>Équipements essentiels : Forage, Groupe élec., WiFi, Sécurité (/25 pts)</strong> +
+            <strong>Vérification & proximité du campus (/15 pts)</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="best-stack" *ngIf="bestEstates.length > 0; else noHostelsTpl">
+        <article class="best-detail-card" *ngFor="let b of bestEstates">
+          <div class="bdc-top">
+            <div class="bdc-title-wrap">
+              <span class="rank-ribbon" [class.gold]="b.rank === 1">{{ b.badge }}</span>
+              <a [routerLink]="['/housing', b.id]" class="bdc-name">{{ b.name }}</a>
+              <span class="bdc-loc">{{ b.location }} · {{ fcfa(b.min_price) }}/mois</span>
+            </div>
+
+            <div class="bdc-total-score">
+              <div class="score-circle">
+                <strong>{{ b.best_choice_score }}</strong><span>/100</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Transparent Score Breakdown Bars -->
+          <div class="score-bars-grid">
+            <div class="sb-item">
+              <div class="sb-lbl">
+                <span>Satisfaction & Avis (★ {{ b.rating || '0.0' }})</span>
+                <strong>{{ b.score_breakdown.rating_pts }} / {{ b.score_breakdown.rating_max }} pts</strong>
+              </div>
+              <div class="sb-track"><div class="sb-fill purple" [style.width.%]="scorePct(b.score_breakdown.rating_pts, b.score_breakdown.rating_max)"></div></div>
+            </div>
+
+            <div class="sb-item">
+              <div class="sb-lbl">
+                <span>Demande & Réservations ({{ b.bookings_count }})</span>
+                <strong>{{ b.score_breakdown.booking_pts }} / {{ b.score_breakdown.booking_max }} pts</strong>
+              </div>
+              <div class="sb-track"><div class="sb-fill amber" [style.width.%]="scorePct(b.score_breakdown.booking_pts, b.score_breakdown.booking_max)"></div></div>
+            </div>
+
+            <div class="sb-item">
+              <div class="sb-lbl">
+                <span>Équipements clés ({{ b.perks?.length || 0 }})</span>
+                <strong>{{ b.score_breakdown.perks_pts }} / {{ b.score_breakdown.perks_max }} pts</strong>
+              </div>
+              <div class="sb-track"><div class="sb-fill blue" [style.width.%]="scorePct(b.score_breakdown.perks_pts, b.score_breakdown.perks_max)"></div></div>
+            </div>
+
+            <div class="sb-item">
+              <div class="sb-lbl">
+                <span>Fiabilité & Proximité ({{ b.distance }}m)</span>
+                <strong>{{ b.score_breakdown.trust_pts }} / {{ b.score_breakdown.trust_max }} pts</strong>
+              </div>
+              <div class="sb-track"><div class="sb-fill green" [style.width.%]="scorePct(b.score_breakdown.trust_pts, b.score_breakdown.trust_max)"></div></div>
+            </div>
+          </div>
+
+          <!-- Strengths & Improvements side-by-side -->
+          <div class="pros-cons-grid">
+            <div class="pc-box pros">
+              <h4>Pourquoi c’est un bon choix (Points forts)</h4>
+              <ul>
+                <li *ngFor="let st of b.strengths">{{ st }}</li>
+                <li *ngIf="!b.strengths?.length">Cité enregistrée sur la plateforme</li>
+              </ul>
+            </div>
+            <div class="pc-box cons" *ngIf="b.improvements?.length">
+              <h4>Points à améliorer</h4>
+              <ul>
+                <li *ngFor="let imp of b.improvements">{{ imp }}</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+      </div>
+
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────── -->
+    <!-- TAB 5: VISITEURS (AUDIENCE, HEURES, PAGES & PARCOURS)      -->
+    <!-- ────────────────────────────────────────────────────────── -->
+    <section *ngIf="activeTab() === 'visitors'" class="tab-pane">
+
+      <div class="explain-banner purple">
+        <lucide-icon [img]="GlobeIcon" class="ico-20 shrink-0"></lucide-icon>
+        <div>
+          <strong>Lecture simple — Comprendre vos visiteurs :</strong>
+          <p>{{ plainSummary?.audience }}</p>
+        </div>
+      </div>
+
+      <!-- 4 Clear Visitor KPIs -->
+      <div class="summary-strip cols-4">
+        <div class="sum-box">
+          <span class="sum-lbl">Visiteurs uniques</span>
+          <strong class="sum-val">{{ kpis?.unique_visitors || 0 }}</strong>
+          <span class="sum-sub">Sur la période choisie</span>
+        </div>
+        <div class="sum-box">
+          <span class="sum-lbl">Visiteurs engagés (+2 pages)</span>
+          <strong class="sum-val">{{ kpis?.returning_visitors || 0 }}</strong>
+          <span class="sum-sub">Ont exploré plusieurs pages</span>
+        </div>
+        <div class="sum-box">
+          <span class="sum-lbl">Moyenne par visiteur</span>
+          <strong class="sum-val">{{ kpis?.avg_pages_per_visitor || 0 }}</strong>
+          <span class="sum-sub">Page(s) consultée(s) / personne</span>
+        </div>
+        <div class="sum-box">
+          <span class="sum-lbl">Aujourd’hui</span>
+          <strong class="sum-val">{{ kpis?.today_visitors || 0 }}</strong>
+          <span class="sum-sub">Visiteur(s) depuis minuit</span>
+        </div>
+      </div>
+
+      <!-- 2x2 Visual Breakdowns: Devices, Profiles, Peak Hours, Top Pages -->
+      <div class="two-col-grid">
+
+        <!-- 1. Devices & Systems -->
+        <div class="card-block">
+          <div class="block-head">
+            <div>
+              <h2>Appareils & Systèmes utilisés</h2>
+              <p>Comment les visiteurs accèdent à Eyang Estate</p>
+            </div>
+          </div>
+          <div class="bar-rows">
+            <div class="br-item">
+              <div class="br-top"><span>Téléphone mobile</span><strong>{{ visitorBreakdown.by_device?.mobile || 0 }} ({{ devicePct('mobile') }}%)</strong></div>
+              <div class="sb-track"><div class="sb-fill blue" [style.width.%]="devicePct('mobile')"></div></div>
+            </div>
+            <div class="br-item">
+              <div class="br-top"><span>Ordinateur</span><strong>{{ visitorBreakdown.by_device?.desktop || 0 }} ({{ devicePct('desktop') }}%)</strong></div>
+              <div class="sb-track"><div class="sb-fill green" [style.width.%]="devicePct('desktop')"></div></div>
+            </div>
+            <div class="br-item">
+              <div class="br-top"><span>Tablette</span><strong>{{ visitorBreakdown.by_device?.tablet || 0 }} ({{ devicePct('tablet') }}%)</strong></div>
+              <div class="sb-track"><div class="sb-fill purple" [style.width.%]="devicePct('tablet')"></div></div>
+            </div>
+          </div>
+
+          <div class="tech-pills" *ngIf="visitorBreakdown.by_os?.length || visitorBreakdown.by_browser?.length">
+            <span class="chip" *ngFor="let o of visitorBreakdown.by_os">{{ o.name }} : {{ o.count }}</span>
+            <span class="chip" *ngFor="let b of visitorBreakdown.by_browser">{{ b.name }} : {{ b.count }}</span>
+          </div>
+        </div>
+
+        <!-- 2. Audience Types & Peak Hours -->
+        <div class="card-block">
+          <div class="block-head">
+            <div>
+              <h2>Moments de la journée les plus actifs</h2>
+              <p>Tranches horaires où les étudiants consultent le plus le site</p>
+            </div>
+          </div>
+          <div class="bar-rows">
+            <div class="br-item" *ngFor="let sl of visitorBreakdown.time_slots">
+              <div class="br-top"><span>{{ sl.label }}</span><strong>{{ sl.count }} action(s)</strong></div>
+              <div class="sb-track"><div class="sb-fill amber" [style.width.%]="slotPct(sl.count)"></div></div>
+            </div>
+          </div>
+
+          <div class="tech-pills">
+            <span class="chip">Anonymes : {{ visitorBreakdown.by_actor?.anonymous || 0 }} ({{ actorPct('anonymous') }}%)</span>
+            <span class="chip">Étudiants : {{ visitorBreakdown.by_actor?.student || 0 }} ({{ actorPct('student') }}%)</span>
+            <span class="chip">Bailleurs : {{ visitorBreakdown.by_actor?.owner || 0 }} ({{ actorPct('owner') }}%)</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Top Pages Visited -->
+      <div class="card-block" *ngIf="visitorBreakdown.top_pages?.length">
+        <div class="block-head">
+          <div>
+            <h2>Pages les plus visitées du site</h2>
+            <p>Quelles rubriques attirent le plus de trafic</p>
+          </div>
+        </div>
+        <div class="bar-rows">
+          <div class="br-item" *ngFor="let pg of visitorBreakdown.top_pages">
+            <div class="br-top">
+              <span><strong>{{ pg.label }}</strong> <small class="muted-path">({{ pg.path }})</small></span>
+              <strong>{{ pg.views }} vue(s) · {{ pg.visitors }} visiteur(s)</strong>
+            </div>
+            <div class="sb-track"><div class="sb-fill blue" [style.width.%]="pagePct(pg.views)"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Individual Visitors Directory -->
+      <div class="card-block">
+        <div class="block-head">
+          <div>
+            <h2>Fiches individuelles des visiteurs ({{ recentSessions.length }})</h2>
+            <p>Cliquez sur n’importe quel visiteur pour ouvrir le détail complet de toutes les pages et cités qu’il a consultées</p>
+          </div>
+        </div>
+
+        <div class="sessions-grid" *ngIf="recentSessions.length > 0; else emptyHistoryTpl">
+          <button
+            type="button"
+            class="session-card"
+            *ngFor="let s of recentSessions"
+            (click)="openJourney(s.session_key, s.user_id)"
+          >
+            <div class="sc-row1">
+              <div class="sc-id">
+                <span class="dot-status" [class.on]="s.is_online"></span>
+                <strong>{{ s.actor_name }}</strong>
+                <span class="role-pill" [ngClass]="getRoleClass(s.actor_role)">{{ s.actor_role }}</span>
+              </div>
+              <span class="sc-time">{{ relTime(s.last_seen) }}</span>
+            </div>
+
+            <div class="sc-row2">
+              {{ getDeviceLabel(s.device_type) }} · {{ s.os }} · {{ s.browser }}{{ s.ip_address ? ' · IP ' + s.ip_address : '' }}
+            </div>
+
+            <div class="sc-journey-mini">
+              <div><span>Entrée :</span> {{ s.landing_page_label }}</div>
+              <div><span>Dernière page :</span> <strong>{{ s.current_estate_name || s.current_page_label }}</strong></div>
+            </div>
+
+            <div class="sc-chips" *ngIf="s.estates_viewed?.length">
+              <span class="chip" *ngFor="let en of s.estates_viewed">{{ en }}</span>
+            </div>
+
+            <div class="sc-foot">
+              <span><strong>{{ s.page_views_count }}</strong> page(s) · <strong>{{ s.actions_count }}</strong> action(s) · ~{{ s.duration_min }} min</span>
+              <span class="link-txt">Voir son parcours →</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────── -->
+    <!-- TAB 6: RECHERCHES & BESOINS ÉTUDIANTS                      -->
+    <!-- ────────────────────────────────────────────────────────── -->
+    <section *ngIf="activeTab() === 'searches'" class="tab-pane">
+
+      <div class="explain-banner teal">
+        <lucide-icon [img]="SearchIcon" class="ico-20 shrink-0"></lucide-icon>
+        <div>
+          <strong>Lecture simple — Ce que recherchent les étudiants :</strong>
+          <p>
+            {{ plainSummary?.demand }}
+            Ces données vous montrent quels équipements et budgets sont prioritaires pour orienter les bailleurs d’Eyang.
+          </p>
+        </div>
+      </div>
+
+      <div class="two-col-grid">
+
+        <!-- Top Filtered Criteria -->
+        <div class="card-block">
+          <div class="block-head">
+            <div>
+              <h2>Critères & Équipements les plus demandés</h2>
+              <p>Fréquence d’utilisation des filtres de recherche</p>
+            </div>
+          </div>
+
+          <div class="bar-rows" *ngIf="searchInsights.top_filters?.length > 0; else noSearchYet">
+            <div class="br-item" *ngFor="let f of searchInsights.top_filters">
+              <div class="br-top">
+                <span><strong>{{ f.name }}</strong></span>
+                <strong>{{ f.count }} recherche(s) ({{ f.pct }}%)</strong>
+              </div>
+              <div class="sb-track"><div class="sb-fill teal" [style.width.%]="f.pct"></div></div>
+            </div>
+          </div>
+          <ng-template #noSearchYet>
+            <p class="muted-empty">Aucun filtre de recherche utilisé sur cette période.</p>
+          </ng-template>
+        </div>
+
+        <!-- Recent Text Queries -->
+        <div class="card-block">
+          <div class="block-head">
+            <div>
+              <h2>Mots-clés & Quartiers tapés</h2>
+              <p>Termes exacts saisis dans la barre de recherche</p>
+            </div>
+          </div>
+
+          <div class="queries-cloud" *ngIf="searchInsights.recent_queries?.length > 0; else noWordsYet">
+            <span class="query-pill" *ngFor="let q of searchInsights.recent_queries">« {{ q }} »</span>
+          </div>
+          <ng-template #noWordsYet>
+            <p class="muted-empty">Aucun mot-clé saisi dans la barre de recherche sur cette période.</p>
+          </ng-template>
+        </div>
+
+      </div>
+
+      <!-- Detailed Search Log -->
+      <div class="card-block" *ngIf="searchInsights.detailed_searches?.length > 0">
+        <div class="block-head">
+          <div>
+            <h2>Journal détaillé des recherches effectuées</h2>
+            <p>Cliquez sur une recherche pour voir quelle cité ce visiteur a regardée ensuite</p>
+          </div>
+        </div>
+
+        <div class="history-list">
+          <div
+            class="history-row"
+            *ngFor="let ds of searchInsights.detailed_searches"
+            (click)="openJourney(ds.session_key, ds.user_id)"
+          >
+            <div class="h-ico" style="background:#CCFBF1; color:#0D9488">
+              <lucide-icon [img]="SearchIcon" class="ico-18"></lucide-icon>
+            </div>
+            <div class="h-body">
+              <div class="h-top">
+                <div class="h-who-group">
+                  <strong>{{ ds.actor_name }}</strong>
+                  <span class="role-pill" [ngClass]="getRoleClass(ds.actor_role)">{{ ds.actor_role }}</span>
+                </div>
+                <span class="h-when">{{ relTime(ds.created_at) }} ({{ exactDate(ds.created_at) }})</span>
+              </div>
+              <div class="h-what">
+                <span *ngIf="ds.query">Mot-clé : <strong>« {{ ds.query }} »</strong></span>
+                <span *ngIf="ds.filters?.length"> · Critères : <strong>{{ ds.filters.join(', ') }}</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Shared Empty Templates inside <main> scope -->
+    <ng-template #emptyHistoryTpl>
+      <div class="empty-friendly">
+        <strong>Aucune activité ou visite enregistrée pour ces critères.</strong>
+        <p>Essayez d’élargir la période (en haut à droite) ou de réinitialiser les filtres.</p>
+      </div>
+    </ng-template>
+
+    <ng-template #noHostelsTpl>
+      <div class="empty-friendly">
+        <strong>Aucune cité enregistrée pour le moment.</strong>
+        <p>Dès que des logements seront publiés dans l’onglet Logements, l’analyse détaillée de leur attractivité et leur score sur 100 s’afficheront ici.</p>
+      </div>
+    </ng-template>
+
+  </main>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- SLIDE-OVER DRAWER: PARCOURS COMPLET ÉTAPE PAR ÉTAPE            -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <div class="drawer-backdrop" *ngIf="journeyOpen()" (click)="closeJourney()">
+    <aside class="drawer-panel" (click)="$event.stopPropagation()">
+      <div class="dr-head">
+        <div>
+          <span class="dr-kicker">Fiche individuelle & parcours complet</span>
+          <h3 class="dr-title">{{ journeyData()?.profile?.actor_name || 'Chargement...' }}</h3>
+        </div>
+        <button type="button" class="dr-close" (click)="closeJourney()" aria-label="Fermer">
+          <lucide-icon [img]="XIcon" class="ico-18"></lucide-icon>
+        </button>
+      </div>
+
+      <div *ngIf="journeyLoading()" class="state-center">
+        <div class="spinner"></div>
+        <span>Chargement du parcours complet...</span>
+      </div>
+
+      <div class="dr-body" *ngIf="!journeyLoading() && journeyData() as jd">
+        <!-- Identity Card -->
+        <div class="dr-card">
+          <div class="dr-row-between">
+            <span class="role-pill" [ngClass]="getRoleClass(jd.profile.actor_role)">{{ jd.profile.actor_role }}</span>
+            <strong>{{ jd.profile.total_events }} action(s) enregistrée(s)</strong>
+          </div>
+          <div class="dr-kv-list">
+            <div *ngIf="jd.profile.actor_email"><span>Email :</span> <strong>{{ jd.profile.actor_email }}</strong></div>
+            <div *ngIf="jd.profile.phone"><span>Téléphone :</span> <strong>{{ jd.profile.phone }}</strong></div>
+            <div><span>Appareil :</span> <strong>{{ getDeviceLabel(jd.profile.device_type) }} ({{ jd.profile.os || 'OS' }} · {{ jd.profile.browser || 'Web' }})</strong></div>
+            <div *ngIf="jd.profile.ip_address"><span>Adresse IP :</span> <strong>{{ jd.profile.ip_address }}</strong></div>
+            <div *ngIf="jd.profile.landing_page"><span>Page d’entrée :</span> <strong>{{ jd.profile.landing_page }}</strong></div>
+            <div *ngIf="jd.profile.first_seen"><span>Première visite :</span> <strong>{{ exactDate(jd.profile.first_seen) }}</strong></div>
+            <div *ngIf="jd.profile.last_seen"><span>Dernière action :</span> <strong>{{ exactDate(jd.profile.last_seen) }}</strong></div>
+          </div>
+        </div>
+
+        <!-- Interested Hostels -->
+        <div class="dr-sec" *ngIf="jd.interested_estates?.length">
+          <h4>Cités qui ont intéressé cette personne ({{ jd.interested_estates.length }})</h4>
+          <div class="dr-est-list">
+            <div class="dr-est-row" *ngFor="let ie of jd.interested_estates">
+              <div>
+                <a [routerLink]="['/housing', ie.estate_id]" (click)="closeJourney()" class="dr-est-link">{{ ie.estate_name }}</a>
+                <div class="dr-est-meta">{{ ie.location }} · {{ ie.views }} vue(s) fiche · {{ ie.rooms_inspected }} ch. regardée(s)</div>
+              </div>
+              <div class="dr-badges">
+                <span class="flag green" *ngIf="ie.booked">Réservé</span>
+                <span class="flag blue" *ngIf="ie.contacted">Contacté</span>
+                <span class="flag purple" *ngIf="ie.reviewed">Avis laissé</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Searches Made by this Visitor -->
+        <div class="dr-sec" *ngIf="jd.searches_made?.length">
+          <h4>Recherches effectuées par cette personne</h4>
+          <div class="queries-cloud">
+            <span class="chip" *ngFor="let sm of jd.searches_made">
+              {{ sm.query ? '« ' + sm.query + ' » ' : '' }}{{ sm.filters?.join(', ') }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Chronological Step-by-Step -->
+        <div class="dr-sec">
+          <h4>Chronologie exacte (du plus récent au plus ancien)</h4>
+          <div class="dr-timeline">
+            <div class="tl-item" *ngFor="let t of jd.timeline">
+              <span class="tl-dot" [style.background]="getEventStyle(t.event_type).color"></span>
+              <div class="tl-box">
+                <div class="tl-head">
+                  <strong [style.color]="getEventStyle(t.event_type).color">{{ getEventStyle(t.event_type).tag }}</strong>
+                  <span>{{ exactDate(t.created_at) }}</span>
+                </div>
+                <div class="tl-txt">{{ t.action_label }}</div>
+                <div class="tl-sub" *ngIf="t.path">{{ t.page_label }} ({{ t.path }})</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </div>
+
+</div>

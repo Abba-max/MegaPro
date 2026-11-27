@@ -1,6 +1,6 @@
 from datetime import timedelta
-from django.db.models import Count, Q, Sum, Avg
-from django.db.models.functions import TruncDate
+from django.db.models import Count, Q
+from django.db.models.functions import TruncDate, ExtractHour
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.decorators import api_view, permission_classes
@@ -17,22 +17,22 @@ from .activity_tracker import (
 
 
 PAGE_NAME_MAP = {
-    '/': 'Accueil — Découverte des cités',
-    '/map-search': 'Carte interactive des cités',
-    '/contact': 'Page Contact & Assistance',
-    '/login': 'Page de Connexion',
-    '/signup': 'Page d’Inscription',
-    '/dashboard': 'Tableau de bord utilisateur',
+    '/': 'Accueil — Liste des logements',
+    '/map-search': 'Carte interactive d’Eyang',
+    '/contact': 'Contact & Support',
+    '/login': 'Connexion',
+    '/signup': 'Inscription',
+    '/dashboard': 'Espace utilisateur',
     '/profile': 'Profil personnel',
-    '/messages': 'Messagerie avec les bailleurs',
-    '/privacy': 'Politique de confidentialité',
+    '/messages': 'Messagerie bailleurs',
+    '/privacy': 'Confidentialité',
     '/terms': 'Conditions d’utilisation',
 }
 
 
 def _human_page_label(path: str) -> str:
     if not path:
-        return 'Accueil'
+        return 'Accueil — Liste des logements'
     clean = path.split('?')[0].rstrip('/') or '/'
     if clean in PAGE_NAME_MAP:
         return PAGE_NAME_MAP[clean]
@@ -77,9 +77,7 @@ def _estate_image_url(estate, request) -> str | None:
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
 def track_activity_view(request):
-    """
-    Public lightweight ingestion endpoint for visitor & user activity tracking.
-    """
+    """Public lightweight ingestion endpoint for visitor & user activity tracking."""
     data = request.data or {}
     event_type = (data.get('event_type') or 'page_view').strip()
     path = (data.get('path') or '').strip()
@@ -87,7 +85,6 @@ def track_activity_view(request):
     session_key = (data.get('session_key') or '').strip()
     metadata = data.get('metadata') if isinstance(data.get('metadata'), dict) else {}
 
-    # Do not pollute visitor metrics with internal admin panel navigation
     if path.startswith('/app-admin') and event_type == 'page_view':
         return Response({'ok': True, 'ignored': 'admin_nav'}, status=status.HTTP_200_OK)
 
@@ -120,7 +117,7 @@ def track_activity_view(request):
         if event_type == 'estate_view' and estate:
             action_label = f"A consulté la cité « {estate.name} » ({estate.location})"
         elif event_type == 'room_view' and room_cat:
-            action_label = f"A inspecté la chambre « {room_cat.name} » à {estate.name if estate else ''}".strip()
+            action_label = f"A regardé le type de chambre « {room_cat.name} » à {estate.name if estate else ''}".strip()
         elif event_type == 'search':
             q_txt = metadata.get('query') or ''
             filters_list = metadata.get('filters') or []
@@ -129,13 +126,13 @@ def track_activity_view(request):
         elif event_type == 'map_explore':
             action_label = "Exploration des cités sur la carte interactive"
         elif event_type == 'favorite_add' and estate:
-            action_label = f"A ajouté « {estate.name} » à ses coups de cœur"
+            action_label = f"A ajouté « {estate.name} » en favori"
         elif event_type == 'contact_click' and estate:
-            action_label = f"A cliqué pour réserver / contacter « {estate.name} »"
+            action_label = f"A ouvert la demande de réservation sur « {estate.name} »"
         elif event_type == 'message_start' and estate:
             action_label = f"A ouvert la discussion avec le bailleur de « {estate.name} »"
         else:
-            action_label = f"Visite : {_human_page_label(path)}"
+            action_label = f"Visite de la page : {_human_page_label(path)}"
 
     dedupe = 25 if event_type in ('page_view', 'estate_view', 'map_explore') else 5
     record_activity(
@@ -153,12 +150,89 @@ def track_activity_view(request):
     return Response({'ok': True}, status=status.HTTP_201_CREATED)
 
 
+def _compute_estate_diagnostics(
+    e, views_cnt, uniq_vis, room_v, inquiries_cnt, bookings_cnt, accepted_cnt,
+    avg_rating, revs_cnt, perks, missing_perks, avail_rooms, total_rooms
+):
+    """Build easy-to-understand French diagnostics, score breakdown, strengths, and tips."""
+    # Score breakdown out of 100
+    rating_pts = round((avg_rating / 5.0) * 35) if avg_rating > 0 else 10
+    booking_pts = min(25, bookings_cnt * 8 + accepted_cnt * 5 + inquiries_cnt * 2)
+    perks_pts = min(25, len(perks) * 5)
+    prox_pts = 8 if (e.distance and e.distance <= 600) else (5 if (e.distance and e.distance <= 1500) else 2)
+    trust_pts = (7 if e.is_verified else 2) + prox_pts
+    total_score = min(99, rating_pts + booking_pts + perks_pts + trust_pts)
+
+    strengths = []
+    if e.is_verified:
+        strengths.append("Identité et logement vérifiés par l’administration")
+    if 'Forage' in perks:
+        strengths.append("Eau assurée (Forage disponible contre les coupures)")
+    if 'Groupe élec.' in perks:
+        strengths.append("Secours électrique disponible (Groupe électrogène)")
+    if 'WiFi' in perks:
+        strengths.append("Connexion Internet WiFi incluse")
+    if 'Sécurisé' in perks:
+        strengths.append("Cité clôturée / sécurisée (gardien ou caméras)")
+    if e.distance and e.distance <= 600:
+        strengths.append(f"Très proche du campus ({e.distance} m à pied)")
+    if avg_rating >= 4.0 and revs_cnt > 0:
+        strengths.append(f"Excellente réputation étudiante ({avg_rating}/5 sur {revs_cnt} avis)")
+    if bookings_cnt > 0:
+        strengths.append(f"Déjà sollicitée ({bookings_cnt} demande(s) de réservation)")
+
+    improvements = []
+    if not e.is_verified:
+        improvements.append("En attente de validation administrative")
+    if revs_cnt == 0:
+        improvements.append("Aucun avis étudiant publié pour le moment")
+    if 'Forage' in missing_perks:
+        improvements.append("Forage non renseigné (critère n°1 des étudiants)")
+    if total_rooms > 0 and avail_rooms == 0:
+        improvements.append("Complet : plus aucune chambre libre actuellement")
+    elif views_cnt >= 5 and bookings_cnt == 0 and inquiries_cnt == 0:
+        improvements.append("Consultée mais sans contact : vérifier le prix ou enrichir les photos")
+
+    # Plain-French interest diagnostic
+    if bookings_cnt > 0 and views_cnt > 0:
+        diag_status = 'high'
+        diag_text = f"Forte attractivité : génère des consultations ({views_cnt}) et des réservations concrètes ({bookings_cnt})."
+    elif inquiries_cnt > 0:
+        diag_status = 'good'
+        diag_text = f"Intérêt actif : les visiteurs prennent contact avec le bailleur ({inquiries_cnt} échange(s))."
+    elif views_cnt >= 3:
+        diag_status = 'watch'
+        diag_text = f"Cité regardée ({views_cnt} fois) mais les visiteurs hésitent encore à réserver."
+    elif views_cnt > 0:
+        diag_status = 'new'
+        diag_text = f"Début de visibilité ({views_cnt} vue(s) enregistrée(s))."
+    else:
+        diag_status = 'idle'
+        diag_text = "Aucune consultation enregistrée sur la période choisie."
+
+    return {
+        'score_total': total_score,
+        'score_breakdown': {
+            'rating_pts': rating_pts,
+            'rating_max': 35,
+            'booking_pts': booking_pts,
+            'booking_max': 25,
+            'perks_pts': perks_pts,
+            'perks_max': 25,
+            'trust_pts': trust_pts,
+            'trust_max': 15,
+        },
+        'strengths': strengths[:5],
+        'improvements': improvements[:3],
+        'diagnostic_status': diag_status,
+        'diagnostic_text': diag_text,
+    }
+
+
 @api_view(['GET'])
 @permission_classes([IsEyangAdmin])
 def admin_analytics_view(request):
-    """
-    Comprehensive Admin Overview & Detailed Activity / Visitor / Hostel Intelligence.
-    """
+    """Deep, pedagogical Admin Analytics & Activity endpoint."""
     backfill_existing_activities()
 
     now = timezone.now()
@@ -185,7 +259,8 @@ def admin_analytics_view(request):
         VisitorSession.objects
         .filter(last_seen__gte=live_cutoff)
         .select_related('user', 'current_estate')
-        .order_by('-last_seen')[:25]
+        .prefetch_related('events')
+        .order_by('-last_seen')[:30]
     )
     live_now = []
     live_auth_count = 0
@@ -197,9 +272,12 @@ def admin_analytics_view(request):
         else:
             live_anon_count += 1
         secs_ago = max(0, int((now - s.last_seen).total_seconds()))
+        dur_mins = max(1, int((s.last_seen - s.first_seen).total_seconds() // 60))
+        last_ev = s.events.first()
         live_now.append({
             'session_key': s.session_key,
             'short_id': s.session_key[:6].upper(),
+            'user_id': actor['user_id'],
             'actor_name': actor['name'],
             'actor_role': actor['role'],
             'actor_email': actor['email'],
@@ -212,13 +290,15 @@ def admin_analytics_view(request):
             'current_page_label': _human_page_label(s.current_page),
             'current_estate_id': s.current_estate_id,
             'current_estate_name': s.current_estate.name if s.current_estate else None,
+            'last_action_label': last_ev.action_label if last_ev else _human_page_label(s.current_page),
             'page_views_count': s.page_views_count,
             'actions_count': s.actions_count,
+            'session_duration_min': dur_mins,
             'seconds_ago': secs_ago,
             'last_seen': s.last_seen.isoformat(),
         })
 
-    # ── 2. Global & Period KPIs ──────────────────────────────────────────────
+    # ── 2. Period QuerySets & KPIs ───────────────────────────────────────────
     sessions_period = VisitorSession.objects.all()
     events_period = ActivityEvent.objects.all()
     if since:
@@ -226,9 +306,12 @@ def admin_analytics_view(request):
         events_period = events_period.filter(created_at__gte=since)
 
     unique_visitors = sessions_period.count()
+    returning_visitors = sessions_period.filter(page_views_count__gt=1).count()
     today_visitors = VisitorSession.objects.filter(last_seen__gte=today_start).count()
     total_page_views = events_period.filter(event_type__in=['page_view', 'estate_view', 'map_explore']).count()
     total_estate_views = events_period.filter(event_type='estate_view').count()
+    total_searches = events_period.filter(event_type__in=['search', 'map_explore']).count()
+    avg_pages = round(total_page_views / unique_visitors, 1) if unique_visitors > 0 else 0.0
 
     total_users = User.objects.filter(is_active=True).count()
     students_count = User.objects.filter(is_active=True, user_type='visitor').count()
@@ -243,14 +326,43 @@ def admin_analytics_view(request):
     total_reviews = Review.objects.count()
     total_inquiries = ContactRequest.objects.count() + Conversation.objects.count()
 
-    # ── 3. Hostel Intelligence ("Quelles cités intéressent" & "Meilleurs choix") ──
+    # ── 3. Per-User Summary ("Qui a fait quoi — Par compte inscrit") ─────────
+    all_users_qs = User.objects.all().prefetch_related(
+        'activity_events__estate', 'reservations', 'quick_orders', 'reviews', 'sent_messages'
+    ).order_by('-date_joined')
+    users_activity_summary = []
+    for u in all_users_qs:
+        u_name, u_role = get_user_display_role(u)
+        u_events = list(u.activity_events.all()[:50])
+        est_seen = []
+        for ue in u_events:
+            if ue.estate and ue.estate.name not in est_seen:
+                est_seen.append(ue.estate.name)
+        last_act = u_events[0] if u_events else None
+        users_activity_summary.append({
+            'user_id': u.id,
+            'name': u_name,
+            'email': u.email or u.username,
+            'role': u_role,
+            'phone': u.contact or '',
+            'joined_at': u.date_joined.isoformat(),
+            'last_login': u.last_login.isoformat() if u.last_login else None,
+            'last_action_at': last_act.created_at.isoformat() if last_act else u.date_joined.isoformat(),
+            'last_action_label': last_act.action_label if last_act else 'Compte créé',
+            'total_actions': len(u_events),
+            'estates_viewed': est_seen[:4],
+            'bookings_count': u.reservations.count() + u.quick_orders.count(),
+            'reviews_count': u.reviews.count(),
+            'messages_count': u.sent_messages.count(),
+        })
+
+    # ── 4. Hostel Deep Intelligence ("Intérêt des Cités" & "Meilleurs Choix") ──
     all_estates = (
         Estate.objects
         .select_related('owner')
         .prefetch_related('images', 'room_categories', 'reviews', 'quick_orders', 'conversations', 'contact_requests')
     )
 
-    # Aggregate views & interactions per estate
     ev_estate_qs = events_period.filter(estate__isnull=False)
     estate_event_stats = {}
     for row in ev_estate_qs.values('estate_id', 'event_type').annotate(
@@ -274,7 +386,16 @@ def admin_analytics_view(request):
         elif et in ('contact_click', 'message_start'):
             d['contact_clicks'] += row['cnt']
 
-    # Reservation counts per estate
+    # Room views breakdown per room category
+    room_view_map = {}
+    for r_row in ev_estate_qs.filter(event_type='room_view', room_category__isnull=False).values(
+        'estate_id', 'room_category__name'
+    ).annotate(cnt=Count('id')):
+        room_view_map.setdefault(r_row['estate_id'], []).append({
+            'name': r_row['room_category__name'],
+            'views': r_row['cnt']
+        })
+
     res_counts = {}
     res_accepted = {}
     for row in Reservation.objects.values('room_category__estate_id', 'status').annotate(cnt=Count('id')):
@@ -298,24 +419,34 @@ def admin_analytics_view(request):
         bookings_cnt = qo_cnt + res_counts.get(e.id, 0)
         accepted_cnt = qo_acc + res_accepted.get(e.id, 0)
 
-        inquiries_cnt = len(e.conversations.all()) + len(e.contact_requests.all()) + est_ev.get('contact_clicks', 0)
+        conv_cnt = len(e.conversations.all())
+        creq_cnt = len(e.contact_requests.all())
+        inquiries_cnt = conv_cnt + creq_cnt + est_ev.get('contact_clicks', 0)
 
         revs = [r for r in e.reviews.all() if r.parent_id is None]
         revs_cnt = len(revs)
-        avg_rating = round(sum(r.rating for r in revs) / revs_cnt, 1) if revs_cnt > 0 else (float(e.rating or 0))
+        avg_rating = round(sum(r.rating for r in revs) / revs_cnt, 1) if revs_cnt > 0 else float(e.rating or 0)
 
         rcs = list(e.room_categories.all())
         min_price = min((rc.price for rc in rcs if rc.price), default=0)
+        max_price = max((rc.price for rc in rcs if rc.price), default=0)
         total_rooms = sum((rc.total_rooms or 0) for rc in rcs)
         avail_rooms = sum(max(0, rc.available_rooms or 0) for rc in rcs)
 
         perks = []
+        missing_perks = []
         if e.forage == '1' or e.borehole_forage:
             perks.append('Forage')
+        else:
+            missing_perks.append('Forage')
         if e.generator == '1' or e.generator_available:
             perks.append('Groupe élec.')
+        else:
+            missing_perks.append('Groupe élec.')
         if e.wifi:
             perks.append('WiFi')
+        else:
+            missing_perks.append('WiFi')
         if e.security_guard or e.cctv or e.fence:
             perks.append('Sécurisé')
         if e.restaurant == '1' or e.restaurant_on_site:
@@ -323,39 +454,19 @@ def admin_analytics_view(request):
         if e.water_bills:
             perks.append('Eau incluse')
 
-        # Interest score (views + unique visitors + inquiries + bookings + favorites)
         interest_score = (
-            views_cnt * 2
-            + uniq_vis * 4
-            + room_v * 3
-            + favs * 6
-            + inquiries_cnt * 10
-            + bookings_cnt * 18
+            views_cnt * 2 + uniq_vis * 4 + room_v * 3
+            + favs * 6 + inquiries_cnt * 10 + bookings_cnt * 18
         )
 
-        # Conversion rate: (inquiries + bookings) / max(1, views)
-        engaged_actions = bookings_cnt + len(e.conversations.all()) + len(e.contact_requests.all())
-        denom = max(views_cnt, engaged_actions, 1)
-        conversion_rate = min(100, round((engaged_actions / denom) * 100, 1)) if (views_cnt > 0 or engaged_actions > 0) else 0.0
+        engaged = bookings_cnt + conv_cnt + creq_cnt
+        denom = max(views_cnt, engaged, 1)
+        conversion_rate = min(100, round((engaged / denom) * 100, 1)) if (views_cnt > 0 or engaged > 0) else 0.0
 
-        # Best Choice quality & student value score (0 - 100)
-        rating_pts = (avg_rating / 5.0) * 35.0 if avg_rating > 0 else 12.0
-        booking_pts = min(25.0, bookings_cnt * 8.0 + accepted_cnt * 5.0)
-        perks_pts = min(20.0, len(perks) * 4.0)
-        trust_pts = (10.0 if e.is_verified else 3.0) + min(10.0, views_cnt * 1.5 + revs_cnt * 3.0)
-        best_choice_score = min(99, round(rating_pts + booking_pts + perks_pts + trust_pts))
-
-        reasons = []
-        if bookings_cnt > 0:
-            reasons.append(f"{bookings_cnt} réservation(s)")
-        if avg_rating >= 4.0:
-            reasons.append(f"Note {avg_rating}/5")
-        if len(perks) >= 2:
-            reasons.append(' + '.join(perks[:3]))
-        if e.distance and e.distance <= 500:
-            reasons.append(f"À {e.distance}m du campus")
-        if not reasons:
-            reasons.append("Logement vérifié" if e.is_verified else f"Proche {e.location}")
+        diag = _compute_estate_diagnostics(
+            e, views_cnt, uniq_vis, room_v, inquiries_cnt, bookings_cnt, accepted_cnt,
+            avg_rating, revs_cnt, perks, missing_perks, avail_rooms, total_rooms
+        )
 
         owner_name = f"{e.owner.first_name} {e.owner.last_name}".strip() or e.owner.username if e.owner else 'Bailleur'
 
@@ -369,13 +480,21 @@ def admin_analytics_view(request):
             'status': e.status,
             'image': _estate_image_url(e, request),
             'min_price': min_price,
+            'max_price': max_price,
             'rating': avg_rating,
             'reviews_count': revs_cnt,
             'views_count': views_cnt,
             'unique_visitors': uniq_vis,
             'room_views': room_v,
+            'popular_rooms': room_view_map.get(e.id, []),
+            'room_categories_summary': [
+                {'name': rc.name, 'price': rc.price, 'available': rc.available_rooms, 'total': rc.total_rooms}
+                for rc in rcs
+            ],
             'favorites_count': favs,
             'inquiries_count': inquiries_cnt,
+            'conversations_count': conv_cnt,
+            'contact_requests_count': creq_cnt,
             'bookings_count': bookings_cnt,
             'accepted_bookings': accepted_cnt,
             'total_rooms': total_rooms,
@@ -383,8 +502,12 @@ def admin_analytics_view(request):
             'perks': perks,
             'interest_score': interest_score,
             'conversion_rate': conversion_rate,
-            'best_choice_score': best_choice_score,
-            'reason': ' · '.join(reasons),
+            'best_choice_score': diag['score_total'],
+            'score_breakdown': diag['score_breakdown'],
+            'strengths': diag['strengths'],
+            'improvements': diag['improvements'],
+            'diagnostic_status': diag['diagnostic_status'],
+            'diagnostic_text': diag['diagnostic_text'],
         })
 
     top_interesting = sorted(
@@ -402,37 +525,71 @@ def admin_analytics_view(request):
         'Meilleur Choix #1',
         'Coup de cœur étudiants',
         'Très demandé',
-        'Excellent choix',
+        'Valeur sûre',
     ]
     for idx, item in enumerate(best_choices):
         item['rank'] = idx + 1
-        item['badge'] = badge_labels[idx] if idx < len(badge_labels) else f"Top #{idx + 1}"
+        item['badge'] = badge_labels[idx] if idx < len(badge_labels) else f"Classé #{idx + 1}"
 
-    # ── 4. Search & Filter Insights ("Ce qui intéresse les visiteurs") ───────
-    search_events = events_period.filter(event_type='search').order_by('-created_at')[:150]
+    # ── 5. Search & Student Needs Insights ───────────────────────────────────
+    search_events = list(
+        events_period.filter(event_type__in=['search', 'map_explore'])
+        .select_related('user', 'session')
+        .order_by('-created_at')[:150]
+    )
     filter_tally = {}
     recent_queries = []
+    detailed_searches = []
+    search_only_cnt = 0
+
     for sev in search_events:
         meta = sev.metadata or {}
-        for flt in (meta.get('filters') or []):
+        if sev.event_type == 'search':
+            search_only_cnt += 1
+        flts = meta.get('filters') or []
+        for flt in flts:
             filter_tally[flt] = filter_tally.get(flt, 0) + 1
         q_str = (meta.get('query') or '').strip()
-        if q_str and len(recent_queries) < 12 and q_str not in recent_queries:
+        if q_str and len(recent_queries) < 15 and q_str not in recent_queries:
             recent_queries.append(q_str)
+        if sev.event_type == 'search' and len(detailed_searches) < 30:
+            act = _format_actor(sev.user, session=sev.session, metadata=meta)
+            detailed_searches.append({
+                'id': sev.id,
+                'actor_name': act['name'],
+                'actor_role': act['role'],
+                'session_key': sev.session.session_key if sev.session else None,
+                'user_id': act['user_id'],
+                'query': q_str,
+                'filters': flts,
+                'path': sev.path,
+                'created_at': sev.created_at.isoformat(),
+            })
 
+    denom_searches = max(1, search_only_cnt)
     top_filters = [
-        {'name': k, 'count': v}
-        for k, v in sorted(filter_tally.items(), key=lambda item: item[1], reverse=True)[:8]
+        {
+            'name': k,
+            'count': v,
+            'pct': min(100, round((v / denom_searches) * 100))
+        }
+        for k, v in sorted(filter_tally.items(), key=lambda item: item[1], reverse=True)[:10]
     ]
 
-    # ── 5. Visitor Breakdown & Daily Traffic (14 days) ───────────────────────
+    # ── 6. Visitor Breakdown, Top Pages, OS/Browser, Peak Hours & 14d Traffic ─
     dev_counts = {'mobile': 0, 'desktop': 0, 'tablet': 0}
-    for row in sessions_period.values('device_type').annotate(cnt=Count('id')):
-        dt = row['device_type'] or 'desktop'
-        dev_counts[dt] = dev_counts.get(dt, 0) + row['cnt']
-
+    os_tally = {}
+    browser_tally = {}
     actor_counts = {'anonymous': 0, 'student': 0, 'owner': 0, 'admin': 0}
+
     for s in sessions_period.select_related('user'):
+        dt = s.device_type or 'desktop'
+        dev_counts[dt] = dev_counts.get(dt, 0) + 1
+        if s.os:
+            os_tally[s.os] = os_tally.get(s.os, 0) + 1
+        if s.browser:
+            browser_tally[s.browser] = browser_tally.get(s.browser, 0) + 1
+
         if not s.user:
             actor_counts['anonymous'] += 1
         elif s.user.is_staff or s.user.user_type == 'admin':
@@ -441,6 +598,51 @@ def admin_analytics_view(request):
             actor_counts['owner'] += 1
         else:
             actor_counts['student'] += 1
+
+    # Top pages visited
+    page_rows = (
+        events_period
+        .filter(event_type__in=['page_view', 'estate_view', 'map_explore'])
+        .exclude(path='')
+        .values('path')
+        .annotate(views=Count('id'), visitors=Count('session_id', distinct=True))
+        .order_by('-views')[:10]
+    )
+    top_pages = [
+        {
+            'path': r['path'],
+            'label': _human_page_label(r['path']),
+            'views': r['views'],
+            'visitors': max(r['visitors'], 1 if r['views'] > 0 else 0),
+        }
+        for r in page_rows
+    ]
+
+    # Peak time-of-day slots (easy to understand!)
+    hour_rows = (
+        events_period
+        .annotate(hr=ExtractHour('created_at'))
+        .values('hr')
+        .annotate(cnt=Count('id'))
+    )
+    slots = [
+        {'id': 'morning', 'label': 'Matin (06h – 12h)', 'count': 0},
+        {'id': 'afternoon', 'label': 'Après-midi (12h – 18h)', 'count': 0},
+        {'id': 'evening', 'label': 'Soirée (18h – 23h)', 'count': 0},
+        {'id': 'night', 'label': 'Nuit (23h – 06h)', 'count': 0},
+    ]
+    for hr_r in hour_rows:
+        h = hr_r['hr']
+        if h is None:
+            continue
+        if 6 <= h < 12:
+            slots[0]['count'] += hr_r['cnt']
+        elif 12 <= h < 18:
+            slots[1]['count'] += hr_r['cnt']
+        elif 18 <= h < 23:
+            slots[2]['count'] += hr_r['cnt']
+        else:
+            slots[3]['count'] += hr_r['cnt']
 
     days_14_ago = (now - timedelta(days=13)).replace(hour=0, minute=0, second=0, microsecond=0)
     daily_views_raw = (
@@ -469,12 +671,12 @@ def admin_analytics_view(request):
             'bookings': row.get('bookings', 0),
         })
 
-    # ── 6. Recent Visitor / User Sessions ("Les visiteurs") ──────────────────
+    # ── 7. Recent Visitor Sessions ───────────────────────────────────────────
     recent_sessions_qs = (
         sessions_period
         .select_related('user', 'current_estate')
         .prefetch_related('events__estate')
-        .order_by('-last_seen')[:50]
+        .order_by('-last_seen')[:60]
     )
     recent_sessions = []
     for s in recent_sessions_qs:
@@ -483,8 +685,9 @@ def admin_analytics_view(request):
         for ev in s.events.all():
             if ev.estate and ev.estate.name not in viewed_names:
                 viewed_names.append(ev.estate.name)
-            if len(viewed_names) >= 4:
+            if len(viewed_names) >= 5:
                 break
+        dur_mins = max(1, int((s.last_seen - s.first_seen).total_seconds() // 60))
         recent_sessions.append({
             'session_key': s.session_key,
             'short_id': s.session_key[:6].upper(),
@@ -498,18 +701,20 @@ def admin_analytics_view(request):
             'os': s.os,
             'ip_address': s.ip_address,
             'landing_page': s.landing_page,
+            'landing_page_label': _human_page_label(s.landing_page),
             'current_page': s.current_page,
             'current_page_label': _human_page_label(s.current_page),
             'current_estate_name': s.current_estate.name if s.current_estate else None,
             'estates_viewed': viewed_names,
             'page_views_count': s.page_views_count,
             'actions_count': s.actions_count,
+            'duration_min': dur_mins,
             'first_seen': s.first_seen.isoformat(),
             'last_seen': s.last_seen.isoformat(),
             'is_online': s.last_seen >= live_cutoff,
         })
 
-    # ── 7. Detailed Activity Stream ("Qui a fait quoi") ──────────────────────
+    # ── 8. Filtered Activity Stream ("Qui a fait quoi") ──────────────────────
     feed_qs = (
         events_period
         .select_related('user', 'session', 'estate', 'room_category')
@@ -557,7 +762,7 @@ def admin_analytics_view(request):
         )
 
     activity_feed = []
-    for ev in feed_qs[:100]:
+    for ev in feed_qs[:120]:
         actor = _format_actor(ev.user, session=ev.session, metadata=ev.metadata)
         activity_feed.append({
             'id': ev.id,
@@ -574,12 +779,40 @@ def admin_analytics_view(request):
             'estate_name': ev.estate.name if ev.estate else None,
             'room_name': ev.room_category.name if ev.room_category else None,
             'path': ev.path,
+            'page_label': _human_page_label(ev.path),
             'device_type': ev.device_type or (ev.session.device_type if ev.session else 'desktop'),
             'browser': ev.session.browser if ev.session else '',
+            'os': ev.session.os if ev.session else '',
             'ip_address': ev.ip_address,
             'metadata': ev.metadata or {},
             'created_at': ev.created_at.isoformat(),
         })
+
+    # ── 9. Plain-French Easy Summary Sentences ───────────────────────────────
+    top_est = top_interesting[0] if top_interesting else None
+    best_est = best_choices[0] if best_choices else None
+    top_flt = top_filters[0]['name'] if top_filters else None
+
+    plain_summary = {
+        'audience': (
+            f"{unique_visitors} visiteur(s) unique(s) ont navigué sur la plateforme "
+            f"(dont {today_visitors} aujourd’hui), générant {total_page_views} page(s) vue(s) "
+            f"et une moyenne de {avg_pages} page(s) par visiteur."
+        ),
+        'interest': (
+            f"La cité qui suscite le plus d’intérêt est « {top_est['name']} » ({top_est['views_count']} vue(s), "
+            f"{top_est['bookings_count']} réservation(s))."
+            if top_est else "Aucune cité publiée pour le moment : dès qu’un bailleur ajoute une cité, son attractivité s’affichera ici."
+        ),
+        'best_choice': (
+            f"Le meilleur choix actuel est « {best_est['name']} » avec un score global de {best_est['best_choice_score']}/100."
+            if best_est else "Le classement des meilleurs choix s’activera automatiquement dès la publication des premières cités."
+        ),
+        'demand': (
+            f"Le critère le plus recherché par les étudiants est « {top_flt} » ({total_searches} recherche(s) effectuée(s))."
+            if top_flt else f"{total_searches} recherche(s) ou exploration(s) de la carte enregistrée(s) sur cette période."
+        ),
+    }
 
     return Response({
         'kpis': {
@@ -589,9 +822,12 @@ def admin_analytics_view(request):
                 'anonymous': live_anon_count,
             },
             'unique_visitors': unique_visitors,
+            'returning_visitors': returning_visitors,
             'today_visitors': today_visitors,
+            'avg_pages_per_visitor': avg_pages,
             'total_page_views': total_page_views,
             'total_estate_views': total_estate_views,
+            'total_searches': total_searches,
             'total_users': total_users,
             'students_count': students_count,
             'owners_count': owners_count,
@@ -603,17 +839,25 @@ def admin_analytics_view(request):
             'total_reviews': total_reviews,
             'total_inquiries': total_inquiries,
         },
+        'plain_summary': plain_summary,
         'live_now': live_now,
-        'top_interesting_estates': top_interesting[:12],
-        'best_choice_estates': best_choices[:12],
+        'users_activity_summary': users_activity_summary,
+        'top_interesting_estates': top_interesting,
+        'best_choice_estates': best_choices,
         'all_estates_list': [{'id': e['id'], 'name': e['name']} for e in estates_intel],
         'search_insights': {
+            'total_searches': total_searches,
             'top_filters': top_filters,
             'recent_queries': recent_queries,
+            'detailed_searches': detailed_searches,
         },
         'visitor_breakdown': {
             'by_device': dev_counts,
             'by_actor': actor_counts,
+            'by_os': [{'name': k, 'count': v} for k, v in sorted(os_tally.items(), key=lambda x: x[1], reverse=True)],
+            'by_browser': [{'name': k, 'count': v} for k, v in sorted(browser_tally.items(), key=lambda x: x[1], reverse=True)],
+            'top_pages': top_pages,
+            'time_slots': slots,
             'daily_traffic': daily_traffic,
         },
         'recent_sessions': recent_sessions,
@@ -624,10 +868,7 @@ def admin_analytics_view(request):
 @api_view(['GET'])
 @permission_classes([IsEyangAdmin])
 def admin_visitor_journey_view(request):
-    """
-    Returns the complete chronological journey of a visitor (by session_key)
-    or a registered user (by user_id), including every hostel they showed interest in.
-    """
+    """Returns the complete chronological journey of a visitor or registered user."""
     session_key = (request.query_params.get('session_key') or '').strip()
     user_id = request.query_params.get('user_id')
 
@@ -668,23 +909,33 @@ def admin_visitor_journey_view(request):
 
     actor = _format_actor(user_obj, session=primary_session)
 
-    # Summarize hostels that interested this person
     estate_interest = {}
+    searches_made = []
     timeline = []
-    for ev in events_qs[:150]:
+    for ev in events_qs[:200]:
+        if ev.event_type == 'search':
+            meta = ev.metadata or {}
+            searches_made.append({
+                'query': meta.get('query') or '',
+                'filters': meta.get('filters') or [],
+                'created_at': ev.created_at.isoformat(),
+            })
         if ev.estate:
             entry = estate_interest.setdefault(ev.estate_id, {
                 'estate_id': ev.estate_id,
                 'estate_name': ev.estate.name,
                 'location': ev.estate.location,
                 'views': 0,
+                'rooms_inspected': 0,
                 'booked': False,
                 'contacted': False,
                 'reviewed': False,
                 'last_interaction': ev.created_at.isoformat(),
             })
-            if ev.event_type in ('estate_view', 'room_view'):
+            if ev.event_type == 'estate_view':
                 entry['views'] += 1
+            elif ev.event_type == 'room_view':
+                entry['rooms_inspected'] += 1
             elif ev.event_type.startswith('booking_'):
                 entry['booked'] = True
             elif ev.event_type in ('contact_click', 'contact_submit', 'message_start', 'message_send'):
@@ -700,6 +951,7 @@ def admin_visitor_journey_view(request):
             'estate_name': ev.estate.name if ev.estate else None,
             'room_name': ev.room_category.name if ev.room_category else None,
             'path': ev.path,
+            'page_label': _human_page_label(ev.path),
             'device_type': ev.device_type,
             'ip_address': ev.ip_address,
             'metadata': ev.metadata or {},
@@ -708,7 +960,7 @@ def admin_visitor_journey_view(request):
 
     interested_estates = sorted(
         estate_interest.values(),
-        key=lambda x: (x['booked'], x['contacted'], x['views']),
+        key=lambda x: (x['booked'], x['contacted'], x['views'], x['rooms_inspected']),
         reverse=True,
     )
 
@@ -727,10 +979,12 @@ def admin_visitor_journey_view(request):
             'browser': primary_session.browser if primary_session else '',
             'os': primary_session.os if primary_session else '',
             'ip_address': primary_session.ip_address if primary_session else None,
+            'landing_page': _human_page_label(primary_session.landing_page) if primary_session else None,
             'first_seen': primary_session.first_seen.isoformat() if primary_session else (user_obj.date_joined.isoformat() if user_obj else None),
             'last_seen': primary_session.last_seen.isoformat() if primary_session else None,
             'total_events': len(timeline),
         },
         'interested_estates': interested_estates,
+        'searches_made': searches_made[:10],
         'timeline': timeline,
     })
