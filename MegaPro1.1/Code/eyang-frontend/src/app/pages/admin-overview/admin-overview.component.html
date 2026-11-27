@@ -1,161 +1,167 @@
 <div class="overview-page">
 
   <!-- Page Header -->
-  <div class="page-header">
+  <header class="page-header">
     <div class="header-left">
-      <h1 class="page-title">
-        <lucide-icon [img]="TrendIcon" class="title-icon"></lucide-icon>
-        {{ 'sidebar.overview' | translate }}
-      </h1>
-      <p class="page-subtitle">Tableau de bord et statistiques globales de la plateforme Eyang Estate</p>
+      <div class="brand-pill">
+        <span class="live-dot"></span>
+        <span class="brand-pill-text">Console Centrale</span>
+      </div>
+      <h1 class="page-title">Tableau de bord</h1>
+      <p class="page-subtitle">Vue d'ensemble et supervision opérationnelle d'Eyang Estate</p>
     </div>
     <div class="header-right">
-      <button class="refresh-btn" (click)="load()" [disabled]="isLoading()">
-        <lucide-icon [img]="TrendIcon" class="btn-icon" [class.spinning]="isLoading()"></lucide-icon>
-        {{ 'admin.retry' | translate }}
+      <button class="btn-refresh" (click)="load()" [disabled]="isLoading()" aria-label="Actualiser les données">
+        <lucide-icon [img]="RotateCwIcon" class="btn-icon" [class.spinning]="isLoading()"></lucide-icon>
+        <span class="btn-text">Actualiser</span>
       </button>
     </div>
-  </div>
+  </header>
 
-  <!-- Loading -->
+  <!-- Loading State -->
   <div *ngIf="isLoading()" class="loader-center fade-in">
     <div class="custom-spinner"></div>
-    <span>{{ 'dashboard.loading' | translate }}</span>
+    <span class="loader-label">Synchronisation des indicateurs...</span>
   </div>
 
-  <!-- Error -->
+  <!-- Error State -->
   <div *ngIf="!isLoading() && hasError()" class="error-banner fade-in">
-    <lucide-icon [img]="TrendIcon" class="error-icon"></lucide-icon>
-    <div class="error-content">
-      <span>{{ 'admin.error_load' | translate }}</span>
-      <p>Impossible de joindre l'API d'administration. Veuillez vérifier la connexion du serveur.</p>
+    <div class="error-left">
+      <h4 class="error-title">Connexion interrompue</h4>
+      <p class="error-msg">Impossible de contacter le serveur d'administration. Vérifiez la connexion de l'API.</p>
     </div>
-    <button class="btn-retry" (click)="load()">{{ 'admin.retry' | translate }}</button>
+    <button class="btn-retry" (click)="load()">Réessayer</button>
   </div>
 
-  <!-- Main Dashboard Content -->
-  <div *ngIf="!isLoading() && !hasError()" class="dashboard-content fade-in">
-    
-    <!-- Action Alerts (Pro feature: highlights items requiring action) -->
-    <div class="alerts-banner" *ngIf="pendingPaymentsCount > 0 || pendingVerificationsCount > 0">
-      <div class="alert-item payment-alert" *ngIf="pendingPaymentsCount > 0" routerLink="/app-admin/bookings">
-        <span class="alert-badge">Action Requise</span>
-        <span class="alert-text">Il y a <strong>{{ pendingPaymentsCount }}</strong> paiement(s) en attente de vérification manuelle.</span>
-        <span class="alert-link">Vérifier →</span>
-      </div>
-      <div class="alert-item verification-alert" *ngIf="pendingVerificationsCount > 0" routerLink="/app-admin/verification">
-        <span class="alert-badge warning">Validation</span>
-        <span class="alert-text">Il y a <strong>{{ pendingVerificationsCount }}</strong> établissement(s) en attente de modération.</span>
-        <span class="alert-link">Valider →</span>
-      </div>
-    </div>
+  <!-- Main Content -->
+  <main *ngIf="!isLoading() && !hasError()" class="dashboard-content fade-in">
 
-    <!-- Stats Cards -->
-    <div class="stats-cards-grid">
-      <div class="stat-card cursor-pointer" *ngFor="let stat of stats" [routerLink]="stat.link">
-        <div class="stat-card-glow" [style.background]="'radial-gradient(circle at top right, ' + stat.iconColor + '1b, transparent)'"></div>
-        <div class="stat-card-header">
-          <span class="stat-title">{{ stat.title | translate }}</span>
-          <div class="stat-icon" [style.background]="stat.iconColor + '18'" [style.color]="stat.iconColor">
-            <lucide-icon [img]="stat.icon"></lucide-icon>
+    <!-- Action Alerts -->
+    <section class="alerts-section" *ngIf="pendingPaymentsCount > 0 || pendingVerificationsCount > 0">
+      <a class="alert-pill alert-payment" *ngIf="pendingPaymentsCount > 0" routerLink="/app-admin/bookings">
+        <div class="alert-badge">Action requise</div>
+        <div class="alert-content">
+          <strong>{{ pendingPaymentsCount }}</strong> paiement(s) en attente de validation
+        </div>
+        <lucide-icon [img]="ChevronRightIcon" class="alert-arrow"></lucide-icon>
+      </a>
+
+      <a class="alert-pill alert-verification" *ngIf="pendingVerificationsCount > 0" routerLink="/app-admin/verification">
+        <div class="alert-badge warning">Modération</div>
+        <div class="alert-content">
+          <strong>{{ pendingVerificationsCount }}</strong> établissement(s) en attente d'approbation
+        </div>
+        <lucide-icon [img]="ChevronRightIcon" class="alert-arrow"></lucide-icon>
+      </a>
+    </section>
+
+    <!-- KPI Stats Grid (2x2 on mobile, 4 on desktop) -->
+    <section class="stats-grid" aria-label="Statistiques clés">
+      <a class="stat-card" *ngFor="let stat of stats" [routerLink]="stat.link">
+        <div class="stat-top">
+          <div class="stat-icon-wrapper" [style.background]="stat.badgeBg" [style.color]="stat.iconColor">
+            <lucide-icon [img]="stat.icon" class="stat-icon"></lucide-icon>
           </div>
+          <span class="stat-tag" [style.color]="stat.iconColor">{{ stat.trend }}</span>
         </div>
-        <div class="stat-value">{{ stat.value }}</div>
-        <div class="stat-footer">
-          <span class="stat-change" [ngClass]="stat.changeType">
-            {{ stat.change | translate }}
-          </span>
-          <span class="footer-hint">Total plateforme</span>
+
+        <div class="stat-middle">
+          <div class="stat-value">{{ stat.value }}</div>
+          <div class="stat-label">{{ stat.title }}</div>
         </div>
-      </div>
-    </div>
+
+        <div class="stat-bottom">
+          <span class="stat-hint">{{ stat.subtitle }}</span>
+          <lucide-icon [img]="ArrowUpRightIcon" class="stat-corner-arrow"></lucide-icon>
+        </div>
+      </a>
+    </section>
 
     <!-- Quick Shortcuts Grid -->
-    <h2 class="section-title-inline">Raccourcis Administrateur</h2>
-    <div class="shortcuts-grid">
-      <a class="shortcut-card" routerLink="/app-admin/monitoring">
-        <div class="shortcut-icon icon-blue">📋</div>
-        <div class="shortcut-info">
-          <h4>État du Système</h4>
-          <p>Supervisez l'état de la BDD et de la plateforme</p>
-        </div>
-      </a>
-      <a class="shortcut-card" routerLink="/app-admin/logs">
-        <div class="shortcut-icon icon-purple">📝</div>
-        <div class="shortcut-info">
-          <h4>Journaux d'Audit</h4>
-          <p>Consultez les logs de connexion et de sécurité</p>
-        </div>
-      </a>
-      <a class="shortcut-card" routerLink="/app-admin/banned-words">
-        <div class="shortcut-icon icon-red">⛔</div>
-        <div class="shortcut-info">
-          <h4>Modération de Mots</h4>
-          <p>Ajoutez et modifiez les termes interdits</p>
-        </div>
-      </a>
-      <a class="shortcut-card" routerLink="/app-admin/users">
-        <div class="shortcut-icon icon-green">👥</div>
-        <div class="shortcut-info">
-          <h4>Utilisateurs</h4>
-          <p>Gérez les comptes bailleurs, étudiants et admins</p>
-        </div>
-      </a>
-    </div>
+    <section class="shortcuts-section">
+      <div class="section-header">
+        <h2 class="section-title">Accès rapides</h2>
+        <span class="section-meta">Outils de gestion courante</span>
+      </div>
 
-    <!-- Bottom Section (Charts & Activities) -->
-    <div class="bottom-section">
+      <div class="shortcuts-grid">
+        <a class="shortcut-item" *ngFor="let sc of shortcuts" [routerLink]="sc.link">
+          <div class="sc-icon-wrapper" [style.background]="sc.bg" [style.color]="sc.color">
+            <lucide-icon [img]="sc.icon" class="sc-icon"></lucide-icon>
+          </div>
+          <div class="sc-details">
+            <div class="sc-title">{{ sc.title }}</div>
+            <div class="sc-desc">{{ sc.description }}</div>
+          </div>
+          <lucide-icon [img]="ChevronRightIcon" class="sc-arrow"></lucide-icon>
+        </a>
+      </div>
+    </section>
+
+    <!-- Bottom Panels: Chart & Activities -->
+    <section class="bottom-panels">
+      
       <!-- Chart Card -->
-      <div class="chart-card card">
-        <div class="card-header-custom">
-          <h3 class="card-title">Volume des Réservations</h3>
-          <span class="chart-subtitle">Historique des 6 derniers mois</span>
+      <div class="panel-card chart-panel">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">Volume des réservations</h3>
+            <p class="panel-subtitle">Évolution sur les 6 derniers mois</p>
+          </div>
         </div>
-        <div class="chart-container" *ngIf="monthlyReservations.length > 0; else noChart">
-          <div class="chart-area">
-            <div class="chart-bars">
-              <div class="chart-bar-item" *ngFor="let month of monthlyReservations">
-                <span class="bar-val">{{ month.value }}</span>
-                <div class="chart-bar-outer">
-                  <div class="chart-bar-inner" [style.height.%]="barHeightPct(month.value)"></div>
-                </div>
-                <span class="chart-label">{{ month.month }}</span>
+
+        <div class="chart-wrapper" *ngIf="monthlyReservations.length > 0; else noChart">
+          <div class="chart-bars">
+            <div class="chart-col" *ngFor="let m of monthlyReservations">
+              <span class="col-value">{{ m.value }}</span>
+              <div class="col-track">
+                <div class="col-fill" [style.height.%]="barHeightPct(m.value)"></div>
               </div>
+              <span class="col-label">{{ m.month }}</span>
             </div>
           </div>
         </div>
+
         <ng-template #noChart>
-          <div class="no-chart-state">
-            <p class="no-data">Aucune réservation enregistrée sur les 6 derniers mois.</p>
+          <div class="empty-state">
+            <p class="empty-text">Aucune réservation sur cette période.</p>
           </div>
         </ng-template>
       </div>
 
-      <!-- Recent Activities -->
-      <div class="activity-card card">
-        <div class="card-header-custom">
-          <h3 class="card-title">Dernières Activités</h3>
+      <!-- Activities Panel -->
+      <div class="panel-card activity-panel">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">Dernières activités</h3>
+            <p class="panel-subtitle">Actions et événements récents</p>
+          </div>
         </div>
+
         <div class="activity-list" *ngIf="recentActivities.length > 0; else noActivity">
-          <div class="activity-item" *ngFor="let activity of recentActivities">
-            <div class="activity-icon" [style.background]="activity.iconColor + '12'" [style.color]="activity.iconColor">
-              <lucide-icon [img]="activity.icon" class="icon-sm"></lucide-icon>
+          <div class="activity-row" *ngFor="let act of recentActivities">
+            <div class="act-icon-wrapper" [style.background]="act.iconColor + '15'" [style.color]="act.iconColor">
+              <lucide-icon [img]="act.icon" class="act-icon"></lucide-icon>
             </div>
-            <div class="activity-content">
-              <div class="activity-title">{{ activity.title }}</div>
-              <div class="activity-details">
-                <span class="activity-subtitle">{{ activity.subtitle }}</span>
-                <span class="activity-dot">•</span>
-                <span class="activity-date">{{ activity.date }}</span>
+            <div class="act-info">
+              <div class="act-title">{{ act.title }}</div>
+              <div class="act-meta">
+                <span class="act-sub" *ngIf="act.subtitle">{{ act.subtitle }}</span>
+                <span class="act-dot" *ngIf="act.subtitle">•</span>
+                <span class="act-time">{{ act.date }}</span>
               </div>
             </div>
           </div>
         </div>
+
         <ng-template #noActivity>
-          <p class="no-data">Aucune activité récente sur la plateforme.</p>
+          <div class="empty-state">
+            <p class="empty-text">Aucune activité récente enregistrée.</p>
+          </div>
         </ng-template>
       </div>
-    </div>
 
-  </div>
+    </section>
+
+  </main>
 </div>
