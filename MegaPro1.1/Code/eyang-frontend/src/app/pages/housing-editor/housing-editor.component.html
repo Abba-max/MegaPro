@@ -1,0 +1,636 @@
+<div class="editor-page">
+
+  <!-- ── Top Bar ────────────────────────────────────────────────── -->
+  <header class="ed-topbar">
+    <div class="ed-top-left">
+      <button type="button" class="back-btn" (click)="goBack()">
+        <lucide-icon [img]="BackIcon" class="ico-15"></lucide-icon>
+        <span>Retour aux logements</span>
+      </button>
+      <h1 class="ed-title">
+        {{ isEditMode() ? 'Modifier la cité : ' + (name || 'Logement') : 'Nouvelle cité étudiante' }}
+      </h1>
+      <p class="ed-sub">
+        Remplissez les rubriques ci-dessous dans l’ordre de votre choix puis cliquez sur <strong>Enregistrer</strong>.
+      </p>
+    </div>
+
+    <div class="ed-top-actions">
+      <button type="button" class="btn-cancel" (click)="goBack()">Annuler</button>
+      <button type="button" class="btn-save-main" (click)="saveAll()" [disabled]="isSaving() || isLoading()">
+        <lucide-icon [img]="SaveIcon" class="ico-16"></lucide-icon>
+        <span>{{ isSaving() ? 'Enregistrement...' : (isEditMode() ? 'Enregistrer les modifications' : 'Créer et publier la cité') }}</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Feedback Banner -->
+  <div *ngIf="feedback() as fb" class="fb-banner" [class.error]="fb.type === 'error'">
+    <lucide-icon [img]="fb.type === 'error' ? AlertIcon : OkIcon" class="ico-18"></lucide-icon>
+    <span>{{ fb.text }}</span>
+    <button type="button" class="fb-close" (click)="feedback.set(null)">×</button>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading()" class="center-loader">
+    <div class="spinner"></div>
+    <span>Préparation du formulaire...</span>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- 2-COLUMN BUILDER LAYOUT (Main Form + Live Preview Sidebar)    -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <div *ngIf="!isLoading()" class="builder-grid">
+
+    <!-- LEFT COLUMN: Clean Section Tabs + Form -->
+    <div class="builder-main">
+
+      <!-- Section Navigation Tabs -->
+      <nav class="sec-tabs" aria-label="Étapes de création">
+        <button type="button" class="sec-tab" [class.active]="activeTab() === 'general'" (click)="selectTab('general')">
+          <span class="st-dot" [class.done]="name.trim() && location.trim()">1</span>
+          <span>Informations</span>
+        </button>
+        <button type="button" class="sec-tab" [class.active]="activeTab() === 'rooms'" (click)="selectTab('rooms')">
+          <span class="st-dot" [class.done]="rooms().length > 0">2</span>
+          <span>Chambres & Tarifs ({{ rooms().length }})</span>
+        </button>
+        <button type="button" class="sec-tab" [class.active]="activeTab() === 'amenities'" (click)="selectTab('amenities')">
+          <span class="st-dot" [class.done]="activePerksList.length > 0">3</span>
+          <span>Équipements ({{ activePerksList.length }})</span>
+        </button>
+        <button type="button" class="sec-tab" [class.active]="activeTab() === 'gps'" (click)="selectTab('gps')">
+          <span class="st-dot done">4</span>
+          <span>Carte GPS</span>
+        </button>
+        <button type="button" class="sec-tab" [class.active]="activeTab() === 'photos'" (click)="selectTab('photos')">
+          <span class="st-dot" [class.done]="(existingImages.length + selectedFiles.length) > 0">5</span>
+          <span>Photos ({{ existingImages.length + selectedFiles.length }})</span>
+        </button>
+      </nav>
+
+      <!-- ──────────────────────────────────────────────────────── -->
+      <!-- SECTION 1: INFORMATIONS GÉNÉRALES & BAILLEUR             -->
+      <!-- ──────────────────────────────────────────────────────── -->
+      <section *ngIf="activeTab() === 'general'" class="form-card">
+        <div class="fc-head">
+          <h2>Identité et présentation de la cité</h2>
+          <p>Les informations essentielles que les étudiants voient en premier sur la liste des logements.</p>
+        </div>
+
+        <div class="fields-row two">
+          <div class="field">
+            <label>Nom de la cité <span class="req">*</span></label>
+            <input type="text" [(ngModel)]="name" placeholder="Ex : Cité des Palmiers, Résidence Grâce..." />
+            <small>Utilisez le nom connu des étudiants autour du campus.</small>
+          </div>
+
+          <div class="field">
+            <label>Visibilité sur le site</label>
+            <select [(ngModel)]="status">
+              <option value="published">Publiée — Visible immédiatement par les étudiants</option>
+              <option value="draft">Brouillon — Masquée temporairement</option>
+              <option value="archived">Archivée — Cité fermée ou complète</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Location + Quick Eyang Presets -->
+        <div class="field mt-14">
+          <label>Quartier / Secteur précis <span class="req">*</span></label>
+          <input type="text" [(ngModel)]="location" placeholder="Ex : Eyang Centre, Entrée Campus IUSJC..." />
+          <div class="presets-bar">
+            <span class="preset-lbl">Remplissage rapide :</span>
+            <button
+              type="button"
+              class="preset-chip"
+              *ngFor="let p of locationPresets"
+              (click)="applyLocationPreset(p)"
+            >
+              {{ p.label }}
+            </button>
+          </div>
+        </div>
+
+        <div class="fields-row three mt-14">
+          <div class="field">
+            <label>Distance du campus (mètres)</label>
+            <input type="number" [(ngModel)]="distance" min="0" step="50" />
+            <small>Environ <strong>{{ walkingMinutes }} min à pied</strong> du campus.</small>
+          </div>
+
+          <div class="field">
+            <label>Nombre de niveaux / étages</label>
+            <input type="number" [(ngModel)]="etages" min="0" max="20" />
+            <small>Mettre 0 pour rez-de-chaussée simple.</small>
+          </div>
+
+          <div class="field">
+            <label>Étudiants acceptés</label>
+            <select [(ngModel)]="allowedGender">
+              <option value="all">Mixte (Garçons et Filles)</option>
+              <option value="male">Garçons uniquement</option>
+              <option value="female">Filles uniquement</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Owner / Bailleur Assignment (Admin Mode) -->
+        <div class="owner-block mt-18" *ngIf="isAdminMode()">
+          <div class="ob-top">
+            <div>
+              <label class="mb-0">Bailleur / Gestionnaire responsable</label>
+              <small>Choisissez un compte existant ou créez un bailleur en 5 secondes.</small>
+            </div>
+            <button type="button" class="btn-inline-owner" (click)="showQuickOwner.set(!showQuickOwner())">
+              <lucide-icon [img]="UserPlusIcon" class="ico-14"></lucide-icon>
+              <span>{{ showQuickOwner() ? 'Fermer' : 'Nouveau bailleur rapide' }}</span>
+            </button>
+          </div>
+
+          <!-- Inline 1-Click Quick Bailleur Creator -->
+          <div class="quick-owner-box" *ngIf="showQuickOwner()">
+            <div class="fields-row three">
+              <div class="field">
+                <label>Nom complet du bailleur <span class="req">*</span></label>
+                <input type="text" [(ngModel)]="quickOwnerName" placeholder="Ex : M. Nkemeni Daniel" />
+              </div>
+              <div class="field">
+                <label>Téléphone</label>
+                <input type="text" [(ngModel)]="quickOwnerPhone" placeholder="Ex : 699 00 11 22" />
+              </div>
+              <div class="field">
+                <label>Email (optionnel)</label>
+                <input type="email" [(ngModel)]="quickOwnerEmail" placeholder="Auto-généré si vide" />
+              </div>
+            </div>
+            <div class="qo-actions">
+              <button type="button" class="btn-create-owner" (click)="submitQuickOwner()" [disabled]="isCreatingOwner()">
+                {{ isCreatingOwner() ? 'Création...' : 'Créer et sélectionner ce bailleur' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="fields-row two mt-10" *ngIf="!showQuickOwner()">
+            <div class="field">
+              <input
+                type="text"
+                [ngModel]="ownerSearch()"
+                (ngModelChange)="ownerSearch.set($event)"
+                placeholder="Filtrer un bailleur par nom ou email..."
+              />
+            </div>
+            <div class="field">
+              <select [(ngModel)]="ownerId">
+                <option *ngFor="let u of filteredOwners()" [ngValue]="u.id">
+                  {{ u.name }} ({{ u.email }} — {{ u.type }})
+                </option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="field mt-18">
+          <label>Présentation détaillée de la cité</label>
+          <textarea
+            rows="4"
+            [(ngModel)]="description"
+            placeholder="Décrivez simplement les points forts : repère exact depuis la route, calme pour étudier, disponibilité de l’eau/forage, compteur individuel, règles de la cité..."
+          ></textarea>
+        </div>
+
+        <div class="step-footer">
+          <span></span>
+          <button type="button" class="btn-next-sec" (click)="selectTab('rooms')">
+            <span>Continuer vers Chambres & Tarifs</span>
+            <lucide-icon [img]="NextIcon" class="ico-16"></lucide-icon>
+          </button>
+        </div>
+      </section>
+
+      <!-- ──────────────────────────────────────────────────────── -->
+      <!-- SECTION 2: CHAMBRES & TARIFS                             -->
+      <!-- ──────────────────────────────────────────────────────── -->
+      <section *ngIf="activeTab() === 'rooms'" class="form-card">
+        <div class="fc-head">
+          <h2>Types de chambres et loyers</h2>
+          <p>Ajoutez en un clic les modèles de chambres proposés dans cette cité. Le prix le plus bas s’affichera comme tarif « À partir de ».</p>
+        </div>
+
+        <!-- 1-Click Room Templates -->
+        <div class="templates-bar">
+          <button
+            type="button"
+            class="tpl-btn"
+            *ngFor="let tpl of roomTemplates"
+            (click)="addRoomFromTemplate(tpl)"
+          >
+            {{ tpl.btnLabel }}
+          </button>
+          <button type="button" class="tpl-btn outline" (click)="addRoomFromTemplate()">
+            + Catégorie vierge
+          </button>
+        </div>
+
+        <!-- Rooms Accordion List -->
+        <div class="rooms-stack" *ngIf="rooms().length > 0; else noRoomsYet">
+          <div class="room-card" *ngFor="let rm of rooms(); let idx = index">
+            <div class="rc-header" (click)="toggleRoomExpand(rm.uid)">
+              <div class="rc-head-left">
+                <span class="rc-num">#{{ idx + 1 }}</span>
+                <div>
+                  <strong class="rc-title">{{ rm.name || 'Nouvelle catégorie de chambre' }}</strong>
+                  <div class="rc-meta">
+                    {{ (rm.price || 0) | number:'1.0-0' }} FCFA / mois · {{ rm.available_rooms }}/{{ rm.total_rooms }} libres
+                  </div>
+                </div>
+              </div>
+
+              <div class="rc-head-right" (click)="$event.stopPropagation()">
+                <button type="button" class="btn-expand" (click)="toggleRoomExpand(rm.uid)">
+                  {{ rm.expanded ? 'Réduire' : 'Modifier' }}
+                </button>
+                <button type="button" class="btn-del-sm" (click)="removeRoom(idx)" title="Supprimer cette catégorie">
+                  <lucide-icon [img]="TrashIcon" class="ico-14"></lucide-icon>
+                </button>
+              </div>
+            </div>
+
+            <div class="rc-body" *ngIf="rm.expanded">
+              <div class="fields-row two">
+                <div class="field">
+                  <label>Nom du type de chambre <span class="req">*</span></label>
+                  <input type="text" [(ngModel)]="rm.name" placeholder="Ex : Studio Moderne, Chambre Standard..." />
+                </div>
+                <div class="field">
+                  <label>Loyer mensuel (FCFA) <span class="req">*</span></label>
+                  <input type="number" [(ngModel)]="rm.price" min="0" step="1000" />
+                </div>
+              </div>
+
+              <div class="fields-row four mt-12">
+                <div class="field">
+                  <label>Chambres totales</label>
+                  <input type="number" [ngModel]="rm.total_rooms" (ngModelChange)="onTotalRoomsChange(rm, $event)" min="1" />
+                </div>
+                <div class="field">
+                  <label>Chambres libres</label>
+                  <input type="number" [(ngModel)]="rm.available_rooms" min="0" [max]="rm.total_rooms" />
+                </div>
+                <div class="field">
+                  <label>Occupation</label>
+                  <select [(ngModel)]="rm.occupancy">
+                    <option value="single">1 personne</option>
+                    <option value="double">2 personnes</option>
+                    <option value="shared">Colocation</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Surface m² (opt.)</label>
+                  <input type="number" [(ngModel)]="rm.surface_area" min="0" placeholder="Ex : 16" />
+                </div>
+              </div>
+
+              <div class="room-checks mt-12">
+                <label class="mini-check"><input type="checkbox" [(ngModel)]="rm.wifi" /> WiFi dans la chambre</label>
+                <label class="mini-check"><input type="checkbox" [(ngModel)]="rm.tv" /> Télévision</label>
+                <label class="mini-check"><input type="checkbox" [(ngModel)]="rm.fridge" /> Réfrigérateur</label>
+              </div>
+
+              <div class="field mt-12">
+                <label>Détails de la chambre (douche, cuisine, placard, compteur...)</label>
+                <input type="text" [(ngModel)]="rm.description" placeholder="Ex : Douche et coin cuisine internes, compteur prépayé individuel..." />
+              </div>
+
+              <!-- Room Images -->
+              <div class="room-photos-box mt-12">
+                <div class="rp-top">
+                  <span>Photos de cette chambre ({{ rm.existingImages.length + rm.newFiles.length }})</span>
+                  <label class="btn-upload-inline">
+                    <lucide-icon [img]="UploadIcon" class="ico-13"></lucide-icon>
+                    <span>Ajouter des photos</span>
+                    <input type="file" multiple accept="image/*" hidden (change)="onRoomFiles($event, rm)" />
+                  </label>
+                </div>
+
+                <div class="thumbs-row" *ngIf="rm.existingImages.length + rm.previewUrls.length > 0">
+                  <div class="thumb-item" *ngFor="let img of rm.existingImages; let i = index">
+                    <img [src]="img.image" alt="" />
+                    <button type="button" (click)="removeRoomExistingImg(rm, i)">×</button>
+                  </div>
+                  <div class="thumb-item" *ngFor="let url of rm.previewUrls; let i = index">
+                    <img [src]="url" alt="" />
+                    <button type="button" (click)="removeRoomNewFile(rm, i)">×</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <ng-template #noRoomsYet>
+          <div class="empty-hint">
+            Aucune chambre ajoutée. Cliquez sur un des boutons ci-dessus (ex: <strong>+ Chambre Moderne Simple</strong>) pour créer un tarif en 1 clic.
+          </div>
+        </ng-template>
+
+        <div class="step-footer">
+          <button type="button" class="btn-prev-sec" (click)="selectTab('general')">← Informations</button>
+          <button type="button" class="btn-next-sec" (click)="selectTab('amenities')">
+            <span>Continuer vers Équipements</span>
+            <lucide-icon [img]="NextIcon" class="ico-16"></lucide-icon>
+          </button>
+        </div>
+      </section>
+
+      <!-- ──────────────────────────────────────────────────────── -->
+      <!-- SECTION 3: ÉQUIPEMENTS, SÉCURITÉ & SUPPLÉMENTS           -->
+      <!-- ──────────────────────────────────────────────────────── -->
+      <section *ngIf="activeTab() === 'amenities'" class="form-card">
+        <div class="fc-head">
+          <h2>Équipements, eau, électricité et sécurité</h2>
+          <p>Cochez simplement tout ce dont dispose la cité. Ces critères servent directement aux filtres de recherche des étudiants.</p>
+        </div>
+
+        <h3 class="group-h3">Eau, Électricité & Internet</h3>
+        <div class="perks-grid">
+          <label class="perk-tile" [class.checked]="borehole_forage">
+            <input type="checkbox" [(ngModel)]="borehole_forage" />
+            <div>
+              <strong>Forage (eau assurée)</strong>
+              <span>Eau disponible même en cas de coupure réseau</span>
+            </div>
+          </label>
+
+          <label class="perk-tile" [class.checked]="generator_available">
+            <input type="checkbox" [(ngModel)]="generator_available" />
+            <div>
+              <strong>Groupe électrogène</strong>
+              <span>Secours électrique en cas de délestage</span>
+            </div>
+          </label>
+
+          <label class="perk-tile" [class.checked]="wifi">
+            <input type="checkbox" [(ngModel)]="wifi" />
+            <div>
+              <strong>Connexion WiFi</strong>
+              <span>Internet accessible dans la résidence</span>
+            </div>
+          </label>
+
+          <label class="perk-tile" [class.checked]="water_bills">
+            <input type="checkbox" [(ngModel)]="water_bills" />
+            <div>
+              <strong>Facture d’eau incluse</strong>
+              <span>Pas de charges d’eau supplémentaires</span>
+            </div>
+          </label>
+
+          <label class="perk-tile" [class.checked]="electricity_bills">
+            <input type="checkbox" [(ngModel)]="electricity_bills" />
+            <div>
+              <strong>Électricité incluse</strong>
+              <span>Électricité comprise dans le loyer</span>
+            </div>
+          </label>
+        </div>
+
+        <h3 class="group-h3 mt-18">Sécurité & Entretien</h3>
+        <div class="perks-grid">
+          <label class="perk-tile" [class.checked]="fence">
+            <input type="checkbox" [(ngModel)]="fence" />
+            <div><strong>Clôture & portail</strong><span>Concession entièrement fermée</span></div>
+          </label>
+          <label class="perk-tile" [class.checked]="security_guard">
+            <input type="checkbox" [(ngModel)]="security_guard" />
+            <div><strong>Gardien de sécurité</strong><span>Surveillance à l’entrée jour/nuit</span></div>
+          </label>
+          <label class="perk-tile" [class.checked]="caretaker">
+            <input type="checkbox" [(ngModel)]="caretaker" />
+            <div><strong>Concierge sur place</strong><span>Gestionnaire présent dans la cité</span></div>
+          </label>
+          <label class="perk-tile" [class.checked]="cctv">
+            <input type="checkbox" [(ngModel)]="cctv" />
+            <div><strong>Caméras (CCTV)</strong><span>Vidéosurveillance des espaces communs</span></div>
+          </label>
+          <label class="perk-tile" [class.checked]="parking">
+            <input type="checkbox" [(ngModel)]="parking" />
+            <div><strong>Parking interne</strong><span>Stationnement sécurisé motos / véhicules</span></div>
+          </label>
+          <label class="perk-tile" [class.checked]="cleaning_service">
+            <input type="checkbox" [(ngModel)]="cleaning_service" />
+            <div><strong>Entretien des communs</strong><span>Nettoyage régulier cour & couloirs</span></div>
+          </label>
+        </div>
+
+        <h3 class="group-h3 mt-18">Cadre de vie & Services optionnels</h3>
+        <div class="perks-grid">
+          <label class="perk-tile" [class.checked]="restaurant_on_site">
+            <input type="checkbox" [(ngModel)]="restaurant_on_site" />
+            <div><strong>Restaurant / Cantine</strong><span>Restauration disponible sur place</span></div>
+          </label>
+          <label class="perk-tile" [class.checked]="Terrain_de_sport">
+            <input type="checkbox" [(ngModel)]="Terrain_de_sport" />
+            <div><strong>Espace sport / détente</strong><span>Terrain ou cour aménagée</span></div>
+          </label>
+          <label class="perk-tile" [class.checked]="tv">
+            <input type="checkbox" [(ngModel)]="tv" />
+            <div><strong>Télévision</strong><span>Salle TV commune ou incluse</span></div>
+          </label>
+          <label class="perk-tile" [class.checked]="fridge">
+            <input type="checkbox" [(ngModel)]="fridge" />
+            <div><strong>Réfrigérateur</strong><span>Équipement froid disponible</span></div>
+          </label>
+        </div>
+
+        <!-- Custom Characteristics -->
+        <div class="mt-18">
+          <h3 class="group-h3">Particularités supplémentaires (optionnel)</h3>
+          <div class="presets-bar">
+            <button
+              type="button"
+              class="preset-chip"
+              *ngFor="let c of globalCharacteristics()"
+              [class.selected]="selectedCharacteristics().includes(c.id)"
+              (click)="toggleCharacteristic(c.id)"
+            >
+              {{ c.name }}
+            </button>
+          </div>
+          <div class="inline-add-row mt-10">
+            <input type="text" [(ngModel)]="newCharName" placeholder="Nouvelle particularité (ex : Compteur prépayé, Coin étude calme...)" (keyup.enter)="addCustomCharacteristic()" />
+            <button type="button" class="btn-prev-sec" (click)="addCustomCharacteristic()">+ Ajouter</button>
+          </div>
+        </div>
+
+        <!-- Optional Paid/Free Supplements -->
+        <div class="mt-18">
+          <div class="ob-top">
+            <h3 class="group-h3 mb-0">Suppléments optionnels (optionnel)</h3>
+            <button type="button" class="btn-inline-owner" (click)="addSupplement()">+ Ajouter un supplément</button>
+          </div>
+          <div class="supp-list" *ngIf="supplements().length > 0">
+            <div class="supp-row" *ngFor="let s of supplements(); let si = index">
+              <input type="text" [(ngModel)]="s.name" placeholder="Ex : Blanchisserie, Climatisation..." />
+              <input type="number" [(ngModel)]="s.price" min="0" placeholder="Prix FCFA" />
+              <label class="mini-check"><input type="checkbox" [(ngModel)]="s.is_paid_service" /> Payant</label>
+              <button type="button" class="btn-del-sm" (click)="removeSupplement(si)">
+                <lucide-icon [img]="TrashIcon" class="ico-14"></lucide-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-footer">
+          <button type="button" class="btn-prev-sec" (click)="selectTab('rooms')">← Chambres</button>
+          <button type="button" class="btn-next-sec" (click)="selectTab('gps')">
+            <span>Continuer vers Carte GPS</span>
+            <lucide-icon [img]="NextIcon" class="ico-16"></lucide-icon>
+          </button>
+        </div>
+      </section>
+
+      <!-- ──────────────────────────────────────────────────────── -->
+      <!-- SECTION 4: POSITION GPS SUR LA CARTE                     -->
+      <!-- ──────────────────────────────────────────────────────── -->
+      <section *ngIf="activeTab() === 'gps'" class="form-card">
+        <div class="fc-head">
+          <h2>Emplacement exact sur la carte d’Eyang</h2>
+          <p>Cliquez simplement à l’endroit exact de la cité sur la carte ou utilisez votre GPS si vous êtes sur place.</p>
+        </div>
+
+        <div class="gps-toolbar">
+          <div class="inline-add-row flex-1">
+            <input
+              type="text"
+              [(ngModel)]="searchAddressQuery"
+              (keyup.enter)="searchMapAddress()"
+              placeholder="Rechercher un quartier ou point de repère..."
+            />
+            <button type="button" class="btn-prev-sec" (click)="searchMapAddress()" [disabled]="isGeocoding">
+              Rechercher
+            </button>
+          </div>
+
+          <button type="button" class="btn-inline-owner" (click)="useMyGeolocation()">
+            <lucide-icon [img]="LocateIcon" class="ico-14"></lucide-icon>
+            <span>Ma position GPS</span>
+          </button>
+
+          <button type="button" class="btn-prev-sec" (click)="centerOnCampus()">
+            Campus IUSJC Eyang
+          </button>
+        </div>
+
+        <div id="dedicated-map-picker" class="map-canvas"></div>
+
+        <div class="fields-row two mt-12">
+          <div class="field">
+            <label>Latitude</label>
+            <input type="number" step="0.000001" [(ngModel)]="lat" (change)="syncMapMarker()" />
+          </div>
+          <div class="field">
+            <label>Longitude</label>
+            <input type="number" step="0.000001" [(ngModel)]="lng" (change)="syncMapMarker()" />
+          </div>
+        </div>
+
+        <div class="step-footer">
+          <button type="button" class="btn-prev-sec" (click)="selectTab('amenities')">← Équipements</button>
+          <button type="button" class="btn-next-sec" (click)="selectTab('photos')">
+            <span>Continuer vers Photos</span>
+            <lucide-icon [img]="NextIcon" class="ico-16"></lucide-icon>
+          </button>
+        </div>
+      </section>
+
+      <!-- ──────────────────────────────────────────────────────── -->
+      <!-- SECTION 5: PHOTOS & PUBLICATION                          -->
+      <!-- ──────────────────────────────────────────────────────── -->
+      <section *ngIf="activeTab() === 'photos'" class="form-card">
+        <div class="fc-head">
+          <h2>Photos générales de la cité</h2>
+          <p>Ajoutez des photos claires de la façade, de la cour, du forage et des accès. La première image servira de photo de couverture.</p>
+        </div>
+
+        <label class="dropzone-box">
+          <lucide-icon [img]="UploadIcon" class="dz-ico"></lucide-icon>
+          <strong>Cliquez ici pour choisir les photos de la cité</strong>
+          <span>Formats JPG, PNG ou WebP · Sélection multiple autorisée</span>
+          <input type="file" multiple accept="image/*" hidden (change)="onEstateFilesSelected($event)" />
+        </label>
+
+        <div class="gallery-grid" *ngIf="existingImages.length + previewImages.length > 0">
+          <div class="gal-card" *ngFor="let img of existingImages; let i = index">
+            <img [src]="img.image" alt="" />
+            <span class="cover-pill" *ngIf="i === 0">Couverture</span>
+            <button type="button" class="gal-del" (click)="removeExistingImage(i)">×</button>
+          </div>
+          <div class="gal-card" *ngFor="let url of previewImages; let i = index">
+            <img [src]="url" alt="" />
+            <span class="cover-pill" *ngIf="existingImages.length === 0 && i === 0">Couverture</span>
+            <button type="button" class="gal-del" (click)="removePreview(i)">×</button>
+          </div>
+        </div>
+
+        <div class="step-footer">
+          <button type="button" class="btn-prev-sec" (click)="selectTab('gps')">← Carte GPS</button>
+          <button type="button" class="btn-save-main" (click)="saveAll()" [disabled]="isSaving()">
+            <lucide-icon [img]="SaveIcon" class="ico-16"></lucide-icon>
+            <span>{{ isSaving() ? 'Enregistrement...' : (isEditMode() ? 'Enregistrer les modifications' : 'Créer et publier la cité') }}</span>
+          </button>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- RIGHT COLUMN: Sticky Live Summary & Instant Save -->
+    <aside class="builder-sidebar">
+      <div class="preview-card">
+        <div class="pv-cover">
+          <img *ngIf="coverPreview" [src]="coverPreview" alt="Aperçu" />
+          <div *ngIf="!coverPreview" class="pv-placeholder">
+            <lucide-icon [img]="HomeIcon" class="ico-24"></lucide-icon>
+            <span>Aperçu de la cité</span>
+          </div>
+          <span class="pv-status" [class.draft]="status !== 'published'">
+            {{ status === 'published' ? 'Publiée' : (status === 'draft' ? 'Brouillon' : 'Archivée') }}
+          </span>
+        </div>
+
+        <div class="pv-body">
+          <h3 class="pv-name">{{ name || 'Nom de la cité' }}</h3>
+          <div class="pv-loc">{{ location || 'Quartier non renseigné' }} · {{ distance }}m (~{{ walkingMinutes }} min)</div>
+
+          <div class="pv-price-box">
+            <span>À partir de</span>
+            <strong>{{ minRoomPrice > 0 ? ((minRoomPrice | number:'1.0-0') + ' FCFA / mois') : 'Ajoutez une chambre' }}</strong>
+          </div>
+
+          <div class="pv-stats">
+            <div><strong>{{ rooms().length }}</strong><span>Catégorie(s)</span></div>
+            <div><strong>{{ totalRoomsCount }}</strong><span>Chambres</span></div>
+            <div><strong>{{ existingImages.length + selectedFiles.length }}</strong><span>Photo(s)</span></div>
+          </div>
+
+          <div class="pv-perks" *ngIf="activePerksList.length > 0">
+            <span class="pv-chip" *ngFor="let pk of activePerksList">{{ pk }}</span>
+          </div>
+
+          <ul class="pv-checklist">
+            <li [class.ok]="name.trim() && location.trim()">Nom et quartier renseignés</li>
+            <li [class.ok]="rooms().length > 0 && minRoomPrice > 0">Au moins un type de chambre tarifé</li>
+            <li [class.ok]="activePerksList.length > 0">Équipements cochés ({{ activePerksList.length }})</li>
+            <li [class.ok]="(existingImages.length + selectedFiles.length) > 0">Photos ajoutées</li>
+          </ul>
+
+          <button type="button" class="btn-save-full" (click)="saveAll()" [disabled]="isSaving()">
+            {{ isSaving() ? 'Enregistrement en cours...' : (isEditMode() ? 'Enregistrer maintenant' : 'Créer la cité maintenant') }}
+          </button>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+</div>

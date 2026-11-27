@@ -75,6 +75,14 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/dashboard/dashboard.component').then(c => c.DashboardComponent)
       },
       {
+        path: 'dashboard/housing/new',
+        loadComponent: () => import('./pages/housing-editor/housing-editor.component').then(c => c.HousingEditorComponent)
+      },
+      {
+        path: 'dashboard/housing/:id/edit',
+        loadComponent: () => import('./pages/housing-editor/housing-editor.component').then(c => c.HousingEditorComponent)
+      },
+      {
         path: 'profile',
         loadComponent: () => import('./pages/profile/profile.component').then(c => c.ProfileComponent)
       }
@@ -118,6 +126,14 @@ export const routes: Routes = [
       {
         path: 'logements',
         loadComponent: () => import('./pages/admin-logements/admin-logements.component').then(c => c.AdminLogementsComponent)
+      },
+      {
+        path: 'logements/new',
+        loadComponent: () => import('./pages/housing-editor/housing-editor.component').then(c => c.HousingEditorComponent)
+      },
+      {
+        path: 'logements/:id/edit',
+        loadComponent: () => import('./pages/housing-editor/housing-editor.component').then(c => c.HousingEditorComponent)
       },
       {
         path: 'bookings',

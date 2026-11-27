@@ -1,6 +1,7 @@
 import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router, RouterModule } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import {
   LucideAngularModule, Plus, Search, Home, Trash2, CheckCircle, XCircle,
@@ -47,7 +48,7 @@ interface EstateForm {
 @Component({
   selector: 'app-admin-logements',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, LucideAngularModule, TranslateModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule, LucideAngularModule, TranslateModule],
   templateUrl: './admin-logements.component.html',
   styleUrl: './admin-logements.component.css'
 })
@@ -250,7 +251,8 @@ export class AdminLogementsComponent implements OnInit {
     private estateService: EstateService,
     private http: HttpClient,
     private fb: FormBuilder,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private router: Router
   ) {
     this.initForms();
   }
@@ -369,68 +371,14 @@ export class AdminLogementsComponent implements OnInit {
 
   isVerified(estate: Estate): boolean { return !!estate.is_verified; }
 
-  // ── Open create ───────────────────────────────────────────────────────────
+  // ── Open dedicated create page ──────────────────────────────────────────
   openCreate(): void {
-    this.isEditMode = false; this.editId = null;
-    this.currentStep = 1;
-    this.estateForm.reset({
-      name: '', location: '', distance: 500, price: 0, status: 'draft', description: '',
-      generator: '0', forage: '0', restaurant: '0', wifi: '0', tv: '0', fridge: '0',
-      lat: 3.884041, lng: 11.390736, owner_id: null,
-      etages: 1, water_bills: false, electricity_bills: false, fence: false,
-      caretaker: false, security_guard: false, restaurant_on_site: false,
-      borehole_forage: false, generator_available: false, parking: false,
-      cctv: false, cleaning_service: false, allowed_gender: 'all'
-    });
-    this.selectedFiles = []; this.previewImages = [];
-    this.existingImages = []; this.removedImageIds = [];
-    this.selectedCharacteristics.set([]);
-    this.estateSupplements.set([]);
-    this.showModal = true;
-    setTimeout(() => this.initMap(), 100);
+    this.router.navigate(['/app-admin/logements/new']);
   }
 
-  // ── Open edit ─────────────────────────────────────────────────────────────
+  // ── Open dedicated edit page ────────────────────────────────────────────
   openEdit(estate: Estate): void {
-    this.isEditMode = true; this.editId = estate.id;
-    this.currentStep = 1;
-    this.estateForm.patchValue({
-      name: estate.name, location: estate.location, distance: estate.distance,
-      price: estate.price, status: estate.status, description: estate.description,
-      generator: estate.generator, forage: estate.forage, restaurant: estate.restaurant,
-      wifi: estate.wifi, tv: estate.tv, fridge: estate.fridge,
-      lat: Number(estate.lat), lng: Number(estate.lng),
-      owner_id: estate.owner?.id || null,
-      // New fields
-      etages: (estate as any).etages || 1,
-      water_bills: (estate as any).water_bills || false,
-      electricity_bills: (estate as any).electricity_bills || false,
-      fence: (estate as any).fence || false,
-      caretaker: (estate as any).caretaker || false,
-      security_guard: (estate as any).security_guard || false,
-      restaurant_on_site: (estate as any).restaurant_on_site || false,
-      borehole_forage: (estate as any).borehole_forage || false,
-      generator_available: (estate as any).generator_available || false,
-      parking: (estate as any).parking || false,
-      cctv: (estate as any).cctv || false,
-      cleaning_service: (estate as any).cleaning_service || false,
-      Terrain_de_sport: (estate as any).Terrain_de_sport || false,
-      max_capacity: (estate as any).max_capacity || null,
-      allowed_gender: (estate as any).allowed_gender || 'all'
-    });
-    this.existingImages = [...(estate.images ?? [])];
-    this.selectedFiles = []; this.previewImages = []; this.removedImageIds = [];
-    
-    // Load existing characteristics and supplements
-    this.estateService.getEstateCharacteristics(estate.id).subscribe(chars => {
-      this.selectedCharacteristics.set(chars.map(c => c.characteristic));
-    });
-    this.estateService.getEstateSupplements(estate.id).subscribe(supps => {
-      this.estateSupplements.set(supps);
-    });
-
-    this.showModal = true;
-    setTimeout(() => this.initMap(), 100);
+    this.router.navigate(['/app-admin/logements', estate.id, 'edit']);
   }
 
   switchToRoomManagerFromEdit(): void {
@@ -865,8 +813,9 @@ export class AdminLogementsComponent implements OnInit {
 
   // ── Room management ───────────────────────────────────────────────────────
   openManageRooms(estate: Estate): void {
-    this.selectedEstateForRooms = estate; this.showRoomModal = true;
-    this.isRoomEditMode = false; this.loadRooms(estate.id);
+    this.router.navigate(['/app-admin/logements', estate.id, 'edit'], {
+      queryParams: { section: 'rooms' }
+    });
   }
 
   closeRoomModal(): void { this.showRoomModal = false; this.selectedEstateForRooms = null; }

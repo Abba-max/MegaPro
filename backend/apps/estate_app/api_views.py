@@ -1207,6 +1207,71 @@ def admin_users_view(request):
 
 @api_view(['POST'])
 @permission_classes([IsEyangAdmin])
+def admin_quick_create_owner_view(request):
+    """
+    Fast 1-step Bailleur creation for Admins onboarding hostels on the field.
+    Accepts { full_name, phone, email (optional), password (optional) }.
+    """
+    import re
+    full_name = (request.data.get('full_name') or '').strip()
+    phone = (request.data.get('phone') or '').strip()
+    email = (request.data.get('email') or '').strip().lower()
+    raw_pwd = (request.data.get('password') or '').strip() or 'Bailleur2026!'
+
+    if not full_name:
+        return Response({'error': 'Le nom du bailleur est requis.'}, status=400)
+
+    parts = full_name.split(None, 1)
+    first_name = parts[0]
+    last_name = parts[1] if len(parts) > 1 else ''
+
+    slug_base = re.sub(r'[^a-z0-9]+', '.', full_name.lower()).strip('.') or 'bailleur'
+    if not email:
+        clean_phone = re.sub(r'\D+', '', phone)[-6:] or str(_uuid.uuid4().hex[:5])
+        email = f"{slug_base}.{clean_phone}@eyangestate.com"
+
+    if User.objects.filter(email__iexact=email).exists():
+        existing = User.objects.filter(email__iexact=email).first()
+        return Response({
+            'id': existing.id,
+            'name': f"{existing.first_name} {existing.last_name}".strip() or existing.username,
+            'email': existing.email,
+            'phone': existing.contact or '',
+            'type': 'Owner',
+            'existing': True,
+        }, status=200)
+
+    username = slug_base[:24]
+    suffix = 1
+    while User.objects.filter(username=username).exists():
+        suffix += 1
+        username = f"{slug_base[:20]}{suffix}"
+
+    owner_user = User.objects.create_user(
+        username=username,
+        email=email,
+        password=raw_pwd,
+        first_name=first_name,
+        last_name=last_name,
+        user_type='owner',
+        contact=phone[:13] if phone else '',
+        is_verified=True,
+        is_active=True,
+    )
+    return Response({
+        'id': owner_user.id,
+        'name': f"{owner_user.first_name} {owner_user.last_name}".strip() or owner_user.username,
+        'email': owner_user.email,
+        'username': owner_user.username,
+        'phone': owner_user.contact or '',
+        'type': 'Owner',
+        'active': True,
+        'is_verified': True,
+    }, status=201)
+
+
+@api_view(['POST'])
+@permission_classes([IsEyangAdmin])
 def admin_verify_owner_view(request, user_id):
     try:
         user = User.objects.get(pk=user_id, user_type='owner')

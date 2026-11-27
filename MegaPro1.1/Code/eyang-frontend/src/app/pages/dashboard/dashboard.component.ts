@@ -677,67 +677,11 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
       this.showToast(this.translate.instant('dashboard.verification_required'), 'warning');
       return;
     }
-    this.isEditMode  = false;
-    this.editingId   = null;
-    this.currentStep = 1;
-    this.estateForm.reset({
-      name: '', location: '', distance: 500, price: 0, status: 'published', description: '',
-      generator: '0', forage: '0', restaurant: '0', wifi: '0', tv: '0', fridge: '0',
-      lat: EYANG_CENTER[0], lng: EYANG_CENTER[1],
-      etages: 1, water_bills: false, electricity_bills: false, fence: false,
-      caretaker: false, security_guard: false, restaurant_on_site: false,
-      borehole_forage: false, generator_available: false, parking: false,
-      cctv: false, cleaning_service: false, allowed_gender: 'all'
-    });
-    this.newImageFiles    = [];
-    this.newImagePreviews = [];
-    this.existingImages   = [];
-    this.selectedCharacteristics.set([]);
-    this.estateSupplements.set([]);
-    this.showEstateModal  = true;
-    setTimeout(() => this.initMap(), 100);
+    this.router.navigate(['/dashboard/housing/new']);
   }
 
   openEditModal(estate: Estate): void {
-    this.isEditMode = true;
-    this.editingId  = estate.id;
-    this.currentStep = 1;
-    this.estateForm.patchValue({
-      name: estate.name, location: estate.location, distance: estate.distance,
-      price: estate.price, status: estate.status, description: estate.description,
-      generator: estate.generator, forage: estate.forage, restaurant: estate.restaurant,
-      wifi: estate.wifi, tv: estate.tv, fridge: estate.fridge,
-      lat: Number(estate.lat), lng: Number(estate.lng),
-      // New fields
-      etages: (estate as any).etages || 1,
-      water_bills: (estate as any).water_bills || false,
-      electricity_bills: (estate as any).electricity_bills || false,
-      fence: (estate as any).fence || false,
-      caretaker: (estate as any).caretaker || false,
-      security_guard: (estate as any).security_guard || false,
-      restaurant_on_site: (estate as any).restaurant_on_site || false,
-      borehole_forage: (estate as any).borehole_forage || false,
-      generator_available: (estate as any).generator_available || false,
-      parking: (estate as any).parking || false,
-      cctv: (estate as any).cctv || false,
-      cleaning_service: (estate as any).cleaning_service || false,
-      allowed_gender: (estate as any).allowed_gender || 'all'
-    });
-    this.existingImages   = [...(estate.images ?? [])];
-    
-    this.newImageFiles    = [];
-    this.newImagePreviews = [];
-    
-    // Load existing characteristics and supplements
-    this.estateService.getEstateCharacteristics(estate.id).subscribe((chars: any[]) => {
-      this.selectedCharacteristics.set(chars.map((c: any) => c.characteristic));
-    });
-    this.estateService.getEstateSupplements(estate.id).subscribe((supps: any[]) => {
-      this.estateSupplements.set(supps);
-    });
-
-    this.showEstateModal  = true;
-    setTimeout(() => this.initMap(), 100);
+    this.router.navigate(['/dashboard/housing', estate.id, 'edit']);
   }
 
   closeEstateModal(): void {
@@ -849,10 +793,9 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
   // ── Room Category Methods ─────────────────────────────────
 
   openManageRooms(estate: Estate): void {
-    this.selectedEstateForRooms = estate;
-    this.showRoomModal          = true;
-    this.isRoomEditMode         = false;
-    this.loadRooms(estate.id);
+    this.router.navigate(['/dashboard/housing', estate.id, 'edit'], {
+      queryParams: { section: 'rooms' }
+    });
   }
 
   closeRoomModal(): void {

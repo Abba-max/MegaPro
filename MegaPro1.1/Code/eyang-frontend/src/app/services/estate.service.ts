@@ -576,6 +576,10 @@ export class EstateService {
     return this.http.get<AdminUser[]>(`${this.BASE}/admin/users/`);
   }
 
+  quickCreateOwner(data: { full_name: string; phone?: string; email?: string; password?: string }): Observable<any> {
+    return this.http.post<any>(`${this.BASE}/admin/owners/quick-create/`, data);
+  }
+
   toggleUser(userId: number): Observable<{ id: number; active: boolean }> {
     return this.http.patch<{ id: number; active: boolean }>(`${this.BASE}/admin/users/${userId}/toggle/`, {});
   }

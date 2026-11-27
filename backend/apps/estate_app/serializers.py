@@ -433,6 +433,22 @@ class EstateSerializer(serializers.ModelSerializer):
                 else:
                     data[field] = is_true
 
+        # Keep legacy ('0'/'1') and modern boolean amenity flags in sync automatically
+        if 'borehole_forage' in data and 'forage' not in data:
+            data['forage'] = '1' if data['borehole_forage'] else '0'
+        elif 'forage' in data and 'borehole_forage' not in data:
+            data['borehole_forage'] = (data['forage'] == '1')
+
+        if 'generator_available' in data and 'generator' not in data:
+            data['generator'] = '1' if data['generator_available'] else '0'
+        elif 'generator' in data and 'generator_available' not in data:
+            data['generator_available'] = (data['generator'] == '1')
+
+        if 'restaurant_on_site' in data and 'restaurant' not in data:
+            data['restaurant'] = '1' if data['restaurant_on_site'] else '0'
+        elif 'restaurant' in data and 'restaurant_on_site' not in data:
+            data['restaurant_on_site'] = (data['restaurant'] == '1')
+
         # 2. Explicitly remove read-only fields
         read_only_data_fields = [
             'price', 'capacity', 'free', 'reviews_count', 'orders_count', 
@@ -466,7 +482,7 @@ class EstateSerializer(serializers.ModelSerializer):
         supplements_data = self.initial_data.get('supplements')
 
         request = self.context.get('request')
-        if request and request.user.is_authenticated:
+        if 'owner' not in validated_data and request and request.user.is_authenticated:
             validated_data['owner'] = request.user
 
         estate = super().create(validated_data)
