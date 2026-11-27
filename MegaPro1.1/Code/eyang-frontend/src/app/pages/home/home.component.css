@@ -675,6 +675,7 @@
   .why-grid, .testimonials-grid { grid-template-columns: 1fr; }
   .listings-grid { grid-template-columns: repeat(2,1fr); gap: 1rem; }
   .stats-container { flex-direction: column; gap: 1.5rem; }
+  .stat-divider { display: none; }
   .stat-number { font-size: 2rem; }
   .listings-section { padding: 0 1rem; }
   .why-section, .faq-section, .testimonials-section { padding: 3rem 1rem; }

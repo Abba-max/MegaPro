@@ -88,8 +88,10 @@
     "why.secure_text": "Your transactions are protected by our secure payment system.",
     "why.support_title": "24/7 Support",
     "why.support_text": "Our team is available around the clock to answer your questions.",
-    "stats.housings": "Housings",
-    "stats.reservations": "Bookings",
+    "stats.housings": "Hostels & Housings",
+    "stats.reviews": "Remarks & Reviews",
+    "stats.reservations": "Reservations Made",
+    "stats.users": "Registered Users",
     "stats.satisfaction": "Reviews",
     "stats.students": "Students",
     "testimonials.title": "What our students say",
@@ -236,8 +238,10 @@
     "support_text": "Our team is available around the clock to answer your questions."
   },
   "stats": {
-    "housings": "Available housing",
-    "reservations": "Bookings",
+    "housings": "Hostels & Housings",
+    "reviews": "Remarks & Reviews",
+    "reservations": "Reservations Made",
+    "users": "Registered Users",
     "students": "Total Students",
     "satisfaction": "Positive reviews"
   },

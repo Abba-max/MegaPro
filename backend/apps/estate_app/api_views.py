@@ -950,13 +950,24 @@ class ConversationViewSet(viewsets.ModelViewSet):
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def stats_view(request):
+    published_estates = Estate.objects.filter(status='published').count()
+    total_estates = Estate.objects.exclude(status='archived').count()
+    estates_count = published_estates if published_estates > 0 else total_estates
+
+    users_count = User.objects.filter(is_active=True).count()
+    if users_count == 0:
+        users_count = User.objects.count()
+
+    orders_count = QuickOrder.objects.count() + Reservation.objects.count()
+    reviews_count = Review.objects.count()
+
     return Response({
-        'estates': Estate.objects.filter(status='published').count(),
-        'users': User.objects.filter(is_active=True).count(),
+        'estates': estates_count,
+        'users': users_count,
         'students': User.objects.filter(user_type='visitor', visitor_category='1').count(),
-        'reviews': Review.objects.count(),
+        'reviews': reviews_count,
         'campuses': Estate.objects.filter(status='published').values('location').distinct().count(),
-        'orders': QuickOrder.objects.count() + Reservation.objects.count(),
+        'orders': orders_count,
     })
 
 

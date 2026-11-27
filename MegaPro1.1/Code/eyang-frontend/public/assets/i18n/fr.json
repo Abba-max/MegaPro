@@ -964,8 +964,10 @@
     "listings_btn": "Voir les logements"
   },
   "stats": {
-    "housings": "Logements disponibles",
-    "reservations": "Réservations",
+    "housings": "Cités & Logements",
+    "reviews": "Avis & Remarques",
+    "reservations": "Réservations effectuées",
+    "users": "Utilisateurs inscrits",
     "students": "Étudiants au total",
     "satisfaction": "Avis positifs"
   },
