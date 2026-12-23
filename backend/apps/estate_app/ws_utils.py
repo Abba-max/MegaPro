@@ -23,25 +23,28 @@ def send_user_notification(user_id, data):
         print(f"[ws_utils] send_user_notification failed for user {user_id}: {e}")
 
 
-def broadcast_chat_message(conv_id, message, sender_id, sender_name):
+def broadcast_chat_message(msg):
     """
-    Broadcasts a chat message to all participants of a conversation.
+    Broadcasts a saved chat message to all participants of a conversation.
     Silently fails if the channel layer is unavailable.
     """
     try:
         channel_layer = get_channel_layer()
         if channel_layer is None:
             return
-        group_name = f'chat_{conv_id}'
         async_to_sync(channel_layer.group_send)(
-            group_name,
+            f'chat_{msg.conversation_id}',
             {
                 'type': 'chat_message',
-                'message': message,
-                'sender_id': sender_id,
-                'sender_name': sender_name,
-                'conversation_id': conv_id
+                'id': msg.id,
+                'conversation': msg.conversation_id,
+                'sender': msg.sender_id,
+                'sender_name': msg.sender.get_full_name() or msg.sender.username.split('@')[0],
+                'sender_username': msg.sender.username.split('@')[0],
+                'text': msg.text,
+                'read': msg.read,
+                'created_at': msg.created_at.isoformat(),
             }
         )
     except Exception as e:
-        print(f"[ws_utils] broadcast_chat_message failed for conv {conv_id}: {e}")
+        print(f"[ws_utils] broadcast_chat_message failed for conv {msg.conversation_id}: {e}")

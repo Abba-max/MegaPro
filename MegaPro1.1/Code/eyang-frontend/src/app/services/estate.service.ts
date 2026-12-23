@@ -197,6 +197,8 @@ export interface Reservation {
   invoice?: Invoice;
   /** PDF bill download URL (populated after acceptance + generation) */
   bill_url?: string | null;
+  /** Click-to-chat link to customer service, only for the person who booked */
+  whatsapp_url?: string | null;
   estate_name?: string;
   room_category_name?: string;
   client_name?: string;
@@ -293,15 +295,18 @@ function defaultAverageRating(storedRating: string): AverageRating {
 const EYANG_LAT = 3.884041;
 const EYANG_LNG = 11.390736;
 
+/** Legacy flags arrive as '0' / '1' strings. */
+const isYes = (v: unknown): boolean => v === true || v === 1 || v === '1';
+
 export function enrichEstate(raw: EstateRaw): Estate {
   const features: string[] = [];
   const equipments: { name: string; icon: string; color: string; colorKey: string }[] = [];
 
   // Feature mapping (All are now booleans from backend)
   const hasWifi = !!raw.wifi;
-  const hasGenerator = !!raw.generator || !!raw.generator_available;
-  const hasForage = !!raw.forage || !!raw.borehole_forage;
-  const hasRestaurant = !!raw.restaurant || !!raw.restaurant_on_site;
+  const hasGenerator = isYes(raw.generator) || !!raw.generator_available;
+  const hasForage = isYes(raw.forage) || !!raw.borehole_forage;
+  const hasRestaurant = isYes(raw.restaurant) || !!raw.restaurant_on_site;
   const hasTv = !!raw.tv;
   const hasFridge = !!raw.fridge;
   const hasPlayground = !!raw.playground;
@@ -357,6 +362,8 @@ export function enrichEstate(raw: EstateRaw): Estate {
   return {
     ...raw,
     lat, lng, images, room_categories, average_rating,
+    // Templates test these for truthiness, so hand them real booleans.
+    generator: hasGenerator, forage: hasForage, restaurant: hasRestaurant,
     title: raw.name,
     image: images[0]?.image ?? '',
     type: 'Logement',

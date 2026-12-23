@@ -1,7 +1,7 @@
 <div class="home-container fade-in">
 <!-- ════ TOAST ════ -->
 <div class="toast-container">
-  <div *ngFor="let t of toasts" class="toast" [class]="'toast-' + t.type" (click)="dismissToast(t.id)">
+  <div *ngFor="let t of toasts" class="toast" [class]="'toast-' + t.type" (click)="dismissToast(t.id)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
     <lucide-icon *ngIf="t.type==='success'" [img]="CheckCircleIcon" class="toast-icon"></lucide-icon>
     <lucide-icon *ngIf="t.type==='error'" [img]="XCircleIcon" class="toast-icon"></lucide-icon>
     <lucide-icon *ngIf="t.type==='warning'" [img]="AlertCircleIcon" class="toast-icon"></lucide-icon>
@@ -536,7 +536,7 @@
         <h2 class="why-title">{{ 'faq.title' | translate }}</h2>
         <p class="why-subtitle">{{ 'faq.subtitle' | translate }}</p>
     <div class="faq-cards-grid">
-    <div class="faq-card" *ngFor="let faq of faqs; let i=index" (click)="toggleFaq(i)" [class.open]="faq.open">
+    <div class="faq-card" *ngFor="let faq of faqs; let i=index" (click)="toggleFaq(i)" [class.open]="faq.open" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
         <div class="faq-card-header">
             <div class="faq-card-icon"><span>?</span></div>
             <span class="faq-card-question">{{ faq.question }}</span>

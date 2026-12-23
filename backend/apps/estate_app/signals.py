@@ -75,14 +75,9 @@ def message_post_save(sender, instance, created, **kwargs):
         ws = _get_ws_utils()
         sender_name = (
             f"{instance.sender.first_name} {instance.sender.last_name}".strip()
-            or instance.sender.username
+            or instance.sender.username.split('@')[0]
         )
-        ws.broadcast_chat_message(
-            conv_id=instance.conversation_id,
-            message=instance.text,
-            sender_id=instance.sender_id,
-            sender_name=sender_name,
-        )
+        ws.broadcast_chat_message(instance)
         recipient = (
             instance.conversation.owner
             if instance.sender_id == instance.conversation.client_id
@@ -196,6 +191,8 @@ def log_user_login(sender, request, user, **kwargs):
 
 @receiver(user_logged_out)
 def log_user_logout(sender, request, user, **kwargs):
+    if user is None:  # logout called without an authenticated user
+        return
     log_audit(user=user, action="DÉCONNEXION", request=request, result="SUCCESS", details=f"Utilisateur {user.username} s'est déconnecté.")
     try:
         from .activity_tracker import record_activity, get_user_display_role

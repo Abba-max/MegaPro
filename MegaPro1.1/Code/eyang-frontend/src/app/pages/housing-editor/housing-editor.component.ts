@@ -93,6 +93,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
   });
   showQuickOwner  = signal(false);
   isCreatingOwner = signal(false);
+  newOwnerPassword = signal<{ email: string; password: string } | null>(null);
   quickOwnerName  = '';
   quickOwnerPhone = '';
   quickOwnerEmail = '';
@@ -664,6 +665,9 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
         this.quickOwnerName = '';
         this.quickOwnerPhone = '';
         this.quickOwnerEmail = '';
+        if (created.temporary_password) {
+          this.newOwnerPassword.set({ email: created.email, password: created.temporary_password });
+        }
         this.showNotice('success', `Bailleur « ${created.name} » créé et sélectionné.`);
       },
       error: err => {

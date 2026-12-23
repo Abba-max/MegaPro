@@ -31,7 +31,7 @@ def send_styled_email(subject, template_name, context, to_email):
             # Since this is in a thread, we just log the error
             print(f"Background email error for {to_email}: {e}")
 
-    # Launch in a separate thread to avoid blocking the main request
+    # Web processes must not block on SMTP; a daemon thread is enough there.
     thread = threading.Thread(target=_send)
     thread.daemon = True
     thread.start()
@@ -192,14 +192,10 @@ def _run_task(task_fn, *args, **kwargs):
         logger.warning("Celery task dispatch failed, executing synchronously: %s", exc)
         # Execute the task synchronously, catching exceptions so they don't crash the main flow
         try:
-            if hasattr(task_fn, 'run'):
-                # If the task has bind=True, pass the task itself as the first argument (self)
-                if hasattr(task_fn, 'bind') and task_fn.bind:
-                    task_fn.run(task_fn, *args, **kwargs)
-                else:
-                    task_fn.run(*args, **kwargs)
-            else:
-                task_fn(*args, **kwargs)
+            # apply() runs the task locally and supplies `self` to bound tasks.
+            result = task_fn.apply(args=args, kwargs=kwargs)
+            if result.failed():
+                logger.error("Synchronous fallback execution of task failed: %s", result.result)
         except Exception as task_exc:
             logger.error("Synchronous fallback execution of task failed: %s", task_exc, exc_info=True)
 

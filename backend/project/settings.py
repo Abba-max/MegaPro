@@ -5,11 +5,21 @@ import sys
 import dj_database_url
 from decouple import config
 from datetime import timedelta
+from corsheaders.defaults import default_headers
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = config('SECRET_KEY', default='django-insecure-jt#l8zbav+z+1ens!08-6r#ko9f)%jlykv8nt@w9#kfebf5q$o')
-DEBUG      = config('DEBUG', default=True, cast=bool)
+TESTING = 'test' in sys.argv
+# Off unless explicitly enabled; local development sets DEBUG=True in backend/.env.
+DEBUG = config('DEBUG', default=False, cast=bool)
+
+_INSECURE_KEY = 'django-insecure-local-development-only-not-for-deployment'
+SECRET_KEY = config('SECRET_KEY', default='')
+if not SECRET_KEY:
+    if not (DEBUG or TESTING):
+        raise ImproperlyConfigured('SECRET_KEY must be set when DEBUG is off.')
+    SECRET_KEY = _INSECURE_KEY
 
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='147.93.47.169,127.0.0.1,eyang-estate.onrender.com,localhost,https://eyangestate.com,http://eyangestate.com,https://www.eyangestate.com,http://www.eyangestate.com').split(',')
 
@@ -35,12 +45,13 @@ INSTALLED_APPS = [
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
-    'cloudinary_storage',
     'django.contrib.staticfiles',
+    'cloudinary_storage',
     'cloudinary',
     'apps.estate_app',
     'rest_framework',
     'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',
     'corsheaders',
     'channels',
 ]
@@ -57,7 +68,6 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 ROOT_URLCONF        = 'project.urls'
 WSGI_APPLICATION    = 'project.wsgi.application'
 ASGI_APPLICATION    = 'project.asgi.application'
@@ -166,8 +176,22 @@ CLOUDINARY_STORAGE = {
     'API_SECRET': config('CLOUDINARY_API_SECRET', default=''),
 }
 
-if config('CLOUDINARY_CLOUD_NAME', default=''):
-    DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
+# Opt-in: turning this on changes where media is read from, so copy existing
+# files to Cloudinary first.
+USE_CLOUDINARY = config('USE_CLOUDINARY', default=False, cast=bool)
+STORAGES = {
+    'default': {
+        'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage' if USE_CLOUDINARY
+                   else 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage' if TESTING
+                   else 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}
+
+# Lifetime of signed links to ID cards, receipts and invoices (seconds).
+PRIVATE_MEDIA_URL_TTL = config('PRIVATE_MEDIA_URL_TTL', default=3600, cast=int)
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -185,6 +209,15 @@ AT_USERNAME  = config('AT_USERNAME',  default='sandbox')
 AT_API_KEY   = config('AT_API_KEY',   default='')
 AT_SENDER_ID = config('AT_SENDER_ID', default=None)
 
+# ── WhatsApp ───────────────────────────────────────────────────────────────
+WHATSAPP_CUSTOMER_SERVICE_NUMBER = config('WHATSAPP_CUSTOMER_SERVICE_NUMBER', default='237652552561')
+WHATSAPP_ACCESS_TOKEN      = config('WHATSAPP_ACCESS_TOKEN', default='')
+WHATSAPP_PHONE_NUMBER_ID   = config('WHATSAPP_PHONE_NUMBER_ID', default='')
+WHATSAPP_API_VERSION       = config('WHATSAPP_API_VERSION', default='v21.0')
+WHATSAPP_TEMPLATE_CUSTOMER = config('WHATSAPP_TEMPLATE_CUSTOMER', default='')
+WHATSAPP_TEMPLATE_SERVICE  = config('WHATSAPP_TEMPLATE_SERVICE', default='')
+WHATSAPP_TEMPLATE_LANG     = config('WHATSAPP_TEMPLATE_LANG', default='fr')
+
 # ── DRF ────────────────────────────────────────────────────────────────────
 REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
@@ -194,14 +227,28 @@ REST_FRAMEWORK = {
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
     'EXCEPTION_HANDLER': 'apps.estate_app.exceptions.custom_exception_handler',
+    # Trusted reverse proxies in front of the app, used to find the client IP.
+    'NUM_PROXIES': config('NUM_PROXIES', default=1, cast=int),
+    'DEFAULT_THROTTLE_RATES': {
+        scope: ('10000/min' if TESTING else rate) for scope, rate in {
+            'login': '10/min',
+            'register': '10/hour',
+            'password_reset': '5/hour',
+            'public_form': '20/hour',
+            'activity': '120/min',
+            'verify_invoice': '30/min',
+        }.items()
+    },
 }
 
 # ── SimpleJWT ──────────────────────────────────────────────────────────────
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME':    timedelta(days=7),
+    'ACCESS_TOKEN_LIFETIME':    timedelta(minutes=60),
     'REFRESH_TOKEN_LIFETIME':   timedelta(days=7),
-    'ROTATE_REFRESH_TOKENS':    False,
-    'BLACKLIST_AFTER_ROTATION': False,
+    'ROTATE_REFRESH_TOKENS':    True,
+    'BLACKLIST_AFTER_ROTATION': True,
+    # A password change invalidates tokens issued before it.
+    'CHECK_REVOKE_TOKEN':       True,
     'AUTH_HEADER_TYPES':        ('Bearer',),
     'TOKEN_OBTAIN_SERIALIZER':  'apps.estate_app.serializers.MyTokenObtainPairSerializer',
 }
@@ -217,6 +264,7 @@ CORS_ALLOWED_ORIGINS = [
     "http://147.93.47.169",
 ]
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = (*default_headers, 'x-visitor-id')
 if DEBUG:
     CORS_ALLOW_ALL_ORIGINS = True
     CORS_ORIGIN_ALLOW_ALL = True

@@ -22,7 +22,8 @@
     "show_less": "Réduire",
     "by": "par",
     "or": "ou",
-    "view": "Voir"
+    "view": "Voir",
+    "anonymous": "Anonyme"
   },
   "hero": {
     "title": "Trouvez votre logement étudiant idéal",
@@ -162,6 +163,8 @@
     "your_request": "Précisez votre demande...",
     "send_request": "Envoyer la demande",
     "sending": "Envoi en cours...",
+    "whatsapp_confirm": "Confirmer sur WhatsApp",
+    "view_bookings": "Voir mes réservations",
     "request_sent": "Demande envoyée ! Le propriétaire vous contactera bientôt.",
     "error_required": "Ce champ est obligatoire.",
     "error_select_owner": "Veuillez sélectionner un propriétaire.",
@@ -439,7 +442,11 @@
     "restaurant": "Restaurant",
     "forages": "Forages",
     "forage": "Forage",
-    "no_results_for": "Aucun résultat pour"
+    "no_results_for": "Aucun résultat pour",
+    "delete_confirm_contact_short": "Supprimer cette demande ?",
+    "delete_confirm_review_short": "Supprimer cet avis ?",
+    "error_sync_details": "Certains détails n'ont pas pu être enregistrés",
+    "wifi": "WiFi"
   },
   "home": {
     "view_more": "Voir plus",
@@ -519,7 +526,8 @@
     "msg_sponsoring": "Décrivez l'événement ou le projet à sponsoriser, votre audience et les retombées attendues...",
     "msg_owner": "Décrivez votre logement, sa localisation, les équipements disponibles et vos conditions...",
     "msg_problem": "Décrivez le problème rencontré et votre identifiant utilisateur si disponible...",
-    "msg_other": "Écrivez votre message ici..."
+    "msg_other": "Écrivez votre message ici...",
+    "error_send": "Votre message n'a pas pu être envoyé. Réessayez dans un instant."
   },
   "reviews": {
     "client_title": "Avis clients",
@@ -599,7 +607,8 @@
     "no_housing": "Aucun logement trouvé",
     "reduce_filters": "Essayez de réduire vos filtres",
     "no_published": "Aucun logement publié pour le moment",
-    "clear_filters": "Effacer les filtres"
+    "clear_filters": "Effacer les filtres",
+    "no_image": "Pas de photo"
   },
   "price": {
     "currency": "FCFA",
@@ -851,7 +860,12 @@
     "reply": "Répondre",
     "delete": "Supprimer",
     "no_conversations_client": "Aucune conversation. Contactez un propriétaire à partir d'une annonce de logement.",
-    "room_form_name_ph": "Ex : Salon VIP"
+    "room_form_name_ph": "Ex : Salon VIP",
+    "account_verified": "✅ Compte vérifié ! {{message}}",
+    "delete_conv_confirm": "Supprimer la conversation avec {{name}} ?",
+    "status_accepted_toast": "Statut mis à jour : acceptée",
+    "status_rejected_toast": "Statut mis à jour : refusée",
+    "verification_required": "Votre compte doit être vérifié par un administrateur avant d'ajouter un logement."
   },
   "auth": {
     "go_to_dashboard": "Accéder au tableau de bord",
@@ -923,7 +937,17 @@
     "create_account": "Créer un compte",
     "error_password_too_short": "Le mot de passe doit comporter au moins 8 caractères.",
     "error_invalid_email": "Veuillez entrer une adresse email valide.",
-    "error_phone_invalid": "Veuillez entrer un numéro de téléphone valide."
+    "error_phone_invalid": "Veuillez entrer un numéro de téléphone valide.",
+    "create_owner_account": "Créer un compte bailleur",
+    "login": "Se connecter",
+    "reset_btn": "Réinitialiser le mot de passe",
+    "reset_invalid_link": "Lien invalide ou expiré",
+    "reset_subtitle": "Choisissez un mot de passe robuste que vous n'avez pas encore utilisé.",
+    "reset_success_body": "Votre mot de passe a été réinitialisé.",
+    "reset_success_title": "Mot de passe mis à jour !",
+    "reset_title": "Définir un nouveau mot de passe",
+    "welcome_back": "Bon retour",
+    "welcome_subtitle": "Connectez-vous pour gérer vos logements et réservations."
   },
   "why": {
     "title": "Pourquoi choisir Eyang Estate ?",
@@ -986,5 +1010,14 @@
   },
   "housing": {
     "currency": ""
+  },
+  "review": {
+    "rating_1": "Très mauvais",
+    "rating_2": "Mauvais",
+    "rating_3": "Moyen",
+    "rating_4": "Bien",
+    "rating_5": "Excellent",
+    "submit_error": "Votre avis n'a pas pu être envoyé.",
+    "submit_success": "Merci pour votre avis !"
   }
 }

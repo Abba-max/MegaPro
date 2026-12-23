@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { Router } from '@angular/router';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 import {
     LucideAngularModule,
     Mail,
@@ -42,11 +44,13 @@ export class ContactComponent {
     readonly RefreshIcon   = RefreshCw;
     readonly ArrowLeftIcon = ArrowLeft;
 
-    constructor(private router: Router) {}
+    constructor(private router: Router, private http: HttpClient) {}
 
     selectedReason = 'question';
     submitted = false;
     hasError  = false;
+    sending   = false;
+    sendError = false;
 
     /** Each reason now carries a `labelKey` that goes through the translate pipe in the template */
     reasons = [
@@ -90,14 +94,30 @@ export class ContactComponent {
     }
 
     handleSubmit(): void {
+        if (this.sending) return;
         this.hasError = false;
         if (!this.contactForm.name || !this.contactForm.email || !this.contactForm.message) {
             this.hasError = true;
             return;
         }
-        // TODO: POST /api/contact/ (Django backend)
-        console.log('Submitted:', { reason: this.selectedReason, ...this.contactForm });
-        this.submitted = true;
+        const f = this.contactForm;
+        const context = [
+            `[${this.selectedReason}]`,
+            f.subject && `Sujet : ${f.subject}`,
+            f.organization && `Organisation : ${f.organization}`,
+        ].filter(Boolean).join(' · ');
+
+        this.sending = true;
+        this.sendError = false;
+        this.http.post(`${environment.apiUrl}/contact-requests/`, {
+            name: f.name,
+            email: f.email,
+            phone: f.phone,
+            message: `${context}\n\n${f.message}`,
+        }).subscribe({
+            next: () => { this.sending = false; this.submitted = true; },
+            error: (_: HttpErrorResponse) => { this.sending = false; this.sendError = true; }
+        });
     }
 
     resetForm(): void {

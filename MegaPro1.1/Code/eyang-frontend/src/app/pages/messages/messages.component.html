@@ -40,7 +40,7 @@
     <div *ngFor="let conv of filteredConversations"
          class="conv-item"
          [class.active]="activeConversation?.id === conv.id"
-         (click)="selectConversation(conv)">
+         (click)="selectConversation(conv)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
 
       <div class="conv-avatar-wrap">
         <div class="conv-avatar" [style.background]="getPartnerColor(conv)">

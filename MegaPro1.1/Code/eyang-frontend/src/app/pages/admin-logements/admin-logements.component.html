@@ -1,6 +1,6 @@
 <!-- Toast -->
 <div class="toast-container">
-    <div *ngFor="let t of toasts" class="toast" [class]="'toast-' + t.type" (click)="dismissToast(t.id)">
+    <div *ngFor="let t of toasts" class="toast" [class]="'toast-' + t.type" (click)="dismissToast(t.id)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
         <lucide-icon [img]="CheckCircleIcon" class="toast-icon" *ngIf="t.type==='success'"></lucide-icon>
         <lucide-icon [img]="XCircleIcon" class="toast-icon" *ngIf="t.type==='error'"></lucide-icon>
         <lucide-icon [img]="InfoIcon" class="toast-icon" *ngIf="t.type==='info'"></lucide-icon>
@@ -348,10 +348,10 @@
                         <div *ngFor="let char of globalCharacteristics()" 
                              class="char-tag" 
                              [class.active]="selectedCharacteristics().includes(char.id)"
-                             (click)="toggleCharacteristic(char.id)">
+                             (click)="toggleCharacteristic(char.id)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
                             {{ char.name }}
                         </div>
-                        <div class="char-tag" (click)="openCreateCharacteristicModal()" style="border: 1px dashed #94A3B8; background: transparent; color: #475569;">
+                        <div class="char-tag" (click)="openCreateCharacteristicModal()" style="border: 1px dashed #94A3B8; background: transparent; color: #475569;" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
                             <lucide-icon [img]="PlusIcon" style="width: 14px; height: 14px; margin-right: 4px; vertical-align: middle;"></lucide-icon> {{ 'dashboard.add' | translate }}
                         </div>
                     </div>
@@ -449,7 +449,7 @@
                             </button>
                         </div>
                         <div class="address-results" *ngIf="addressResults.length > 0">
-                            <div class="address-item" *ngFor="let res of addressResults" (click)="selectAddress(res)">
+                            <div class="address-item" *ngFor="let res of addressResults" (click)="selectAddress(res)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
                                 {{ res.display_name }}
                             </div>
                         </div>
@@ -478,7 +478,7 @@
 
             <!-- Step 5: Photos -->
             <div class="form-section fade-in" *ngIf="currentStep === 5">
-                <div class="image-upload-zone" (click)="fileInput.click()" [class.has-files]="previewImages.length > 0">
+                <div class="image-upload-zone" (click)="fileInput.click()" [class.has-files]="previewImages.length > 0" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
                     <input #fileInput type="file" accept="image/*" multiple (change)="onFilesSelected($event)" style="display:none">
                     <div class="upload-placeholder" *ngIf="previewImages.length === 0">
                         <lucide-icon [img]="UploadIcon" class="upload-icon"></lucide-icon>
@@ -490,7 +490,7 @@
                             <img [src]="img" alt="preview">
                             <button type="button" class="preview-remove" (click)="removePreview(i)">×</button>
                         </div>
-                        <div class="preview-add" (click)="fileInput.click()">
+                        <div class="preview-add" (click)="fileInput.click()" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
                             <lucide-icon [img]="PlusIcon" class="icon-xs"></lucide-icon>
                         </div>
                     </div>
@@ -745,7 +745,7 @@
             
             <div class="form-group mt-4">
                 <label>{{ 'admin.photos' | translate }}</label>
-                <div class="image-upload-zone" (click)="roomFileInput.click()" [class.has-files]="roomPreviewImages.length > 0">
+                <div class="image-upload-zone" (click)="roomFileInput.click()" [class.has-files]="roomPreviewImages.length > 0" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
                     <input #roomFileInput type="file" accept="image/*" multiple (change)="onRoomFilesSelected($event)" style="display:none">
                     <div class="upload-placeholder" *ngIf="roomPreviewImages.length === 0">
                         <lucide-icon [img]="UploadIcon" class="upload-icon"></lucide-icon>
@@ -756,7 +756,7 @@
                             <img [src]="img" alt="preview">
                             <button type="button" class="preview-remove" (click)="removeRoomPreview(i)">×</button>
                         </div>
-                        <div class="preview-add" (click)="roomFileInput.click()">
+                        <div class="preview-add" (click)="roomFileInput.click()" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
                             <lucide-icon [img]="PlusIcon" class="icon-xs"></lucide-icon>
                         </div>
                     </div>
@@ -838,7 +838,7 @@
 <!-- Dynamic Create Modal (Characteristic/Equipment) -->
 <div class="modal-overlay fade-in" *ngIf="showDynamicCreateModal" (click)="closeDynamicCreateModal()">
     <div class="modal-card modal-card-sm" (click)="$event.stopPropagation()">
-        <div class="modal-close" (click)="closeDynamicCreateModal()">
+        <div class="modal-close" (click)="closeDynamicCreateModal()" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
             <lucide-icon [img]="XIcon" class="icon-xs"></lucide-icon>
         </div>
         <h3 class="modal-title" style="font-size: 1.25rem; margin-bottom: 1.5rem;">

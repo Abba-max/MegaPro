@@ -161,6 +161,12 @@
         </button>
       </div>
 
+      <div class="quick-box" role="status" *ngIf="newOwnerPassword() as cred">
+        <p>Mot de passe temporaire de <strong>{{ cred.email }}</strong> : <code>{{ cred.password }}</code></p>
+        <p>Notez-le maintenant : il ne sera plus affiché.</p>
+        <button type="button" class="btn-outline-sm" (click)="newOwnerPassword.set(null)">C'est noté</button>
+      </div>
+
       <div class="quick-box" *ngIf="showQuickOwner()">
         <div class="grid-3">
           <div class="fld">
@@ -406,7 +412,7 @@
 
           <!-- Visual Elevation of All Buildings -->
           <div class="buildings-stage">
-            <div class="vis-building" *ngFor="let b of buildings(); let bi = index" [class.focused]="bi === activeBuildingIdx()" (click)="activeBuildingIdx.set(bi)">
+            <div class="vis-building" *ngFor="let b of buildings(); let bi = index" [class.focused]="bi === activeBuildingIdx()" (click)="activeBuildingIdx.set(bi)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
               <div class="vb-title">{{ b.name }}</div>
               <div class="vb-roof"></div>
 
@@ -466,7 +472,7 @@
 
       <div class="rooms-list" *ngIf="rooms().length > 0; else noRoomsMsg">
         <div class="rm-box" *ngFor="let rm of rooms(); let ri = index">
-          <div class="rm-head" (click)="toggleRoomExpand(rm.uid)">
+          <div class="rm-head" (click)="toggleRoomExpand(rm.uid)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
             <div class="rm-head-left">
               <strong>{{ rm.name || 'Catégorie sans nom' }}</strong>
               <span class="rm-sub">

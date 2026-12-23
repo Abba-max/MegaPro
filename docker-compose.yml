@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-eyang}
       POSTGRES_USER: ${POSTGRES_USER:-prisma}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-prisma}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the .env file next to this one}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
@@ -30,14 +30,15 @@ services:
     ports:
       - "3006:8000"
     environment:
-      - ALLOWED_HOSTS=*
+      - DEBUG=False
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-eyangestate.com,www.eyangestate.com,147.93.47.169,localhost}
       - REQUIRE_DB_SSL=False
       - REDIS_URL=redis://redis:6379/0
-      - DATABASE_URL=postgres://prisma:prisma@db:5432/eyang
+      - DATABASE_URL=postgres://${POSTGRES_USER:-prisma}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-eyang}
       - SECURE_SSL_REDIRECT=False
     env_file:
-      - path: ./backend/project/.env
-        required: false
+      - path: ./backend/.env
+        required: true
     volumes:
       - media_data:/app/media
       - static_data:/app/static_cdn
@@ -54,14 +55,15 @@ services:
       dockerfile: backend/Dockerfile
       target: celery
     environment:
-      - ALLOWED_HOSTS=*
+      - DEBUG=False
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-eyangestate.com,www.eyangestate.com,147.93.47.169,localhost}
       - REQUIRE_DB_SSL=False
       - REDIS_URL=redis://redis:6379/0
-      - DATABASE_URL=postgres://prisma:prisma@db:5432/eyang
+      - DATABASE_URL=postgres://${POSTGRES_USER:-prisma}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-eyang}
       - SECURE_SSL_REDIRECT=False
     env_file:
-      - path: ./backend/project/.env
-        required: false
+      - path: ./backend/.env
+        required: true
     volumes:
       - media_data:/app/media
     depends_on:

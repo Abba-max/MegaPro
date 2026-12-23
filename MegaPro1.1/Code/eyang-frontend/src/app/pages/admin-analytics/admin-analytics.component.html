@@ -110,7 +110,7 @@
           <div
             class="clean-row clickable"
             *ngFor="let s of pg.items"
-            (click)="openJourney(s.session_key, s.user_id)"
+            (click)="openJourney(s.session_key, s.user_id)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()"
           >
             <div class="row-main">
               <div class="row-title-line">
@@ -205,7 +205,7 @@
           <div
             class="clean-row clickable"
             *ngFor="let ev of pg.items"
-            (click)="openJourney(ev.session_key, ev.user_id)"
+            (click)="openJourney(ev.session_key, ev.user_id)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()"
           >
             <div
               class="ev-badge-ico"
@@ -252,7 +252,7 @@
           <div
             class="clean-row clickable"
             *ngFor="let u of pg.items"
-            (click)="openJourney(null, u.user_id)"
+            (click)="openJourney(null, u.user_id)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()"
           >
             <div class="row-main">
               <div class="row-title-line">
@@ -430,7 +430,7 @@
           <div
             class="clean-row clickable"
             *ngFor="let ds of pg.items"
-            (click)="openJourney(ds.session_key, ds.user_id)"
+            (click)="openJourney(ds.session_key, ds.user_id)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()"
           >
             <div class="row-main">
               <div class="row-title-line">
@@ -471,7 +471,7 @@
           <div
             class="clean-row clickable"
             *ngFor="let s of pg.items"
-            (click)="openJourney(s.session_key, s.user_id)"
+            (click)="openJourney(s.session_key, s.user_id)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()"
           >
             <div class="row-main">
               <div class="row-title-line">

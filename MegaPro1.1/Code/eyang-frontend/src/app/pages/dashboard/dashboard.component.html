@@ -1,6 +1,6 @@
 <!-- ══ Toasts ══════════════════════════════════════════════ -->
 <div class="toast-stack">
-  <div *ngFor="let t of toasts" class="toast toast--{{t.type}}" (click)="dismissToast(t.id)">
+  <div *ngFor="let t of toasts" class="toast toast--{{t.type}}" (click)="dismissToast(t.id)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
     <span class="toast__dot"></span>
     <span class="toast__msg">{{ t.message }}</span>
     <button class="toast__close">×</button>
@@ -339,7 +339,7 @@
         <div class="conv-list">
           <div class="conv-row" *ngFor="let c of conversations"
                [class.conv-row--on]="activeConversation?.id===c.id"
-               (click)="openConversation(c)">
+               (click)="openConversation(c)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
             <div class="conv-row__av" [style.background]="getConvColor(c)">
               {{ getConvInitials(c) }}
               <span class="conv-row__dot" *ngIf="isPartnerOnline(c)"></span>
@@ -602,7 +602,7 @@
         <div class="conv-list">
           <div class="conv-row" *ngFor="let c of conversations"
                [class.conv-row--on]="activeConversation?.id===c.id"
-               (click)="openConversation(c)">
+               (click)="openConversation(c)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
             <div class="conv-row__av" [style.background]="getConvColor(c)">
               {{ getConvInitials(c) }}<span class="conv-row__dot" *ngIf="isPartnerOnline(c)"></span>
             </div>
@@ -658,7 +658,7 @@
 
     <!-- Stepper Header -->
     <div class="stepper-nav">
-      <div class="step-dot" *ngFor="let s of [1,2,3,4,5]" [class.step-dot--active]="currentStep === s" [class.step-dot--done]="currentStep > s" (click)="currentStep = s">
+      <div class="step-dot" *ngFor="let s of [1,2,3,4,5]" [class.step-dot--active]="currentStep === s" [class.step-dot--done]="currentStep > s" (click)="currentStep = s" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
         <span class="step-dot__num" *ngIf="currentStep <= s">{{ s }}</span>
         <lucide-icon [img]="CheckIcon" *ngIf="currentStep > s" class="step-dot__check"></lucide-icon>
       </div>
@@ -926,7 +926,7 @@
           <label class="f-label">{{ 'admin.photos' | translate }}</label>
           <div class="photo-row" *ngIf="roomPreviewImages.length>0">
             <div class="photo-item" *ngFor="let p of roomPreviewImages;let i=index">
-              <img [src]="p">
+              <img [src]="p" alt="Aperçu de la photo">
               <button class="photo-del" (click)="removeRoomPreview(i)">×</button>
             </div>
           </div>
@@ -979,7 +979,7 @@
 
         <!-- Image card grid -->
         <div class="rv-picker" *ngIf="!selectedReviewEstate">
-          <div *ngFor="let e of allEstates" class="rv-picker-card" [class.rv-picker-card--on]="reviewForm.estate===e.id" (click)="reviewForm.estate=e.id">
+          <div *ngFor="let e of allEstates" class="rv-picker-card" [class.rv-picker-card--on]="reviewForm.estate===e.id" (click)="reviewForm.estate=e.id" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
             <div class="rv-picker-card__img">
               <img *ngIf="getEstateImage(e)" [src]="getEstateImage(e)" [alt]="e.name" loading="lazy">
               <div class="rv-picker-card__ph" *ngIf="!getEstateImage(e)"><lucide-icon [img]="HomeIcon"></lucide-icon></div>
@@ -998,7 +998,7 @@
       <div class="f-group" *ngIf="selectedReviewEstate">
         <label class="f-label">{{ 'dashboard.your_rating' | translate }}</label>
         <div class="rv-stars">
-          <span *ngFor="let s of [1,2,3,4,5]" class="rv-star" [class.rv-star--on]="(hoverRating||reviewForm.rating)>=s" (mouseenter)="setHover(s)" (mouseleave)="clearHover()" (click)="setRating(s)">★</span>
+          <span *ngFor="let s of [1,2,3,4,5]" class="rv-star" [class.rv-star--on]="(hoverRating||reviewForm.rating)>=s" (mouseenter)="setHover(s)" (mouseleave)="clearHover()" (click)="setRating(s)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">★</span>
           <span class="rv-star-lbl" *ngIf="reviewForm.rating>0">{{ 'dashboard.rating_' + reviewForm.rating | translate }}</span>
         </div>
       </div>
@@ -1023,7 +1023,7 @@
     <div class="m-head"><h2 class="m-title">{{ 'dashboard.edit_review_title' | translate }}</h2><button class="m-close" (click)="closeEditReviewModal()"><lucide-icon [img]="XIcon"></lucide-icon></button></div>
     <div class="m-body">
       <div class="f-group"><label class="f-label">{{ 'admin.col_rating' | translate }}</label>
-        <div class="rv-stars"><span *ngFor="let s of [1,2,3,4,5]" class="rv-star" [class.rv-star--on]="(editHoverRating||editReviewForm.rating)>=s" (mouseenter)="setEditHover(s)" (mouseleave)="clearEditHover()" (click)="setEditRating(s)">★</span></div>
+        <div class="rv-stars"><span *ngFor="let s of [1,2,3,4,5]" class="rv-star" [class.rv-star--on]="(editHoverRating||editReviewForm.rating)>=s" (mouseenter)="setEditHover(s)" (mouseleave)="clearEditHover()" (click)="setEditRating(s)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">★</span></div>
       </div>
       <div class="f-group"><label class="f-label">{{ 'admin.col_comment' | translate }}</label><textarea class="f-input f-textarea" [(ngModel)]="editReviewForm.comment" rows="4"></textarea></div>
     </div>

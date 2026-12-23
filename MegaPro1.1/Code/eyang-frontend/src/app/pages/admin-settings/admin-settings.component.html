@@ -1,5 +1,5 @@
 <div class="toast-container">
-    <div *ngFor="let t of toasts" class="toast" [class]="'toast-' + t.type" (click)="dismissToast(t.id)">
+    <div *ngFor="let t of toasts" class="toast" [class]="'toast-' + t.type" (click)="dismissToast(t.id)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
         <lucide-icon [img]="CheckCircleIcon" class="toast-icon" *ngIf="t.type==='success'"></lucide-icon>
         <lucide-icon [img]="XCircleIcon" class="toast-icon" *ngIf="t.type==='error'"></lucide-icon>
         <lucide-icon [img]="InfoIcon" class="toast-icon" *ngIf="t.type==='info'"></lucide-icon>
@@ -66,7 +66,7 @@
         
         <div class="card-body">
             <div class="lang-grid">
-                <div class="lang-option" [class.active]="selectedLang === 'fr'" (click)="selectedLang = 'fr'">
+                <div class="lang-option" [class.active]="selectedLang === 'fr'" (click)="selectedLang = 'fr'" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
                     <div class="lang-icon">🇫🇷</div>
                     <div class="lang-info">
                         <span class="lang-label">{{ 'admin.lang_fr' | translate }}</span>
@@ -75,7 +75,7 @@
                     <div class="lang-check" *ngIf="selectedLang === 'fr'">✓</div>
                 </div>
                 
-                <div class="lang-option" [class.active]="selectedLang === 'en'" (click)="selectedLang = 'en'">
+                <div class="lang-option" [class.active]="selectedLang === 'en'" (click)="selectedLang = 'en'" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
                     <div class="lang-icon">🇬🇧</div>
                     <div class="lang-info">
                         <span class="lang-label">{{ 'admin.lang_en' | translate }}</span>

@@ -33,18 +33,9 @@ def _get_conversation(conv_id, user):
 
 
 @database_sync_to_async
-def _check_banned_words(text):
-    """
-    Checks if the text contains any banned words.
-    Returns (is_banned: bool, matched_word: str|None).
-    """
-    from .models import BannedWord
-    text_lower = text.lower()
-    banned = BannedWord.objects.values_list('word', flat=True)
-    for word in banned:
-        if word.lower() in text_lower:
-            return True, word
-    return False, None
+def _check_message(text):
+    from .moderation import check_message
+    return check_message(text)
 
 
 @database_sync_to_async
@@ -184,36 +175,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
         if not text:
             return
 
-        # ── Content Validation (Email/Phone) ───────────────────────────────
-        import re
-        if re.search(r'[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+', text):
-            await self.send(text_data=json.dumps({
-                "type": "error",
-                "code": "BANNED_CONTENT",
-                "message": "⛔ L'envoi d'adresses email est strictement interdit pour des raisons de sécurité."
-            }))
-            return
-
-        if re.search(r'(\+?\d[\s\-\.]*){8,}', text):
-            await self.send(text_data=json.dumps({
-                "type": "error",
-                "code": "BANNED_CONTENT",
-                "message": "⛔ L'envoi de numéros de téléphone est strictement interdit pour des raisons de sécurité."
-            }))
-            return
-
-        # ── Banned word filter ─────────────────────────────────────────────
-        is_banned, matched_word = await _check_banned_words(text)
-        if is_banned:
-            # Send a rejection error ONLY to the sender (not the group)
-            await self.send(text_data=json.dumps({
-                "type": "error",
-                "code": "BANNED_WORD",
-                "message": (
-                    "⛔ Votre message a été bloqué car il contient un terme interdit. "
-                    "Le message n'a pas été envoyé. C'est interdit ici."
-                ),
-            }))
+        if problem := await _check_message(text):
+            await self.send(text_data=json.dumps({"type": "error", "code": problem[0], "message": problem[1]}))
             return
 
         # Persist to DB — signals.py 'message_post_save' handles the broadcast.
@@ -247,6 +210,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
 # ── Online presence tracking ───────────────────────────────────────────────
 
 ONLINE_USERS: set[int] = set()
+_CONNECTIONS: dict[int, int] = {}  # open sockets per user (one per tab)
 
 
 class NotificationConsumer(AsyncWebsocketConsumer):
@@ -262,6 +226,7 @@ class NotificationConsumer(AsyncWebsocketConsumer):
 
         # Track presence
         ONLINE_USERS.add(self.user_id)
+        _CONNECTIONS[self.user_id] = _CONNECTIONS.get(self.user_id, 0) + 1
 
         await self.channel_layer.group_add(self.group_name, self.channel_name)
         await self.accept()
@@ -287,6 +252,9 @@ class NotificationConsumer(AsyncWebsocketConsumer):
 
     async def disconnect(self, close_code):
         if hasattr(self, "user_id"):
+            _CONNECTIONS[self.user_id] = _CONNECTIONS.get(self.user_id, 1) - 1
+        if hasattr(self, "user_id") and _CONNECTIONS[self.user_id] <= 0:
+            del _CONNECTIONS[self.user_id]
             ONLINE_USERS.discard(self.user_id)
             # Broadcast offline status
             try:

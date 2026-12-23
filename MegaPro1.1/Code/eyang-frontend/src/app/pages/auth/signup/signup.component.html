@@ -90,7 +90,7 @@
                         <p>{{ 'auth.owner_id_notice' | translate }}</p>
                     </div>
 
-                    <div class="upload-zone mt-6" (click)="fileInput.click()" [class.has-file]="idCardPreview">
+                    <div class="upload-zone mt-6" (click)="fileInput.click()" [class.has-file]="idCardPreview" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
                         <input type="file" #fileInput (change)="onFileSelected($event)" accept="image/*" style="display: none">
                         
                         <ng-container *ngIf="!idCardPreview">
@@ -101,7 +101,7 @@
 
                         <ng-container *ngIf="idCardPreview">
                             <div class="preview-container">
-                                <img [src]="idCardPreview" class="id-preview" loading="lazy">
+                                <img [src]="idCardPreview" alt="Aperçu de la pièce d'identité" class="id-preview" loading="lazy">
                                 <button class="remove-file-btn" (click)="removeFile(); $event.stopPropagation()">
                                     <lucide-icon [img]="XIcon" class="icon-xs"></lucide-icon>
                                 </button>

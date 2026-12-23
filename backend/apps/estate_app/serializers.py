@@ -1,4 +1,6 @@
+from django.conf import settings
 from rest_framework import serializers
+from rest_framework.exceptions import PermissionDenied
 from django.contrib.auth.password_validation import validate_password
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .models import (
@@ -8,11 +10,15 @@ from .models import (
     Reservation, Invoice, Room, Equipment, RoomEquipment, Supplement,
     Characteristic, EstateCharacteristic, UserProfile,
 )
+from .media import file_url
+from .whatsapp import click_to_chat_url, inquiry_message, reservation_fields
+from .permissions import is_admin, manages_estate
+from .uploads import validate_images
 
 
 
 def _resolve_role(user) -> str:
-    if user.is_staff or user.is_superuser:
+    if is_admin(user):
         return 'Admin'
     if user.user_type == 'owner':
         return 'Owner'
@@ -58,12 +64,16 @@ class RegisterSerializer(serializers.ModelSerializer):
         return value
 
     def validate_email(self, value):
-        if User.objects.filter(email=value).exists():
+        value = value.strip().lower()
+        if not value:
+            raise serializers.ValidationError("L'email est requis.")
+        if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("Un compte avec cet email existe déjà.")
         return value
 
     def validate_username(self, value):
-        if User.objects.filter(username=value).exists():
+        # A username must not collide with another account's email: both are login identifiers.
+        if User.objects.filter(username__iexact=value).exists() or User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("Ce nom d'utilisateur est déjà pris.")
         return value
 
@@ -109,78 +119,122 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
+    """
+    A user's view of their own account. Privileges (role, user_type, is_verified)
+    are read-only here; admins change them through AdminUserUpdateSerializer.
+    """
     id_card = serializers.SerializerMethodField()
-    password = serializers.CharField(write_only=True, required=False, allow_blank=True)
-    role = serializers.ChoiceField(
-        choices=['Student', 'Parent', 'Owner', 'Admin'], write_only=True, required=False
-    )
     profile = UserProfileSerializer(read_only=True)
 
     class Meta:
         model  = User
-        fields = ['id', 'username', 'email', 'password', 'first_name', 'last_name',
-                  'user_type', 'contact', 'address', 'is_verified', 'id_card', 'role', 'profile']
+        fields = ['id', 'username', 'email', 'first_name', 'last_name',
+                  'user_type', 'contact', 'address', 'is_verified', 'email_verified',
+                  'id_card', 'profile']
+        read_only_fields = ['user_type', 'is_verified', 'email_verified']
 
     def get_id_card(self, obj):
+        return file_url(obj.id_card, self.context.get('request'))
+
+    def validate_email(self, value):
+        value = value.strip().lower()
+        others = User.objects.exclude(pk=getattr(self.instance, 'pk', None))
+        if value and others.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("Un compte avec cet email existe déjà.")
+        return value
+
+    def validate_username(self, value):
+        others = User.objects.exclude(pk=getattr(self.instance, 'pk', None))
+        if others.filter(username__iexact=value).exists() or others.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("Ce nom d'utilisateur est déjà pris.")
+        return value
+
+    def update(self, instance, validated_data):
+        if 'email' in validated_data and validated_data['email'] != instance.email:
+            instance.email_verified = False
+        instance = super().update(instance, validated_data)
+        self._update_profile(instance)
+        return instance
+
+    def _update_profile(self, instance):
         request = self.context.get('request')
-        if obj.id_card:
-            url = obj.id_card.url
-            if url.startswith('http'):
-                return url
-            return request.build_absolute_uri(url) if request else url
-        return None
+        if not request:
+            return
+        data = request.data
+        avatar = request.FILES.get('avatar')
+        if avatar is None and not any(k in data for k in ('bio', 'birth_date', 'gender')):
+            return
+
+        profile, _ = UserProfile.objects.get_or_create(user=instance)
+        changes = {k: data.get(k) for k in ('bio', 'birth_date', 'gender') if k in data}
+        if changes.get('birth_date') in ('', 'null', 'None'):
+            changes['birth_date'] = None
+        if avatar is not None:
+            validate_images([avatar])
+            changes['avatar'] = avatar
+
+        serializer = ProfileWriteSerializer(profile, data=changes, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+
+class ProfileWriteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserProfile
+        fields = ['bio', 'birth_date', 'gender', 'avatar']
+
+
+class AdminUserUpdateSerializer(UserSerializer):
+    """Admin-only: may also change the role and set a password."""
+    password = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    role = serializers.ChoiceField(
+        choices=['Student', 'Parent', 'Resident', 'Visitor', 'Owner', 'Admin'],
+        write_only=True, required=False,
+    )
+
+    class Meta(UserSerializer.Meta):
+        fields = UserSerializer.Meta.fields + ['password', 'role']
+
+    def validate_password(self, value):
+        if value:
+            from django.core.exceptions import ValidationError as DjangoValidationError
+            try:
+                validate_password(value, self.instance)
+            except DjangoValidationError as e:
+                raise serializers.ValidationError(list(e.messages))
+        return value
 
     def update(self, instance, validated_data):
         password = validated_data.pop('password', None)
         role = validated_data.pop('role', None)
-
         if role:
-            if role == 'Admin':
-                instance.is_staff = True
-                instance.is_superuser = True
-                instance.user_type = 'admin'
-            else:
-                instance.is_staff = False
-                instance.is_superuser = False
-                instance.user_type = 'owner' if role == 'Owner' else 'visitor'
-                if role == 'Student':
-                    instance.visitor_category = '1'
-                elif role == 'Parent':
-                    instance.visitor_category = '2'
-
-        for attr, value in validated_data.items():
-            setattr(instance, attr, value)
-            
+            apply_role(instance, role)
         if password:
             instance.set_password(password)
-            
-        instance.save()
+        return super().update(instance, validated_data)
 
-        # Update or create user profile nestedly
-        request = self.context.get('request')
-        if request:
-            profile_data = request.data.copy() if hasattr(request.data, 'copy') else request.data
-            bio = profile_data.get('bio')
-            birth_date = profile_data.get('birth_date')
-            gender = profile_data.get('gender')
-            avatar = request.FILES.get('avatar')
 
-            profile, _ = UserProfile.objects.get_or_create(user=instance)
-            if bio is not None:
-                profile.bio = bio
-            if birth_date is not None:
-                if birth_date == '' or birth_date == 'null' or birth_date == 'None':
-                    profile.birth_date = None
-                else:
-                    profile.birth_date = birth_date
-            if gender is not None:
-                profile.gender = gender
-            if avatar is not None:
-                profile.avatar = avatar
-            profile.save()
+def apply_role(user, role):
+    categories = {'Student': '1', 'Parent': '2', 'Resident': '3', 'Visitor': '4'}
+    admin = role == 'Admin'
+    user.is_staff = user.is_superuser = admin
+    user.user_type = 'admin' if admin else 'owner' if role == 'Owner' else 'visitor'
+    if role in categories:
+        user.visitor_category = categories[role]
 
-        return instance
 
+class PublicUserSerializer(serializers.ModelSerializer):
+    """What anyone may know about another user. No email, phone, address or ID card."""
+    username = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = ['id', 'username', 'first_name', 'last_name', 'is_verified']
+        read_only_fields = fields
+
+    def get_username(self, obj):
+        # Some usernames are email addresses; publish only the local part.
+        return obj.username.split('@')[0]
 
 
 class EstateImageSerializer(serializers.ModelSerializer):
@@ -249,8 +303,14 @@ class RoomEquipmentWriteSerializer(serializers.ModelSerializer):
                   'quantity', 'surface_area_m2', 'condition', 'note']
         extra_kwargs = {'equipment': {'required': False, 'allow_null': True}}
 
+    def validate_room_category(self, room_category):
+        request = self.context.get('request')
+        if request and not manages_estate(request.user, room_category.estate):
+            raise PermissionDenied("Vous ne gérez pas cette résidence.")
+        return room_category
+
     def validate(self, attrs):
-        if not attrs.get('equipment') and not attrs.get('custom_name'):
+        if not self.instance and not attrs.get('equipment') and not attrs.get('custom_name'):
             raise serializers.ValidationError(
                 "Fournissez 'equipment' (id) ou 'custom_name'."
             )
@@ -266,12 +326,24 @@ class RoomEquipmentWriteSerializer(serializers.ModelSerializer):
         return super().create(validated_data)
 
 
-class SupplementSerializer(serializers.ModelSerializer):
+class _OwnedByEstateMixin:
+    """Rejects creating or moving an object onto an estate the user does not manage."""
+    def _check_estate(self, estate):
+        request = self.context.get('request')
+        if request and estate and not manages_estate(request.user, estate):
+            raise PermissionDenied("Vous ne gérez pas cette résidence.")
+
+
+class SupplementSerializer(_OwnedByEstateMixin, serializers.ModelSerializer):
     class Meta:
         model  = Supplement
         fields = ['id', 'estate', 'name', 'price', 'description',
                   'is_available', 'is_paid_service']
         read_only_fields = ['id']
+
+    def validate_estate(self, estate):
+        self._check_estate(estate)
+        return estate
 
     def create(self, validated_data):
         request = self.context.get('request')
@@ -310,6 +382,12 @@ class RoomCategorySerializer(serializers.ModelSerializer):
             'quantity_available', 'wifi', 'tv', 'fridge',
             'room_size', 'description', 'images', 'equipment',
         ]
+
+    def validate_estate(self, estate):
+        request = self.context.get('request')
+        if request and not manages_estate(request.user, estate):
+            raise PermissionDenied("Vous ne gérez pas cette résidence.")
+        return estate
 
     def validate(self, attrs):
         total_rooms = attrs.get('total_rooms')
@@ -359,7 +437,7 @@ class RoomCategorySerializer(serializers.ModelSerializer):
 # ── Estate Serializer ─────────────────────────────────────────────────────────
 
 class EstateSerializer(serializers.ModelSerializer):
-    owner           = UserSerializer(read_only=True)
+    owner           = PublicUserSerializer(read_only=True)
     images          = EstateImageSerializer(many=True, read_only=True)
     room_categories = RoomCategorySerializer(many=True, read_only=True)
     capacity        = serializers.SerializerMethodField()
@@ -526,21 +604,31 @@ class EstateSerializer(serializers.ModelSerializer):
             if isinstance(supplements_data, str):
                 import json
                 try: supplements_data = json.loads(supplements_data)
-                except: supplements_data = []
-                
+                except ValueError: return
+
             if isinstance(supplements_data, list):
-                from apps.estate_app.models import Supplement
-                estate.supplements_set.all().delete()
-                for supp in supplements_data:
-                    if isinstance(supp, dict):
-                        Supplement.objects.create(
-                            estate=estate,
-                            name=supp.get('name', ''),
-                            price=supp.get('price', 0),
-                            description=supp.get('description', ''),
-                            is_available=supp.get('is_available', True),
-                            is_paid_service=supp.get('is_paid_service', True)
-                        )
+                self._sync_supplements(estate, supplements_data)
+
+    def _sync_supplements(self, estate, items):
+        existing = list(estate.supplements_set.all())
+        kept = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            current = next(
+                (s for s in existing if s.pk not in kept
+                 and (s.pk == item.get('id') or s.name == item.get('name'))), None)
+            serializer = SupplementSerializer(current, data={
+                'estate': estate.pk,
+                'name': item.get('name', ''),
+                'price': item.get('price') or 0,
+                'description': item.get('description', ''),
+                'is_available': item.get('is_available', True),
+                'is_paid_service': item.get('is_paid_service', True),
+            })
+            serializer.is_valid(raise_exception=True)
+            kept.append(serializer.save().pk)
+        estate.supplements_set.exclude(pk__in=kept).delete()
 
     def get_average_rating(self, obj) -> dict:
         try:
@@ -579,7 +667,7 @@ class EstateSerializer(serializers.ModelSerializer):
         return len([r for r in obj.reviews.all() if r.parent_id is None])
 
     def get_orders_count(self, obj) -> int:
-        return len(obj.quick_orders.all())
+        return len(obj.quick_orders.all())  # prefetched by EstateViewSet
 
 
 # ── Review Serializer ─────────────────────────────────────────────────────────
@@ -595,9 +683,23 @@ class ReviewSerializer(serializers.ModelSerializer):
         fields = ['id', 'estate', 'estate_name', 'estate_image', 'name', 'rating',
                   'comment', 'created_at', 'parent', 'likes_count', 'liked_by_me']
 
+    def validate_rating(self, value):
+        if not 1 <= value <= 5:
+            raise serializers.ValidationError("La note doit être comprise entre 1 et 5.")
+        return value
+
+    def validate(self, attrs):
+        if self.instance:
+            attrs.pop('estate', None)
+            attrs.pop('parent', None)
+        parent = attrs.get('parent')
+        if parent and parent.estate_id != attrs['estate'].pk:
+            raise serializers.ValidationError({'parent': 'Réponse liée à une autre résidence.'})
+        return attrs
+
     def get_estate_image(self, obj):
         request     = self.context.get('request')
-        first_image = obj.estate.images.first()
+        first_image = next(iter(obj.estate.images.all()), None)
         if first_image:
             url = first_image.image.url
             if url.startswith('http'):
@@ -606,12 +708,12 @@ class ReviewSerializer(serializers.ModelSerializer):
         return None
 
     def get_likes_count(self, obj):
-        return obj.likes.count()
+        return len(obj.likes.all())
 
     def get_liked_by_me(self, obj):
         request = self.context.get('request')
         if request and request.user.is_authenticated:
-            return obj.likes.filter(pk=request.user.pk).exists()
+            return any(u.pk == request.user.pk for u in obj.likes.all())
         return False
 
     def create(self, validated_data):
@@ -635,10 +737,22 @@ class QuickOrderSerializer(serializers.ModelSerializer):
         fields = ['id', 'estate', 'estate_name', 'estate_image', 'estate_location',
                   'room_category', 'estate_price', 'room_category_name',
                   'name', 'phone', 'note', 'status', 'receipt', 'is_payment_verified', 'created_at']
+        read_only_fields = ['status', 'receipt', 'is_payment_verified']
+
+    def validate(self, attrs):
+        room = attrs.get('room_category')
+        if room and attrs.get('estate') and room.estate_id != attrs['estate'].pk:
+            raise serializers.ValidationError({'room_category': 'Chambre d\'une autre résidence.'})
+        return attrs
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['receipt'] = file_url(instance.receipt, self.context.get('request'))
+        return data
 
     def get_estate_image(self, obj):
         request     = self.context.get('request')
-        first_image = obj.estate.images.first()
+        first_image = next(iter(obj.estate.images.all()), None)
         if first_image:
             url = first_image.image.url
             if url.startswith('http'):
@@ -651,12 +765,6 @@ class QuickOrderSerializer(serializers.ModelSerializer):
         return obj.estate.room_categories.aggregate(min_p=Min('price'))['min_p'] or 0
 
     def create(self, validated_data):
-        room_category = validated_data.get('room_category')
-        if room_category:
-            # Check availability
-            if room_category.occupied_count >= room_category.quantity_available:
-                raise serializers.ValidationError({"room_category": "No more rooms available in this category."})
-        
         request = self.context.get('request')
         if request and request.user.is_authenticated:
             validated_data['user'] = request.user
@@ -684,7 +792,10 @@ class ContactRequestSerializer(serializers.ModelSerializer):
 
 class MessageSerializer(serializers.ModelSerializer):
     sender_name     = serializers.CharField(source='sender.get_full_name', read_only=True)
-    sender_username = serializers.CharField(source='sender.username', read_only=True)
+    sender_username = serializers.SerializerMethodField()
+
+    def get_sender_username(self, obj):
+        return obj.sender.username.split('@')[0]
 
     class Meta:
         model  = Message
@@ -698,8 +809,8 @@ class MessageSerializer(serializers.ModelSerializer):
 
 
 class ConversationSerializer(serializers.ModelSerializer):
-    client       = UserSerializer(read_only=True)
-    owner        = UserSerializer(read_only=True)
+    client       = PublicUserSerializer(read_only=True)
+    owner        = PublicUserSerializer(read_only=True)
     estate_name  = serializers.CharField(source='estate.name', read_only=True)
     estate_image = serializers.SerializerMethodField()
     last_message = serializers.SerializerMethodField()
@@ -712,7 +823,7 @@ class ConversationSerializer(serializers.ModelSerializer):
 
     def get_estate_image(self, obj):
         request     = self.context.get('request')
-        first_image = obj.estate.images.first()
+        first_image = next(iter(obj.estate.images.all()), None)
         if first_image:
             url = first_image.image.url
             if url.startswith('http'):
@@ -721,7 +832,8 @@ class ConversationSerializer(serializers.ModelSerializer):
         return None
 
     def get_last_message(self, obj):
-        msg = obj.messages.last()
+        messages = list(obj.messages.all())  # prefetched
+        msg = messages[-1] if messages else None
         if msg:
             return {'text': msg.text, 'created_at': msg.created_at.isoformat(), 'sender_id': msg.sender_id}
         return None
@@ -729,7 +841,7 @@ class ConversationSerializer(serializers.ModelSerializer):
     def get_unread_count(self, obj):
         request = self.context.get('request')
         if request and request.user.is_authenticated:
-            return obj.messages.filter(read=False).exclude(sender=request.user).count()
+            return sum(1 for m in obj.messages.all() if not m.read and m.sender_id != request.user.pk)
         return 0
 
 
@@ -743,8 +855,8 @@ class ConversationDetailSerializer(ConversationSerializer):
 class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notification
-        fields = '__all__'
-        read_only_fields = ['created_at']
+        fields = ['id', 'type', 'title_key', 'body_key', 'body_params', 'link', 'read', 'created_at']
+        read_only_fields = fields
 
 
 # ── Invoice & Reservation Serializers ────────────────────────────────────────
@@ -760,13 +872,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
                   'status', 'created_at', 'pdf_download_url', 'estate_name', 'client_name']
 
     def get_pdf_download_url(self, obj):
-        request = self.context.get('request')
-        if obj.pdf_file:
-            url = obj.pdf_file.url
-            if url.startswith('http'):
-                return url
-            return request.build_absolute_uri(url) if request else url
-        return None
+        return file_url(obj.pdf_file, self.context.get('request'))
 
 
 class ReservationSerializer(serializers.ModelSerializer):
@@ -786,6 +892,7 @@ class ReservationSerializer(serializers.ModelSerializer):
     estate_location     = serializers.CharField(source='room_category.estate.location', read_only=True)
     estate_image        = serializers.SerializerMethodField()
     bill_url            = serializers.SerializerMethodField()
+    whatsapp_url        = serializers.SerializerMethodField()
     selected_supplements = serializers.PrimaryKeyRelatedField(
         many=True, queryset=Supplement.objects.all(), required=False
     )
@@ -802,7 +909,7 @@ class ReservationSerializer(serializers.ModelSerializer):
             'num_rooms', 'total_price', 'status', 'note',
             'reservation_details_json',
             'selected_supplements',
-            'bill_url', 'invoice',
+            'bill_url', 'invoice', 'whatsapp_url',
             'created_at', 'updated_at',
         ]
         read_only_fields = [
@@ -813,7 +920,7 @@ class ReservationSerializer(serializers.ModelSerializer):
 
     def get_estate_image(self, obj):
         request     = self.context.get('request')
-        first_image = obj.room_category.estate.images.first()
+        first_image = next(iter(obj.room_category.estate.images.all()), None)
         if first_image:
             url = first_image.image.url
             if url.startswith('http'):
@@ -821,19 +928,34 @@ class ReservationSerializer(serializers.ModelSerializer):
             return request.build_absolute_uri(url) if request else url
         return None
 
+    def get_whatsapp_url(self, obj):
+        """Click-to-chat link to customer service, for the person who booked."""
+        request = self.context.get('request')
+        if not request or obj.user_id != request.user.id:
+            return None
+        return click_to_chat_url(settings.WHATSAPP_CUSTOMER_SERVICE_NUMBER,
+                                 inquiry_message(reservation_fields(obj)))
+
     def get_bill_url(self, obj):
         """Returns PDF URL from the Invoice linked to this reservation."""
-        request = self.context.get('request')
-        try:
-            inv = obj.invoice
-            if inv and inv.pdf_file:
-                url = inv.pdf_file.url
-                return url if url.startswith('http') else (
-                    request.build_absolute_uri(url) if request else url
-                )
-        except Exception:
-            pass
-        return None
+        invoice = getattr(obj, 'invoice', None)
+        return file_url(invoice.pdf_file, self.context.get('request')) if invoice else None
+
+    def validate(self, attrs):
+        check_in, check_out = attrs.get('check_in'), attrs.get('check_out')
+        if not check_in or not check_out:
+            raise serializers.ValidationError({'check_in': "Les dates d'arrivée et de départ sont requises."})
+        if check_out <= check_in:
+            raise serializers.ValidationError({'check_out': "La date de départ doit suivre la date d'arrivée."})
+        num_rooms = attrs.get('num_rooms', 1)
+        room = attrs['room_category']
+        if num_rooms < 1:
+            raise serializers.ValidationError({'num_rooms': 'Au moins une chambre.'})
+        if num_rooms > room.available_rooms:
+            raise serializers.ValidationError({'num_rooms': 'Pas assez de chambres disponibles.'})
+        if any(s.estate_id != room.estate_id for s in attrs.get('selected_supplements', [])):
+            raise serializers.ValidationError({'selected_supplements': 'Supplément d\'une autre résidence.'})
+        return attrs
 
     def create(self, validated_data):
         from .services import create_reservation_with_snapshot

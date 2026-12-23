@@ -2,7 +2,7 @@
 
 from django.test import TestCase
 from django.contrib.auth import get_user_model
-from apps.estate_app.serializers import UserSerializer
+from apps.estate_app.serializers import UserSerializer, AdminUserUpdateSerializer
 from apps.estate_app.api_views import EstateViewSet
 from apps.estate_app.permissions import IsOwnerOrAdmin
 from apps.estate_app.models import Estate, RoomCategory
@@ -19,13 +19,13 @@ class UserSerializerUpdateTest(TestCase):
         )
 
     def test_password_update_hashes_correctly(self):
-        serializer = UserSerializer(self.user, data={'password': 'newpassword123'}, partial=True)
+        serializer = AdminUserUpdateSerializer(self.user, data={'password': 'newpassword123'}, partial=True)
         self.assertTrue(serializer.is_valid())
         updated_user = serializer.save()
         self.assertTrue(updated_user.check_password('newpassword123'))
         
     def test_role_update_admin(self):
-        serializer = UserSerializer(self.user, data={'role': 'Admin'}, partial=True)
+        serializer = AdminUserUpdateSerializer(self.user, data={'role': 'Admin'}, partial=True)
         self.assertTrue(serializer.is_valid())
         updated_user = serializer.save()
         self.assertTrue(updated_user.is_staff)
@@ -33,19 +33,32 @@ class UserSerializerUpdateTest(TestCase):
         self.assertEqual(updated_user.user_type, 'admin')
 
     def test_role_update_owner(self):
-        serializer = UserSerializer(self.user, data={'role': 'Owner'}, partial=True)
+        serializer = AdminUserUpdateSerializer(self.user, data={'role': 'Owner'}, partial=True)
         self.assertTrue(serializer.is_valid())
         updated_user = serializer.save()
         self.assertFalse(updated_user.is_staff)
         self.assertEqual(updated_user.user_type, 'owner')
 
     def test_role_update_student(self):
-        serializer = UserSerializer(self.user, data={'role': 'Student'}, partial=True)
+        serializer = AdminUserUpdateSerializer(self.user, data={'role': 'Student'}, partial=True)
         self.assertTrue(serializer.is_valid())
         updated_user = serializer.save()
         self.assertFalse(updated_user.is_staff)
         self.assertEqual(updated_user.user_type, 'visitor')
         self.assertEqual(updated_user.visitor_category, '1')
+
+    def test_self_service_serializer_ignores_privileges(self):
+        serializer = UserSerializer(self.user, data={
+            'role': 'Admin', 'user_type': 'admin', 'is_verified': True,
+            'password': 'whatever-123',
+        }, partial=True)
+        self.assertTrue(serializer.is_valid())
+        user = serializer.save()
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+        self.assertFalse(user.is_verified)
+        self.assertEqual(user.user_type, 'visitor')
+        self.assertTrue(user.check_password('oldpassword'))
 
 class IsOwnerOrAdminPermissionTest(TestCase):
     def setUp(self):
@@ -73,10 +86,10 @@ class IsOwnerOrAdminPermissionTest(TestCase):
 class EstateViewSetFilterTest(TestCase):
     def setUp(self):
         self.owner = User.objects.create_user(username='owner', user_type='owner')
-        self.estate_available = Estate.objects.create(name='Available', owner=self.owner)
+        self.estate_available = Estate.objects.create(name='Available', owner=self.owner, is_verified=True)
         RoomCategory.objects.create(estate=self.estate_available, name='Single', available_rooms=1, total_rooms=1)
         
-        self.estate_unavailable = Estate.objects.create(name='Unavailable', owner=self.owner)
+        self.estate_unavailable = Estate.objects.create(name='Unavailable', owner=self.owner, is_verified=True)
         RoomCategory.objects.create(estate=self.estate_unavailable, name='Double', available_rooms=0, total_rooms=1)
 
     def test_available_rooms_filter(self):

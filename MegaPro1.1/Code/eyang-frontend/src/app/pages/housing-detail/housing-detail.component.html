@@ -16,7 +16,7 @@
 
       <!-- ══ TOAST ══ -->
       <div class="toast-container">
-        <div *ngFor="let t of toasts" class="toast" [class]="'toast-' + t.type" (click)="dismissToast(t.id)">
+        <div *ngFor="let t of toasts" class="toast" [class]="'toast-' + t.type" (click)="dismissToast(t.id)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
           <lucide-icon *ngIf="t.type==='success'" [img]="CheckCircleIcon" class="toast-icon"></lucide-icon>
           <lucide-icon *ngIf="t.type==='error'"   [img]="XCircleIcon"     class="toast-icon"></lucide-icon>
           <lucide-icon *ngIf="t.type==='info'"    [img]="InfoIcon"        class="toast-icon"></lucide-icon>
@@ -36,7 +36,7 @@
 
       <!-- ══ PHOTO GALLERY ══ -->
       <div class="gallery-hero">
-        <div class="gallery-main" (click)="photos.length > 0 && openLightbox(activePhotoIndex)">
+        <div class="gallery-main" (click)="photos.length > 0 && openLightbox(activePhotoIndex)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
           <img *ngIf="photos.length > 0" [src]="photos[activePhotoIndex]" [alt]="housing!.name" class="gallery-main-img" loading="lazy">
           
           <!-- No-image fallback -->
@@ -45,10 +45,10 @@
             <span>{{ 'listings.no_images' | translate }}</span>
           </div>
 
-          <div class="gallery-nav gallery-nav-left" *ngIf="photos.length > 1" (click)="$event.stopPropagation(); prevPhoto()">
+          <div class="gallery-nav gallery-nav-left" *ngIf="photos.length > 1" (click)="$event.stopPropagation(); prevPhoto()" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
             <lucide-icon [img]="ChevronLeftIcon" class="gallery-nav-icon"></lucide-icon>
           </div>
-          <div class="gallery-nav gallery-nav-right" *ngIf="photos.length > 1" (click)="$event.stopPropagation(); nextPhoto()">
+          <div class="gallery-nav gallery-nav-right" *ngIf="photos.length > 1" (click)="$event.stopPropagation(); nextPhoto()" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
             <lucide-icon [img]="ChevronRightIcon" class="gallery-nav-icon"></lucide-icon>
           </div>
           <div class="gallery-counter" *ngIf="photos.length > 0">
@@ -61,7 +61,7 @@
         </div>
         <div class="gallery-thumbs" *ngIf="photos.length > 1">
           <div class="gallery-thumb" *ngFor="let photo of photos; let i = index"
-            [class.active]="i === activePhotoIndex" (click)="setActivePhoto(i)">
+            [class.active]="i === activePhotoIndex" (click)="setActivePhoto(i)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
             <img [src]="photo" [alt]="housing!.name + ' ' + (i+1)" loading="lazy">
           </div>
         </div>
@@ -178,9 +178,9 @@
                 <div class="rc-card" *ngFor="let rc of pagedRoomCategories" 
                      [class.selected]="selectedRoomCategory?.id === rc.id"
                      [class.unavailable]="rc.quantity_available === 0"
-                     (click)="selectRoomCategory(rc)">
+                     (click)="selectRoomCategory(rc)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
                     
-                    <div class="rc-gallery-trigger" *ngIf="rc.images.length" (click)="$event.stopPropagation(); openRoomGallery(rc)">
+                    <div class="rc-gallery-trigger" *ngIf="rc.images.length" (click)="$event.stopPropagation(); openRoomGallery(rc)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
                         <lucide-icon [img]="ImagesIcon" class="icon-sm"></lucide-icon>
                         <span>{{ rc.images.length }} photos</span>
                     </div>
@@ -331,7 +331,7 @@
                 <div class="page-dots">
                   <span *ngFor="let p of [].constructor(totalRoomPages); let i = index" 
                         class="page-dot" [class.active]="i + 1 === roomPage"
-                        (click)="setRoomPage(i + 1)"></span>
+                        (click)="setRoomPage(i + 1)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()"></span>
                 </div>
                 <button class="page-nav-btn" [disabled]="roomPage === totalRoomPages" (click)="setRoomPage(roomPage + 1)">
                   <lucide-icon [img]="ChevronRightIcon" class="icon-xs"></lucide-icon>
@@ -517,7 +517,7 @@
                     <span *ngFor="let s of [1,2,3,4,5]" class="star-pick"
                       [class.active]="s <= (reviewHover || reviewForm.rating)"
                       (mouseenter)="reviewHover = s" (mouseleave)="reviewHover = 0"
-                      (click)="reviewForm.rating = s">★</span>
+                      (click)="reviewForm.rating = s" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">★</span>
                   </div>
                   <span class="star-pick-hint" *ngIf="reviewForm.rating > 0">{{ reviewRatingLabel() }}</span>
                 </div>
@@ -629,7 +629,7 @@
                    *ngFor="let rc of housing!.room_categories"
                    [class.sidebar-rc-selected]="selectedRoomCategory?.id === rc.id"
                    [class.sidebar-rc-full]="rc.quantity_available === 0"
-                   (click)="rc.quantity_available > 0 && selectRoomCategory(rc)">
+                   (click)="rc.quantity_available > 0 && selectRoomCategory(rc)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
                 <div class="sidebar-rc-left">
                   <lucide-icon *ngIf="rc.occupancy === 'single'" [img]="BedIcon" class="sidebar-rc-ico"></lucide-icon>
                   <lucide-icon *ngIf="rc.occupancy === 'double'" [img]="BedDoubleIcon" class="sidebar-rc-ico"></lucide-icon>
@@ -810,7 +810,7 @@
               [placeholder]="'form.your_request' | translate" [disabled]="isSubmitting"></textarea>
           </div>
           <button class="action-btn btn-primary w-full mt-4" (click)="handleSendRequest()"
-            [disabled]="isSubmitting || !contactForm.checkIn || !contactForm.checkOut">
+            [disabled]="isSubmitting || submitSuccess || !contactForm.checkIn || !contactForm.checkOut">
             <ng-container *ngIf="!isSubmitting">
               <lucide-icon [img]="SendIcon" class="icon-sm"></lucide-icon>
               {{ 'form.send_request' | translate }}
@@ -824,6 +824,15 @@
             <lucide-icon [img]="CheckCircleIcon" class="success-icon"></lucide-icon>
             <span>{{ 'form.request_sent' | translate }}</span>
           </div>
+          <ng-container *ngIf="submitSuccess && whatsappUrl">
+            <a class="action-btn btn-primary w-full mt-4" [href]="whatsappUrl" target="_blank" rel="noopener">
+              <lucide-icon [img]="SendIcon" class="icon-sm"></lucide-icon>
+              {{ 'form.whatsapp_confirm' | translate }}
+            </a>
+            <button type="button" #bookingDone class="action-btn w-full mt-3" (click)="goToBookings()">
+              {{ 'form.view_bookings' | translate }}
+            </button>
+          </ng-container>
         </div>
       </div>
 

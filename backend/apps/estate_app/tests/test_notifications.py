@@ -217,10 +217,11 @@ class TestNotificationHooks(TestCase):
             'num_rooms': 1
         }
         res = create_reservation_with_snapshot(data, self.user)
-        self.assertEqual(mock_run_task.call_count, 2)
+        self.assertEqual(mock_run_task.call_count, 3)
         args_list = [call[0][0].__name__ for call in mock_run_task.call_args_list]
         self.assertIn('send_reservation_sms_task', args_list)
         self.assertIn('send_reservation_created_email_task', args_list)
+        self.assertIn('send_reservation_whatsapp_task', args_list)
 
     @patch('apps.estate_app.utils._run_task')
     def test_accept_reservation_dispatches_email(self, mock_run_task):

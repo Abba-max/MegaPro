@@ -22,6 +22,7 @@ export class AppComponent implements OnInit {
       || localStorage.getItem('lang') as 'fr' | 'en'
       || 'fr';
     this.translate.setDefaultLang('fr');
+    this.translate.onLangChange.subscribe(e => document.documentElement.lang = e.lang);
     this.translate.use(savedLang);
     this.activityTracker.init();
   }

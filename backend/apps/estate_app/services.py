@@ -69,6 +69,7 @@ def accept_reservation(reservation_id: int) -> Reservation:
         try:
             reservation = (
                 Reservation.objects
+                .select_for_update(of=('self',))
                 .select_related('room_category__estate', 'user')
                 .get(id=reservation_id)
             )
@@ -128,10 +129,12 @@ def reject_reservation(reservation_id: int) -> Reservation:
     """
     with transaction.atomic():
         try:
-            reservation = Reservation.objects.select_related('room_category').get(id=reservation_id)
+            reservation = Reservation.objects.select_for_update(of=('self',)).select_related('room_category').get(id=reservation_id)
         except Reservation.DoesNotExist:
             raise ValidationError(f"Réservation #{reservation_id} introuvable.")
 
+        if reservation.status not in ('PENDING', 'ACCEPTED'):
+            raise ValidationError(f"Réservation non modifiable (statut actuel: {reservation.status}).")
         was_accepted = reservation.status == 'ACCEPTED'
         reservation.status = 'REJECTED'
         reservation.save(update_fields=['status', 'updated_at'])
@@ -161,7 +164,7 @@ def cancel_reservation(reservation_id: int, requesting_user) -> Reservation:
     """
     with transaction.atomic():
         try:
-            reservation = Reservation.objects.select_related('room_category', 'user').get(id=reservation_id)
+            reservation = Reservation.objects.select_for_update(of=('self',)).select_related('room_category', 'user').get(id=reservation_id)
         except Reservation.DoesNotExist:
             raise ValidationError(f"Réservation #{reservation_id} introuvable.")
 
@@ -170,6 +173,8 @@ def cancel_reservation(reservation_id: int, requesting_user) -> Reservation:
 
         if reservation.status == 'CANCELLED':
             raise ValidationError("Cette réservation est déjà annulée.")
+        if reservation.status == 'REJECTED':
+            raise ValidationError("Cette réservation a été refusée.")
 
         was_accepted = reservation.status == 'ACCEPTED'
         reservation.status = 'CANCELLED'
@@ -241,9 +246,10 @@ def create_reservation_with_snapshot(validated_data: dict, user) -> Reservation:
     # Notifications — SMS + Email — non-blocking, never raises
     try:
         from .utils import _run_task
-        from .tasks import send_reservation_sms_task, send_reservation_created_email_task
+        from .tasks import send_reservation_sms_task, send_reservation_created_email_task, send_reservation_whatsapp_task
         _run_task(send_reservation_sms_task, reservation.id)
         _run_task(send_reservation_created_email_task, reservation.id)
+        _run_task(send_reservation_whatsapp_task, reservation.id)
     except Exception as _notif_exc:
         logger.warning("Notification dispatch failed (non-critical): %s", _notif_exc)
 

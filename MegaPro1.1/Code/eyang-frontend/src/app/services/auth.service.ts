@@ -1,6 +1,7 @@
 
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { finalize, shareReplay } from 'rxjs';
 import { BehaviorSubject, Observable, Subject, tap, throwError, catchError, switchMap, map, of } from 'rxjs';
 import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
@@ -147,8 +148,11 @@ export class AuthService {
     return this.http.post<any>(`${this.BASE}/auth/password-reset-confirm/`, { uid, token, new_password });
   }
 
+  private refreshInFlight?: Observable<{ access: string; refresh?: string }>;
+
+  /** Refresh tokens are single-use, so concurrent 401s must share one request. */
   refreshToken(): Observable<{ access: string; refresh?: string }> {
-    return this.http
+    return this.refreshInFlight ??= this.http
       .post<{ access: string; refresh?: string }>(
         `${this.BASE}/token/refresh/`,
         { refresh: this.getRefreshToken() }
@@ -157,8 +161,20 @@ export class AuthService {
         tap(tokens => {
           localStorage.setItem(ACCESS_KEY, tokens.access);
           if (tokens.refresh) localStorage.setItem(REFRESH_KEY, tokens.refresh);
-        })
+        }),
+        finalize(() => this.refreshInFlight = undefined),
+        shareReplay({ bufferSize: 1, refCount: false })
       );
+  }
+
+  /** Refreshes an expired access token; used before reopening a WebSocket. */
+  ensureFreshToken(): Observable<unknown> {
+    const token = this.getAccessToken();
+    let expired = false;
+    try {
+      expired = !!token && JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 < Date.now() + 30_000;
+    } catch { /* not a JWT: leave it to the server */ }
+    return expired ? this.refreshToken().pipe(catchError(() => of(null))) : of(null);
   }
 
   fetchMe(): Observable<any> {
@@ -239,7 +255,10 @@ export class AuthService {
     return this.http.post<any>(`${this.BASE}/auth/change-password/`, {
       old_password: oldPassword,
       new_password: newPassword
-    });
+    }).pipe(
+      // Older tokens are revoked by the change; keep this session signed in.
+      tap(res => { if (res?.access) this.storeTokens(res.access, res.refresh); })
+    );
   }
 
 

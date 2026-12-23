@@ -152,6 +152,23 @@ def send_quickorder_sms_task(self, order_id):
         raise self.retry(exc=exc)
 
 
+# ── WhatsApp Tasks ─────────────────────────────────────────────────────────────
+
+@shared_task
+def send_reservation_whatsapp_task(reservation_id):
+    """Tell the customer and customer service about a new Reservation.
+
+    No automatic retry: a retry would repeat whichever message already went out.
+    """
+    from .models import Reservation
+    from .whatsapp import notify_customer, notify_customer_service
+    reservation = Reservation.objects.select_related(
+        'user', 'room_category__estate'
+    ).get(id=reservation_id)
+    notify_customer(reservation)
+    notify_customer_service(reservation)
+
+
 # ── Email Tasks ─────────────────────────────────────────────────────────────────
 
 @shared_task(bind=True, max_retries=3, default_retry_delay=60)

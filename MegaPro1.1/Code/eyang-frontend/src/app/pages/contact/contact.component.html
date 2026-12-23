@@ -142,7 +142,12 @@
                             [class.input-error]="hasError && !contactForm.message"></textarea>
                     </div>
 
-                    <button class="submit-btn" (click)="handleSubmit()">
+                    <div class="error-banner" role="alert" *ngIf="sendError">
+                        <lucide-icon [img]="AlertIcon" class="error-icon"></lucide-icon>
+                        <span>{{ 'contact.error_send' | translate }}</span>
+                    </div>
+
+                    <button class="submit-btn" (click)="handleSubmit()" [disabled]="sending">
                         <lucide-icon [img]="SendIcon" class="btn-icon"></lucide-icon>
                         <span>{{ 'contact.submit_btn' | translate }}</span>
                     </button>

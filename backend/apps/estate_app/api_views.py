@@ -3,7 +3,12 @@ from rest_framework.decorators import api_view, permission_classes, action, pars
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django.db.models import Q
-from django.contrib.auth.hashers import make_password
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+import logging
+import secrets
 from rest_framework_simplejwt.views import TokenObtainPairView
 import uuid as _uuid
 from django.views.decorators.csrf import csrf_exempt
@@ -29,7 +34,18 @@ from .serializers import (
     SupplementSerializer,
     CharacteristicSerializer, EstateCharacteristicSerializer,
 )
-from .permissions import IsVerifiedOwner, IsEyangAdmin, IsOwnerOrAdmin
+from .permissions import (
+    IsVerifiedOwner, IsEyangAdmin, IsOwnerOrAdmin, ManagesEstateOrReadOnly,
+    is_admin, manages_estate,
+)
+from .serializers import AdminUserUpdateSerializer
+from .media import file_url
+from .moderation import check_message
+from .uploads import validate_images
+from .throttles import LoginThrottle, RegisterThrottle, PasswordResetThrottle, PublicFormThrottle, VerifyInvoiceThrottle
+from rest_framework.decorators import throttle_classes
+from rest_framework.exceptions import ValidationError, PermissionDenied
+from rest_framework.permissions import SAFE_METHODS
 from django.utils import timezone
 from django.db.models import Sum, Avg
 from .utils import send_verification_email, send_welcome_email, send_password_reset_email
@@ -43,9 +59,33 @@ try:
 except Exception:
     CELERY_AVAILABLE = False
 
+logger = logging.getLogger(__name__)
+
+
+def _int_param(request, name, default, maximum):
+    try:
+        value = int(request.query_params.get(name, default))
+    except (TypeError, ValueError):
+        return default
+    return max(1, min(value, maximum))
+
+
+def _password_errors(password, user=None):
+    try:
+        validate_password(password, user)
+    except DjangoValidationError as e:
+        return list(e.messages)
+    return []
+
+
+def _tokens_for(user):
+    refresh = MyTokenObtainPairSerializer.get_token(user)
+    return {'access': str(refresh.access_token), 'refresh': str(refresh)}
+
 
 class MyTokenObtainPairView(TokenObtainPairView):
     serializer_class = MyTokenObtainPairSerializer
+    throttle_classes = [LoginThrottle]
 
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
@@ -62,13 +102,16 @@ class MyTokenObtainPairView(TokenObtainPairView):
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
 @parser_classes([MultiPartParser, FormParser, JSONParser])
+@throttle_classes([RegisterThrottle])
 def register_view(request):
     serializer = RegisterSerializer(data=request.data, context={'request': request})
     if not serializer.is_valid():
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    password = serializer.validated_data.get('password', '')
+    if errors := _password_errors(password):
+        return Response({'password': errors}, status=status.HTTP_400_BAD_REQUEST)
     try:
         user = serializer.save()
-        print(f"Registration successful: Created user {user.username} (ID: {user.id})")
         from .utils import log_audit
         log_audit(user=user, action="INSCRIPTION", request=request, result="SUCCESS", details=f"Inscription de l'utilisateur : {user.username} (Rôle: {user.user_type})")
         from .activity_tracker import record_activity, get_user_display_role
@@ -80,9 +123,9 @@ def register_view(request):
             user=user,
             path='/signup',
         )
-    except Exception as e:
-        print(f"Registration FAILED during save: {e}")
-        return Response({'detail': f"Registration persistence error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    except Exception:
+        logger.exception("Registration failed")
+        return Response({'detail': "L'inscription a échoué. Veuillez réessayer."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     try:
         if CELERY_AVAILABLE:
@@ -92,9 +135,7 @@ def register_view(request):
     except Exception as e:
         print(f"Failed to send verification email: {e}")
 
-    refresh = MyTokenObtainPairSerializer.get_token(user)
-    return Response({'access': str(refresh.access_token), 'refresh': str(refresh)},
-                    status=status.HTTP_201_CREATED)
+    return Response(_tokens_for(user), status=status.HTTP_201_CREATED)
 
 
 @api_view(['POST'])
@@ -113,8 +154,8 @@ def verify_email_view(request):
         return Response({'error': 'Invalid user.'}, status=400)
 
     if default_token_generator.check_token(user, token):
-        user.is_verified = True
-        user.save()
+        user.email_verified = True
+        user.save(update_fields=['email_verified'])
         try:
             if CELERY_AVAILABLE:
                 send_welcome_email_task.delay(user.id)
@@ -129,36 +170,33 @@ def verify_email_view(request):
 
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
+@throttle_classes([PasswordResetThrottle])
 def password_reset_request_view(request):
-    email = request.data.get('email')
+    email = (request.data.get('email') or '').strip()
     if not email:
         return Response({'error': 'Email is required.'}, status=400)
 
-    try:
-        user = User.objects.get(email=email)
-        send_password_reset_email(user)
-    except User.DoesNotExist:
-        # Don't reveal that the user does not exist
-        pass
+    # filter(), not get(): legacy accounts may share an address.
+    for user in User.objects.filter(email__iexact=email, is_active=True):
+        try:
+            send_password_reset_email(user)
+        except Exception:
+            logger.exception("Password reset email failed for user %s", user.pk)
 
+    # Same answer whether or not the account exists.
     return Response({'message': 'Si un compte existe avec cet e-mail, un lien de réinitialisation a été envoyé.'})
 
 
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
+@throttle_classes([PasswordResetThrottle])
 def password_reset_confirm_view(request):
-    from django.utils.http import urlsafe_base64_decode
-    from django.contrib.auth.tokens import default_token_generator
-    
     uidb64 = request.data.get('uid')
     token = request.data.get('token')
     new_password = request.data.get('new_password')
 
     if not uidb64 or not token or not new_password:
         return Response({'error': 'Données manquantes.'}, status=400)
-        
-    if len(new_password) < 8:
-        return Response({'error': 'Le nouveau mot de passe doit contenir au moins 8 caractères.'}, status=400)
 
     try:
         uid = urlsafe_base64_decode(uidb64).decode()
@@ -166,13 +204,14 @@ def password_reset_confirm_view(request):
     except (TypeError, ValueError, OverflowError, User.DoesNotExist):
         user = None
 
-    if user is not None and default_token_generator.check_token(user, token):
-        user.set_password(new_password)
-        user.save()
-        return Response({'message': 'Votre mot de passe a été réinitialisé avec succès.'})
-    else:
+    if user is None or not default_token_generator.check_token(user, token):
         return Response({'error': 'Le lien de réinitialisation est invalide ou a expiré.'}, status=400)
+    if errors := _password_errors(new_password, user):
+        return Response({'error': ' '.join(errors)}, status=400)
 
+    user.set_password(new_password)
+    user.save()
+    return Response({'message': 'Votre mot de passe a été réinitialisé avec succès.'})
 
 
 @api_view(['GET', 'PUT', 'PATCH'])
@@ -214,11 +253,12 @@ def change_password_view(request):
         return Response({'detail': 'Les deux champs sont requis.'}, status=status.HTTP_400_BAD_REQUEST)
     if not user.check_password(old_password):
         return Response({'detail': 'Mot de passe actuel incorrect.'}, status=status.HTTP_400_BAD_REQUEST)
-    if len(new_password) < 8:
-        return Response({'detail': 'Le nouveau mot de passe doit contenir au moins 8 caractères.'}, status=status.HTTP_400_BAD_REQUEST)
+    if errors := _password_errors(new_password, user):
+        return Response({'detail': ' '.join(errors)}, status=status.HTTP_400_BAD_REQUEST)
     user.set_password(new_password)
     user.save()
-    return Response({'detail': 'Mot de passe modifié avec succès.'})
+    # Changing the password revokes existing tokens, so hand this session new ones.
+    return Response({'detail': 'Mot de passe modifié avec succès.', **_tokens_for(user)})
 
 
 
@@ -234,8 +274,18 @@ class EstateViewSet(viewsets.ModelViewSet):
             'characteristics_set',
             'room_categories',
             'room_categories__images',
-            'reviews'
+            'room_categories__equipment_set__equipment',
+            'characteristics_set__characteristic',
+            'supplements_set',
+            'quick_orders',
+            'reviews',
         )
+        user = self.request.user
+        if not is_admin(user):
+            visible = Q(is_verified=True, status='published')
+            if user.is_authenticated:
+                visible |= Q(owner=user)
+            qs = qs.filter(visible)
         if self.request.method in permissions.SAFE_METHODS:
             p = self.request.query_params
             if loc := p.get('location'): qs = qs.filter(location__icontains=loc)
@@ -244,13 +294,16 @@ class EstateViewSet(viewsets.ModelViewSet):
             # ── Boolean / Char features ──────────────────────────────────────────
             if gen := p.get('generator'):
                 val = (gen.lower() == 'true' or gen == '1')
-                qs = qs.filter(generator=('1' if val else '0'))
+                has = Q(generator='1') | Q(generator_available=True)
+                qs = qs.filter(has if val else ~has)
             if fog := p.get('forage'):
                 val = (fog.lower() == 'true' or fog == '1')
-                qs = qs.filter(forage=('1' if val else '0'))
+                has = Q(forage='1') | Q(borehole_forage=True)
+                qs = qs.filter(has if val else ~has)
             if rst := p.get('restaurant'):
                 val = (rst.lower() == 'true' or rst == '1')
-                qs = qs.filter(restaurant=('1' if val else '0'))
+                has = Q(restaurant='1') | Q(restaurant_on_site=True)
+                qs = qs.filter(has if val else ~has)
             
             if wifi := p.get('wifi'):      qs = qs.filter(wifi=(wifi.lower() == 'true' or wifi == '1'))
             if tv   := p.get('tv'):        qs = qs.filter(tv=(tv.lower() == 'true' or tv == '1'))
@@ -299,61 +352,41 @@ class EstateViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(instance)
         return Response(serializer.data)
 
-    def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        if not serializer.is_valid():
-            print(f"DEBUG: Estate creation failed. Errors: {serializer.errors}")
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        self.perform_create(serializer)
-        headers = self.get_success_headers(serializer.data)
-        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+    def _requested_owner(self):
+        owner_id = self.request.data.get('owner_id')
+        if not owner_id:
+            return None
+        try:
+            return User.objects.get(pk=owner_id)
+        except (User.DoesNotExist, ValueError, TypeError):
+            raise ValidationError({'owner_id': 'Propriétaire introuvable.'})
 
     def perform_create(self, serializer):
-        try:
-            user = self.request.user
-            if not user.is_authenticated:
-                from rest_framework.exceptions import NotAuthenticated
-                raise NotAuthenticated("Authentification requise.")
+        user = self.request.user
+        if is_admin(user):
+            serializer.save(owner=self._requested_owner() or user, is_verified=True)
+        elif user.user_type == 'owner':
+            # Listed publicly once an admin approves it.
+            serializer.save(owner=user, is_verified=False)
+        else:
+            raise PermissionDenied("Seuls les bailleurs peuvent publier une résidence.")
+        from .utils import log_audit
+        log_audit(user=user, action="CRÉATION_RÉSIDENCE", request=self.request, result="SUCCESS", details=f"Résidence créée : {serializer.instance.name} (ID: {serializer.instance.id})")
 
-            # Default owner to current user
-            owner = user
-            is_verified = False
-
-            # Staff can override owner and auto-verify
-            if user.is_staff or user.is_superuser or user.user_type == 'admin':
-                is_verified = True
-                owner_id = self.request.data.get('owner_id')
-                if owner_id:
-                    try:
-                        owner = User.objects.get(pk=owner_id)
-                    except (User.DoesNotExist, ValueError, TypeError):
-                        pass
-
-            if not owner:
-                from rest_framework.exceptions import ValidationError
-                raise ValidationError({"owner": "Un propriétaire est requis."})
-
-            serializer.save(owner=owner, is_verified=is_verified)
-            from .utils import log_audit
-            log_audit(user=user, action="CRÉATION_RÉSIDENCE", request=self.request, result="SUCCESS", details=f"Résidence créée : {serializer.instance.name} (ID: {serializer.instance.id})")
-        except Exception as e:
-            import traceback
-            print(traceback.format_exc())
-            raise e
+    # Changing what a listing claims to be sends it back to review.
+    REVIEWED_FIELDS = ('name', 'location', 'lat', 'lng', 'description')
 
     def perform_update(self, serializer):
         user = self.request.user
         kwargs = {}
-        if user.is_staff or user.is_superuser:
-            owner_id = self.request.data.get('owner_id')
-            if owner_id:
-                try:
-                    owner = User.objects.get(pk=owner_id)
-                    kwargs['owner'] = owner
-                except (User.DoesNotExist, ValueError, TypeError):
-                    pass
+        if is_admin(user):
+            if owner := self._requested_owner():
+                kwargs['owner'] = owner
         else:
-            kwargs['is_verified'] = False
+            current = serializer.instance
+            data = serializer.validated_data
+            if any(f in data and data[f] != getattr(current, f) for f in self.REVIEWED_FIELDS):
+                kwargs['is_verified'] = False
 
         serializer.save(**kwargs)
         from .utils import log_audit
@@ -364,12 +397,13 @@ class EstateViewSet(viewsets.ModelViewSet):
             parser_classes=[MultiPartParser, FormParser])
     def upload_images(self, request, pk=None):
         estate = self.get_object()
-        if estate.owner != request.user and not request.user.is_staff:
+        if not manages_estate(request.user, estate):
             return Response({'error': 'Non autorise.'}, status=403)
         files = request.FILES.getlist('images')
         if not files:
             return Response({'error': 'Aucune image fournie.'}, status=400)
-        
+        validate_images(files)
+
         import base64
         files_data = []
         for f in files:
@@ -389,7 +423,7 @@ class EstateViewSet(viewsets.ModelViewSet):
             permission_classes=[permissions.IsAuthenticated])
     def delete_image(self, request, pk=None, image_id=None):
         estate = self.get_object()
-        if estate.owner != request.user and not request.user.is_staff:
+        if not manages_estate(request.user, estate):
             return Response({'error': 'Non autorise.'}, status=403)
         try:
             img = EstateImage.objects.get(pk=image_id, estate=estate)
@@ -438,10 +472,10 @@ class EstateViewSet(viewsets.ModelViewSet):
             sups = estate.supplements_set.filter(is_available=True)
             return Response(SupplementSerializer(sups, many=True, context={'request': request}).data)
         # POST
-        if estate.owner != request.user and not request.user.is_staff:
+        if not manages_estate(request.user, estate):
             return Response({'error': 'Non autorisé.'}, status=403)
         serializer = SupplementSerializer(
-            data={**request.data, 'estate': estate.id},
+            data={**{k: request.data.get(k) for k in request.data}, 'estate': estate.id},
             context={'request': request}
         )
         serializer.is_valid(raise_exception=True)
@@ -464,30 +498,26 @@ class EstateViewSet(viewsets.ModelViewSet):
             return Response(EstateCharacteristicSerializer(chars, many=True).data)
             
         # POST / DELETE — only owner or admin
-        if estate.owner != request.user and not request.user.is_staff:
+        if not manages_estate(request.user, estate):
             return Response({'error': 'Non autorisé.'}, status=403)
             
         if request.method == 'DELETE':
             if not char_id:
                 return Response({'error': 'char_id requis dans l\'URL pour la suppression.'}, status=400)
-            try:
-                ec = estate.characteristics_set.filter(characteristic_id=char_id).first()
-                if not ec:
-                    return Response({'error': 'Association introuvable.'}, status=404)
-                ec.delete()
-                return Response(status=204)
-            except Exception as e:
-                return Response({'error': str(e)}, status=400)
-                
+            ec = estate.characteristics_set.filter(characteristic_id=char_id).first()
+            if not ec:
+                return Response({'error': 'Association introuvable.'}, status=404)
+            ec.delete()
+            return Response(status=204)
+
         # POST
-        char_id_body = request.data.get('characteristic')
-        if not char_id_body:
+        char_id_body = str(request.data.get('characteristic') or '')
+        if not char_id_body.isdigit() or not Characteristic.objects.filter(pk=char_id_body).exists():
             return Response({'error': 'characteristic ID requis.'}, status=400)
-        
+
         if estate.characteristics_set.filter(characteristic_id=char_id_body).exists():
             return Response({'error': 'Cette caractéristique est déjà associée.'}, status=400)
-            
-        from .models import EstateCharacteristic
+
         ec = EstateCharacteristic.objects.create(estate=estate, characteristic_id=char_id_body)
         return Response(EstateCharacteristicSerializer(ec).data, status=201)
 
@@ -495,7 +525,7 @@ class EstateViewSet(viewsets.ModelViewSet):
 class RoomCategoryViewSet(viewsets.ModelViewSet):
     queryset = RoomCategory.objects.all().prefetch_related('images', 'equipment_set__equipment')
     serializer_class = RoomCategorySerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [ManagesEstateOrReadOnly]
 
     def get_queryset(self):
         qs = RoomCategory.objects.all().prefetch_related('images', 'equipment_set__equipment')
@@ -543,7 +573,8 @@ class RoomCategoryViewSet(viewsets.ModelViewSet):
         files = request.FILES.getlist('images')
         if not files:
             return Response({'error': 'Aucune image fournie.'}, status=400)
-            
+        validate_images(files)
+
         import base64
         files_data = []
         for f in files:
@@ -563,7 +594,7 @@ class RoomCategoryViewSet(viewsets.ModelViewSet):
             permission_classes=[permissions.IsAuthenticated])
     def delete_image(self, request, pk=None, image_id=None):
         room_cat = self.get_object()
-        if room_cat.estate.owner != request.user and not request.user.is_staff:
+        if not manages_estate(request.user, room_cat.estate):
             return Response({'error': 'Non autorisé.'}, status=403)
         try:
             img = RoomImage.objects.get(pk=image_id, room_category=room_cat)
@@ -574,8 +605,7 @@ class RoomCategoryViewSet(viewsets.ModelViewSet):
         return Response(status=204)
 
 
-    @action(detail=True, methods=['get', 'post'], url_path='equipment',
-            permission_classes=[permissions.IsAuthenticatedOrReadOnly])
+    @action(detail=True, methods=['get', 'post'], url_path='equipment')
     def equipment(self, request, pk=None):
         """GET: list equipment. POST: add equipment item (owner/admin)."""
         room_cat = self.get_object()
@@ -583,10 +613,10 @@ class RoomCategoryViewSet(viewsets.ModelViewSet):
             items = room_cat.equipment_set.select_related('equipment').all()
             return Response(RoomEquipmentReadSerializer(items, many=True).data)
         # POST — only owner or admin
-        if room_cat.estate.owner != request.user and not request.user.is_staff:
+        if not manages_estate(request.user, room_cat.estate):
             return Response({'error': 'Non autorisé.'}, status=403)
         serializer = RoomEquipmentWriteSerializer(
-            data={**request.data, 'room_category': room_cat.id},
+            data={**{k: request.data.get(k) for k in request.data}, 'room_category': room_cat.id},
             context={'request': request}
         )
         serializer.is_valid(raise_exception=True)
@@ -596,10 +626,24 @@ class RoomCategoryViewSet(viewsets.ModelViewSet):
         )
 
 
+class IsAuthorOrAdmin(permissions.BasePermission):
+    def has_object_permission(self, request, view, obj):
+        if request.method in SAFE_METHODS or view.action == 'like':
+            return True
+        return is_admin(request.user) or obj.user_id == request.user.id
+
+
 class ReviewViewSet(viewsets.ModelViewSet):
     queryset = Review.objects.all()
     serializer_class = ReviewSerializer
-    permission_classes = [permissions.AllowAny]
+
+    def get_permissions(self):
+        if self.action in ('list', 'retrieve', 'create'):
+            return [permissions.AllowAny()]
+        return [permissions.IsAuthenticated(), IsAuthorOrAdmin()]
+
+    def get_throttles(self):
+        return [PublicFormThrottle()] if self.action == 'create' else []
 
     def get_serializer_context(self):
         ctx = super().get_serializer_context()
@@ -652,49 +696,67 @@ def get_recommendations(estate, room_category=None):
     return recommendations
 
 
+def _scoped_to_participant(qs, user):
+    """Rows the user submitted, or that concern an estate they own. Admins see all."""
+    if is_admin(user):
+        return qs
+    return qs.filter(Q(user=user) | Q(estate__owner=user))
+
+
+def _change_occupancy(room_category_id, delta):
+    """Take (delta=1) or release (delta=-1) a room under a row lock. False when full."""
+    rc = RoomCategory.objects.select_for_update().get(pk=room_category_id)
+    if delta > 0 and rc.available_rooms < delta:
+        return False
+    rc.occupied_count = max(0, rc.occupied_count + delta)
+    rc.available_rooms = max(0, min(rc.total_rooms, rc.available_rooms - delta))
+    rc.save()
+    return True
+
+
 class QuickOrderViewSet(viewsets.ModelViewSet):
     queryset = QuickOrder.objects.all()
     serializer_class = QuickOrderSerializer
-    permission_classes = [permissions.AllowAny]
-    
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+
+    def get_permissions(self):
+        if self.action == 'create':
+            return [permissions.AllowAny()]
+        if self.action == 'verify_payment':
+            return [IsEyangAdmin()]
+        if self.action == 'partial_update':
+            return [IsEyangAdmin()]
+        return [permissions.IsAuthenticated()]
+
+    def get_throttles(self):
+        return [PublicFormThrottle()] if self.action == 'create' else []
+
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        
+
         room_category = serializer.validated_data.get('room_category')
         estate        = serializer.validated_data.get('estate')
 
-        from django.db import transaction
         with transaction.atomic():
-            if room_category:
-                # Concurrency Row Lock
-                rc = RoomCategory.objects.select_for_update().get(pk=room_category.id)
-                if rc.available_rooms <= 0:
-                    recs = get_recommendations(estate, room_category)
-                    recs_data = EstateSerializer(recs, many=True, context={'request': request}).data
-                    return Response(
-                        {
-                            "error": "FULL",
-                            "detail": "Plus de chambres disponibles dans cette catégorie.",
-                            "recommendations": recs_data
-                        },
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
-                # Atomic inventory decrement safely inside lock
-                rc.occupied_count += 1
-                rc.available_rooms = max(0, rc.available_rooms - 1)
-                rc.available_quantity = rc.available_rooms
-                rc.quantity_available = rc.available_rooms
-                rc.save(update_fields=['occupied_count', 'available_rooms', 'available_quantity', 'quantity_available'])
+            if room_category and not _change_occupancy(room_category.id, 1):
+                recs = get_recommendations(estate, room_category)
+                recs_data = EstateSerializer(recs, many=True, context={'request': request}).data
+                return Response(
+                    {
+                        "error": "FULL",
+                        "detail": "Plus de chambres disponibles dans cette catégorie.",
+                        "recommendations": recs_data
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
+            # Online payment is disabled, so orders are accepted directly and
+            # are never marked as paid.
+            extra = {'status': 'accepted'}
             if request.user.is_authenticated:
-                serializer.validated_data['user'] = request.user
-
-            # ── Direct Order: Skip payment verification ──
-            serializer.validated_data['status'] = 'accepted'
-            serializer.validated_data['is_payment_verified'] = True
-            
-            instance = serializer.save()
+                extra['user'] = request.user
+            instance = serializer.save(**extra)
 
         # SMS + Email notifications — non-blocking, never raises
         try:
@@ -708,44 +770,38 @@ class QuickOrderViewSet(viewsets.ModelViewSet):
 
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
-    def get_serializer_context(self):
-        ctx = super().get_serializer_context()
-        ctx['request'] = self.request
-        return ctx
-
     def get_queryset(self):
         qs = QuickOrder.objects.all().select_related('estate', 'room_category', 'user').order_by('-created_at')
+        user = self.request.user
+        if not user.is_authenticated:
+            return qs.none()
+        qs = _scoped_to_participant(qs, user)
         p = self.request.query_params
-        if p.get('mine') == '1' and self.request.user.is_authenticated:
-            qs = qs.filter(estate__owner=self.request.user)
-        if p.get('client') == '1' and self.request.user.is_authenticated:
-            qs = qs.filter(user=self.request.user)
+        if p.get('mine') == '1':
+            qs = qs.filter(estate__owner=user)
+        if p.get('client') == '1':
+            qs = qs.filter(user=user)
         return qs
 
-    @action(detail=True, methods=['patch'], url_path='accept',
-            permission_classes=[permissions.IsAuthenticated])
+    def perform_destroy(self, instance):
+        with transaction.atomic():
+            if instance.status == 'accepted' and instance.room_category_id:
+                _change_occupancy(instance.room_category_id, -1)
+            instance.delete()
+
+    @action(detail=True, methods=['patch'], url_path='accept')
     def accept(self, request, pk=None):
         order = self.get_object()
-        if order.estate.owner != request.user and not request.user.is_staff:
+        if not manages_estate(request.user, order.estate):
             return Response({'error': 'error.not_authorized'}, status=403)
 
-        if order.status != 'accepted' and order.room_category:
-            from django.db import transaction
-            try:
-                with transaction.atomic():
-                    rc = RoomCategory.objects.select_for_update().get(pk=order.room_category_id)
-                    if rc.available_rooms <= 0:
-                        return Response({'error': 'error.no_availability'}, status=400)
-                    rc.occupied_count += 1
-                    rc.available_rooms = max(0, rc.available_rooms - 1)
-                    rc.save(update_fields=['occupied_count', 'available_rooms', 'available_quantity', 'quantity_available'])
-                    order.status = 'accepted'
-                    order.save(update_fields=['status'])
-            except Exception:
-                return Response({'error': 'error.internal_server_error'}, status=500)
-        else:
-            order.status = 'accepted'
-            order.save(update_fields=['status'])
+        with transaction.atomic():
+            order = QuickOrder.objects.select_for_update().get(pk=order.pk)
+            if order.status != 'accepted':
+                if order.room_category_id and not _change_occupancy(order.room_category_id, 1):
+                    return Response({'error': 'error.no_availability'}, status=400)
+                order.status = 'accepted'
+                order.save(update_fields=['status'])
 
         try:
             from .utils import _run_task
@@ -757,23 +813,18 @@ class QuickOrderViewSet(viewsets.ModelViewSet):
 
         return Response(QuickOrderSerializer(order, context={'request': request}).data)
 
-    @action(detail=True, methods=['patch'], url_path='reject',
-            permission_classes=[permissions.IsAuthenticated])
+    @action(detail=True, methods=['patch'], url_path='reject')
     def reject(self, request, pk=None):
         order = self.get_object()
-        if order.estate.owner != request.user and not request.user.is_staff:
+        if not manages_estate(request.user, order.estate):
             return Response({'error': 'error.not_authorized'}, status=403)
 
-        if order.status == 'accepted' and order.room_category:
-            from django.db import transaction
-            with transaction.atomic():
-                rc = RoomCategory.objects.select_for_update().get(pk=order.room_category_id)
-                rc.occupied_count = max(0, rc.occupied_count - 1)
-                rc.available_rooms = min(rc.total_rooms, rc.available_rooms + 1)
-                rc.save(update_fields=['occupied_count', 'available_rooms', 'available_quantity', 'quantity_available'])
-
-        order.status = 'rejected'
-        order.save(update_fields=['status'])
+        with transaction.atomic():
+            order = QuickOrder.objects.select_for_update().get(pk=order.pk)
+            if order.status == 'accepted' and order.room_category_id:
+                _change_occupancy(order.room_category_id, -1)
+            order.status = 'rejected'
+            order.save(update_fields=['status'])
 
         try:
             from .utils import _run_task
@@ -786,7 +837,6 @@ class QuickOrderViewSet(viewsets.ModelViewSet):
         return Response(QuickOrderSerializer(order, context={'request': request}).data)
 
     @action(detail=True, methods=['post'], url_path='upload-receipt',
-            permission_classes=[permissions.IsAuthenticated],
             parser_classes=[MultiPartParser, FormParser])
     def upload_receipt(self, request, pk=None):
         order = self.get_object()
@@ -796,15 +846,15 @@ class QuickOrderViewSet(viewsets.ModelViewSet):
         file = request.FILES.get('receipt')
         if not file:
             return Response({'error': 'Aucun fichier fourni.'}, status=400)
-        
+        validate_images([file])
+
         order.receipt = file
         order.status  = 'paid' # Moves to 'paid' but awaiting admin validation
         order.save(update_fields=['receipt', 'status'])
         
         return Response(QuickOrderSerializer(order, context={'request': request}).data)
 
-    @action(detail=True, methods=['post'], url_path='verify-payment',
-            permission_classes=[permissions.IsAdminUser])
+    @action(detail=True, methods=['post'], url_path='verify-payment')
     def verify_payment(self, request, pk=None):
         order = self.get_object()
         action_type = request.data.get('action') # 'approve' or 'reject'
@@ -853,18 +903,25 @@ class QuickOrderViewSet(viewsets.ModelViewSet):
 class ContactRequestViewSet(viewsets.ModelViewSet):
     queryset = ContactRequest.objects.all()
     serializer_class = ContactRequestSerializer
-    permission_classes = [permissions.AllowAny]
 
-    def get_serializer_context(self):
-        ctx = super().get_serializer_context()
-        ctx['request'] = self.request
-        return ctx
+    def get_permissions(self):
+        if self.action == 'create':
+            return [permissions.AllowAny()]
+        if self.action in ('update', 'partial_update'):
+            return [IsEyangAdmin()]
+        return [permissions.IsAuthenticated()]
+
+    def get_throttles(self):
+        return [PublicFormThrottle()] if self.action == 'create' else []
 
     def get_queryset(self):
-        qs = ContactRequest.objects.all().order_by('-submitted_at')
-        p = self.request.query_params
-        if p.get('client') == '1' and self.request.user.is_authenticated:
-            qs = qs.filter(user=self.request.user)
+        qs = ContactRequest.objects.all().select_related('estate').order_by('-submitted_at')
+        user = self.request.user
+        if not user.is_authenticated:
+            return qs.none()
+        qs = _scoped_to_participant(qs, user)
+        if self.request.query_params.get('client') == '1':
+            qs = qs.filter(user=user)
         return qs
 
     def create(self, request, *args, **kwargs):
@@ -878,6 +935,7 @@ class ContactRequestViewSet(viewsets.ModelViewSet):
 class ConversationViewSet(viewsets.ModelViewSet):
     serializer_class = ConversationSerializer
     permission_classes = [permissions.IsAuthenticated]
+    http_method_names = ['get', 'post', 'delete', 'head', 'options']
 
     def get_serializer_class(self):
         if self.action == 'retrieve':
@@ -903,10 +961,14 @@ class ConversationViewSet(viewsets.ModelViewSet):
         if not estate_id or not owner_id:
             return Response({'error': 'estate_id and owner_id are required.'}, status=400)
         try:
-            estate = Estate.objects.get(pk=estate_id)
-            owner = User.objects.get(pk=owner_id)
-        except (Estate.DoesNotExist, User.DoesNotExist):
+            estate = Estate.objects.select_related('owner').get(pk=estate_id)
+        except (Estate.DoesNotExist, ValueError, TypeError):
             return Response({'error': 'Estate or owner not found.'}, status=404)
+        owner = estate.owner
+        if str(owner.pk) != str(owner_id):
+            return Response({'error': 'Estate or owner not found.'}, status=404)
+        if owner == request.user:
+            return Response({'error': 'Vous êtes le propriétaire de cette résidence.'}, status=400)
         conv, created = Conversation.objects.get_or_create(client=request.user, owner=owner, estate=estate)
         serializer = self.get_serializer(conv)
         return Response(serializer.data,
@@ -919,45 +981,8 @@ class ConversationViewSet(viewsets.ModelViewSet):
         if not text:
             return Response({'error': 'Message text is required.'}, status=400)
 
-        import re
-        
-        # Regex to detect emails
-        email_pattern = r'[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+'
-        if re.search(email_pattern, text):
-            return Response(
-                {
-                    'error': 'BANNED_CONTENT',
-                    'message': '⛔ L\'envoi d\'adresses email est strictement interdit pour des raisons de sécurité.'
-                },
-                status=400
-            )
-            
-        # Regex to detect phone numbers (at least 8 consecutive digits, allowing spaces, dashes, dots, plus)
-        phone_pattern = r'(\+?\d[\s\-\.]*){8,}'
-        if re.search(phone_pattern, text):
-            return Response(
-                {
-                    'error': 'BANNED_CONTENT',
-                    'message': '⛔ L\'envoi de numéros de téléphone est strictement interdit pour des raisons de sécurité.'
-                },
-                status=400
-            )
-
-        # ── Banned word filter ──────────────────────────────────────────────
-        text_lower = text.lower()
-        banned_words = BannedWord.objects.values_list('word', flat=True)
-        for word in banned_words:
-            if word.lower() in text_lower:
-                return Response(
-                    {
-                        'error': 'BANNED_WORD',
-                        'message': (
-                            '⛔ Votre message a été bloqué car il contient un terme interdit. '
-                            'Le message n\'a pas été envoyé. C\'est interdit ici.'
-                        ),
-                    },
-                    status=400,
-                )
+        if problem := check_message(text):
+            return Response({'error': problem[0], 'message': problem[1]}, status=400)
 
         msg = Message.objects.create(conversation=conv, sender=request.user, text=text)
         conv.save()
@@ -1118,7 +1143,11 @@ def admin_bookings_view(request):
     if request.method == 'DELETE':
         bid = request.query_params.get('id')
         try:
-            QuickOrder.objects.get(pk=bid).delete()
+            with transaction.atomic():
+                order = QuickOrder.objects.get(pk=bid)
+                if order.status == 'accepted' and order.room_category_id:
+                    _change_occupancy(order.room_category_id, -1)
+                order.delete()
             return Response({'deleted': True})
         except QuickOrder.DoesNotExist:
             return Response({'error': 'Reservation introuvable.'}, status=404)
@@ -1131,7 +1160,7 @@ def admin_bookings_view(request):
             'status': o.status, 'created_at': o.created_at.isoformat(),
             'user_email': o.user.email if o.user else None,
             'is_payment_verified': o.is_payment_verified,
-            'receipt': request.build_absolute_uri(o.receipt.url) if o.receipt else None
+            'receipt': file_url(o.receipt, request)
         })
     return Response(result)
 
@@ -1200,7 +1229,7 @@ def admin_users_view(request):
                        'color': color_map.get(role, '#64748B'),
                        'joined': u.date_joined.isoformat(),
                        'is_verified': u.is_verified,
-                       'id_card': request.build_absolute_uri(u.id_card.url) if u.id_card else None,
+                       'id_card': file_url(u.id_card, request),
                        'phone': u.contact})
     return Response(result)
 
@@ -1216,7 +1245,10 @@ def admin_quick_create_owner_view(request):
     full_name = (request.data.get('full_name') or '').strip()
     phone = (request.data.get('phone') or '').strip()
     email = (request.data.get('email') or '').strip().lower()
-    raw_pwd = (request.data.get('password') or '').strip() or 'Bailleur2026!'
+    supplied_pwd = (request.data.get('password') or '').strip()
+    raw_pwd = supplied_pwd or secrets.token_urlsafe(9)
+    if supplied_pwd and (errors := _password_errors(supplied_pwd)):
+        return Response({'error': ' '.join(errors)}, status=400)
 
     if not full_name:
         return Response({'error': 'Le nom du bailleur est requis.'}, status=400)
@@ -1267,6 +1299,8 @@ def admin_quick_create_owner_view(request):
         'type': 'Owner',
         'active': True,
         'is_verified': True,
+        # Shown once so the admin can hand it over; only a hash is stored.
+        'temporary_password': None if supplied_pwd else raw_pwd,
     }, status=201)
 
 
@@ -1310,44 +1344,15 @@ def admin_update_user_view(request, user_id):
         user = User.objects.get(pk=user_id)
     except User.DoesNotExist:
         return Response({'error': 'Utilisateur introuvable.'}, status=404)
-    if 'first_name' in request.data: user.first_name = request.data['first_name']
-    if 'last_name' in request.data: user.last_name = request.data['last_name']
-    if 'email' in request.data: user.email = request.data['email']
-    if 'password' in request.data and request.data['password']:
-        user.password = make_password(request.data['password'])
-    
-    if 'role' in request.data:
-        role = request.data['role']
-        if role in ('Admin', 'admin'):
-            user.is_staff = True
-            user.is_superuser = True
-            user.user_type = 'admin'
-        elif role in ('Owner', 'owner', 'Proprietaire'):
-            user.is_staff = False
-            user.is_superuser = False
-            user.user_type = 'owner'
-        elif role in ('Student', 'student', 'Etudiant'):
-            user.is_staff = False
-            user.is_superuser = False
-            user.user_type = 'visitor'
-            user.visitor_category = '1'
-        elif role in ('Parent', 'parent'):
-            user.is_staff = False
-            user.is_superuser = False
-            user.user_type = 'visitor'
-            user.visitor_category = '2'
-        elif role in ('Resident', 'resident'):
-            user.is_staff = False
-            user.is_superuser = False
-            user.user_type = 'visitor'
-            user.visitor_category = '3'
-        elif role in ('Visiteur', 'visiteur', 'Visitor', 'visitor'):
-            user.is_staff = False
-            user.is_superuser = False
-            user.user_type = 'visitor'
-            user.visitor_category = '4'
-
-    user.save()
+    role = request.data.get('role')
+    if user == request.user and role and role != 'Admin':
+        return Response({'error': 'Vous ne pouvez pas retirer vos propres droits.'}, status=400)
+    data = {k: request.data.get(k) for k in ('first_name', 'last_name', 'email', 'password', 'role') if k in request.data}
+    serializer = AdminUserUpdateSerializer(user, data=data, partial=True)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    from .utils import log_audit
+    log_audit(user=request.user, action="MODIFICATION_UTILISATEUR", request=request, details=f"Compte {user.pk} modifié ({', '.join(data)})")
     return Response({'id': user.id, 'name': f"{user.first_name} {user.last_name}".strip() or user.username,
                      'email': user.email, 'is_active': user.is_active})
 
@@ -1370,7 +1375,8 @@ from .models import Notification
 from .serializers import NotificationSerializer
 
 
-class NotificationViewSet(viewsets.ModelViewSet):
+class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
+    """Notifications are created by the server only; users read them and mark them read."""
     serializer_class = NotificationSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -1397,6 +1403,8 @@ from .services import accept_reservation, reject_reservation, cancel_reservation
 class ReservationViewSet(viewsets.ModelViewSet):
     serializer_class   = ReservationSerializer
     permission_classes = [permissions.IsAuthenticated]
+    # State changes go through accept / reject / cancel, which keep room counts right.
+    http_method_names  = ['get', 'post', 'head', 'options']
 
     def get_serializer_context(self):
         ctx = super().get_serializer_context()
@@ -1415,11 +1423,9 @@ class ReservationViewSet(viewsets.ModelViewSet):
                 'invoice',
             )
         )
-        if user.is_staff or user.is_superuser or user.user_type == 'admin':
-            return qs.order_by('-created_at')
-        if user.user_type == 'owner':
-            return qs.filter(room_category__estate__owner=user).order_by('-created_at')
-        return qs.filter(user=user).order_by('-created_at')
+        if not is_admin(user):
+            qs = qs.filter(Q(user=user) | Q(room_category__estate__owner=user))
+        return qs.order_by('-created_at')
 
     def _get_unscoped_reservation(self, pk):
         """
@@ -1488,9 +1494,7 @@ class ReservationViewSet(viewsets.ModelViewSet):
         try:
             inv = reservation.invoice
             if inv and inv.pdf_file:
-                url = inv.pdf_file.url
-                if not url.startswith('http'):
-                    url = request.build_absolute_uri(url)
+                url = file_url(inv.pdf_file, request)
                 return Response({'bill_url': url, 'invoice_id': inv.invoice_id})
         except Exception:
             pass
@@ -1510,17 +1514,47 @@ class InvoiceViewSet(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         user = self.request.user
         qs = Invoice.objects.all().select_related('reservation__room_category__estate', 'reservation__user')
-        if user.is_staff or user.is_superuser or user.user_type == 'admin':
-            return qs
-        if user.user_type == 'owner':
-            return qs.filter(reservation__room_category__estate__owner=user)
-        return qs.filter(reservation__user=user)
+        if not is_admin(user):
+            qs = qs.filter(Q(reservation__user=user) | Q(reservation__room_category__estate__owner=user))
+        if number := self.request.query_params.get('invoice_id'):
+            qs = qs.filter(invoice_id=number)
+        return qs
+
+    @action(detail=False, methods=['get'], url_path='verify',
+            permission_classes=[permissions.AllowAny],
+            throttle_classes=[VerifyInvoiceThrottle])
+    def verify(self, request):
+        """Public authenticity check for the QR code printed on an invoice."""
+        number = (request.query_params.get('invoice_id') or '').strip()
+        invoice = Invoice.objects.select_related(
+            'reservation__room_category__estate', 'reservation__user'
+        ).filter(invoice_id=number).first()
+        if not invoice:
+            return Response({'valid': False}, status=404)
+        tenant = invoice.reservation.user
+        initials = ' '.join(f'{p[0].upper()}.' for p in tenant.get_full_name().split())
+        return Response({
+            'valid': True,
+            'invoice_id': invoice.invoice_id,
+            'estate_name': invoice.reservation.room_category.estate.name,
+            'client_name': initials or '—',
+            'total_amount': invoice.total_amount,
+            'status': invoice.status,
+            'created_at': invoice.created_at.isoformat(),
+        })
 
 
 class EquipmentViewSet(viewsets.ModelViewSet):
     queryset           = Equipment.objects.all().order_by('part_name')
     serializer_class   = EquipmentSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+    def get_permissions(self):
+        # A shared catalogue: owners may add to it, only admins may change it.
+        if self.action in ('list', 'retrieve'):
+            return [permissions.AllowAny()]
+        if self.action == 'create':
+            return [IsVerifiedOwner()]
+        return [IsEyangAdmin()]
 
     def create(self, request, *args, **kwargs):
         name = request.data.get('part_name')
@@ -1538,7 +1572,7 @@ class EquipmentViewSet(viewsets.ModelViewSet):
 class SupplementViewSet(viewsets.ModelViewSet):
     queryset           = Supplement.objects.all().select_related('estate')
     serializer_class   = SupplementSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [ManagesEstateOrReadOnly]
 
     def get_serializer_context(self):
         ctx = super().get_serializer_context()
@@ -1559,7 +1593,7 @@ class SupplementViewSet(viewsets.ModelViewSet):
 class RoomEquipmentViewSet(viewsets.ModelViewSet):
     queryset           = RoomEquipment.objects.all().select_related('room_category', 'equipment')
     serializer_class   = RoomEquipmentWriteSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [ManagesEstateOrReadOnly]
 
 
 class CharacteristicViewSet(viewsets.ModelViewSet):
@@ -1569,7 +1603,9 @@ class CharacteristicViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ('list', 'retrieve'):
             return [permissions.AllowAny()]
-        return [permissions.IsAuthenticated(), IsVerifiedOwner()]
+        if self.action == 'create':
+            return [IsVerifiedOwner()]
+        return [IsEyangAdmin()]
 
     def create(self, request, *args, **kwargs):
         name = request.data.get('name')
@@ -1722,7 +1758,7 @@ def admin_system_logs_view(request):
     """Liste paginée des logs système (erreurs, warnings, infos)."""
     level    = request.query_params.get('level', '')       # ERROR, WARNING, INFO…
     category = request.query_params.get('category', '')    # server, websocket, email…
-    limit    = int(request.query_params.get('limit', 50))
+    limit    = _int_param(request, 'limit', 50, 500)
 
     qs = SystemLog.objects.order_by('-created_at')
     if level:
@@ -1748,7 +1784,7 @@ def admin_audit_logs_view(request):
     """Liste paginée des logs d'audit (connexions, actions utilisateurs)."""
     action_filter = request.query_params.get('action', '')
     result_filter = request.query_params.get('result', '')  # SUCCESS ou FAILURE
-    limit         = int(request.query_params.get('limit', 50))
+    limit         = _int_param(request, 'limit', 50, 500)
 
     qs = AuditLog.objects.select_related('user').order_by('-created_at')
     if action_filter:

@@ -2,6 +2,8 @@ from datetime import timedelta
 from django.db.models import Count, Q
 from django.db.models.functions import TruncDate, ExtractHour
 from django.utils import timezone
+from rest_framework.decorators import throttle_classes
+from .throttles import ActivityThrottle
 from rest_framework import permissions, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
@@ -76,6 +78,7 @@ def _estate_image_url(estate, request) -> str | None:
 
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
+@throttle_classes([ActivityThrottle])
 def track_activity_view(request):
     """Public lightweight ingestion endpoint for visitor & user activity tracking."""
     data = request.data or {}

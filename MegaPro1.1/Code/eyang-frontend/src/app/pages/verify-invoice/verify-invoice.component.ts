@@ -31,11 +31,11 @@ export class VerifyInvoiceComponent implements OnInit {
   ngOnInit(): void {
     this.invoiceId = this.route.snapshot.paramMap.get('id') ?? '';
     if (!this.invoiceId) { this.notFound = true; this.isLoading.set(false); return; }
-    this.http.get<any[]>(`${environment.apiUrl}/invoices/?invoice_id=${this.invoiceId}`)
+    this.http.get<any>(`${environment.apiUrl}/invoices/verify/`, { params: { invoice_id: this.invoiceId } })
       .pipe(catchError(() => of(null)))
       .subscribe(res => {
-        if (res && Array.isArray(res) && res.length > 0) {
-          this.invoice = res[0];
+        if (res?.valid) {
+          this.invoice = res;
         } else {
           this.notFound = true;
         }

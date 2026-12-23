@@ -260,11 +260,6 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
   searchAddressQuery = '';
   removedImageIds: number[] = [];
 
-  // ── Leaflet estate map (owner "Carte" view) ────────────────
-  showEstateMap = false;
-  private estateMap?: L.Map;
-  private estateMarkerLayer?: L.LayerGroup;
-
   // ── Room management ────────────────────────────────────────
   showRoomModal = false;
   selectedEstateForRooms: Estate | null = null;
@@ -443,7 +438,6 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
   ngOnDestroy(): void {
     this.subs.forEach(s => s.unsubscribe());
     this.pollSub?.unsubscribe();
-    this.destroyEstateMap();
   }
 
   ngAfterViewChecked(): void {
@@ -496,10 +490,6 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
         this.myEstates = e;
         this.resetEstatePage();
         this.isLoading = false;
-        // Refresh estate map markers if the map is already open
-        if (this.showEstateMap && this.estateMarkerLayer) {
-          this.renderEstateMapMarkers();
-        }
         this.cdr.detectChanges();
       },
       error: () => { this.isLoading = false; this.cdr.detectChanges(); }
@@ -545,127 +535,6 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   getOwnerConvColor(conv: Conversation): string {
     return this.getConvColor(conv);
-  }
-
-  // ══════════════════════════════════════════════════════════
-  //  ESTATE MAP  (owner "Carte" toggle in Mes logements tab)
-  // ══════════════════════════════════════════════════════════
-
-  /**
-   * Toggle the Leaflet estate overview map.
-   * Works like the home-page map: real tiles + image-rich markers.
-   */
-  toggleEstateMap(): void {
-    this.showEstateMap = !this.showEstateMap;
-    if (this.showEstateMap) {
-      // Allow the *ngIf element to render first
-      setTimeout(() => this.initEstateMap(), 200);
-    } else {
-      this.destroyEstateMap();
-    }
-  }
-
-  private initEstateMap(): void {
-    const el = document.getElementById('estate-map');
-    if (!el || this.estateMap) return;
-
-    this.estateMap = L.map(el, {
-      center: EYANG_CENTER,
-      zoom: 15,
-      zoomControl: true,
-      attributionControl: false,
-    });
-
-    L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap France | © OpenStreetMap contributors',
-      maxZoom: 20,
-    }).addTo(this.estateMap);
-
-    L.control.attribution({ position: 'bottomright', prefix: '© OSM' }).addTo(this.estateMap);
-
-    this.estateMarkerLayer = L.layerGroup().addTo(this.estateMap);
-    this.renderEstateMapMarkers();
-  }
-
-  private renderEstateMapMarkers(): void {
-    if (!this.estateMap || !this.estateMarkerLayer) return;
-    this.estateMarkerLayer.clearLayers();
-
-    this.myEstates.forEach(estate => {
-      const lat = estate.lat && estate.lat !== 0 ? estate.lat : EYANG_CENTER[0];
-      const lng = estate.lng && estate.lng !== 0 ? estate.lng : EYANG_CENTER[1];
-
-      const coverImg = estate.images?.[0]?.image ?? '';
-      const priceK   = estate.price >= 1_000_000
-        ? `${(estate.price / 1_000_000).toFixed(1)}M`
-        : `${Math.round(estate.price / 1_000)}k`;
-
-      const statusColor = estate.status === 'published' ? '#10B981'
-        : estate.status === 'draft' ? '#6B7280' : '#000';
-
-      // Photo-card marker (matches home-page emk style)
-      const imgBlock = coverImg
-        ? `<img src="${coverImg}" alt="${estate.name.replace(/"/g, '&quot;')}"
-               style="width:100%;height:52px;object-fit:cover;display:block;border-radius:8px 8px 0 0">`
-        : `<div style="height:52px;background:#E2E8F0;border-radius:8px 8px 0 0;
-               display:flex;align-items:center;justify-content:center;font-size:22px">🏠</div>`;
-
-      const ratingStr = (estate.average_rating?.value ?? 0) > 0
-        ? `<span style="float:right;font-size:9px;color:#F59E0B">★ ${estate.average_rating.value.toFixed(1)}</span>`
-        : '';
-
-      const icon = L.divIcon({
-        className: '',
-        html: `<div style="width:96px;background:#fff;border-radius:8px;
-                    box-shadow:0 3px 16px rgba(0,0,0,.22);overflow:hidden;cursor:pointer;
-                    border:2px solid ${statusColor}">
-                 ${imgBlock}
-                 <div style="padding:3px 6px 4px">
-                   <div style="font-size:9px;font-weight:700;color:#1E293B;
-                               white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-                     ${estate.name}
-                   </div>
-                   <div class="conv-row__estate">
-                     ${priceK} ${this.translate.instant('housing.currency')}${ratingStr}
-                   </div>
-                 </div>
-               </div>`,
-        iconSize:   [96, 82],
-        iconAnchor: [48, 82],
-      });
-
-      const statusLabel = estate.status === 'published' ? this.translate.instant('dashboard.status_published')
-        : estate.status === 'draft' ? this.translate.instant('dashboard.status_draft') : this.translate.instant('dashboard.status_archived');
-
-      const marker = L.marker([lat, lng], { icon });
-      marker.bindPopup(
-        `<div style="min-width:160px">
-           ${coverImg ? `<img src="${coverImg}" style="width:100%;height:80px;object-fit:cover;border-radius:6px;margin-bottom:6px">` : ''}
-           <b style="font-size:13px">${estate.name}</b><br>
-           <span style="font-size:11px;color:#64748B">📍 ${estate.location}</span><br>
-           <span style="font-size:11px;font-weight:600;color:#1E293B">
-            ${this.formatPrice(estate.price)}${this.translate.instant('dashboard.per_month') }
-           </span><br>
-           <span style="font-size:10px;color:${statusColor};font-weight:600">${statusLabel}</span>
-         </div>`,
-        { maxWidth: 200, className: 'estate-popup' }
-      );
-      marker.addTo(this.estateMarkerLayer!);
-    });
-
-    // Fit map to all markers if there are estates with coords
-    const coords = this.myEstates
-      .filter(e => e.lat && e.lat !== 0 && e.lng && e.lng !== 0)
-      .map(e => [e.lat!, e.lng!] as L.LatLngTuple);
-    if (coords.length > 1) {
-      this.estateMap.fitBounds(L.latLngBounds(coords), { padding: [30, 30], maxZoom: 16 });
-    }
-  }
-
-  private destroyEstateMap(): void {
-    this.estateMap?.remove();
-    this.estateMap        = undefined;
-    this.estateMarkerLayer = undefined;
   }
 
   // ══════════════════════════════════════════════════════════

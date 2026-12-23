@@ -35,7 +35,7 @@
                     <span class="detail-value">{{ formatDate(owner.joined) }}</span>
                 </div>
 
-                <div class="id-preview-box mt-4" (click)="viewIdCard(owner)">
+                <div class="id-preview-box mt-4" (click)="viewIdCard(owner)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
                     <lucide-icon [img]="EyeIcon" class="icon-xs"></lucide-icon>
                     {{ 'admin.view_id' | translate }}
                 </div>

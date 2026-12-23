@@ -31,3 +31,6 @@ db.sqlite3
 # Eyang specific
 .public/assets/images/Estate Images/
 MegaPro1.1/Code/eyang-frontend/public/assets/images/Estate Images/
+# Local databases
+backend/local_test.db
+*.sqlite3

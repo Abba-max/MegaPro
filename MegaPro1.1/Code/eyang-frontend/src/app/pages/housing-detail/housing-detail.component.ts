@@ -78,6 +78,11 @@ readonly DropletIcon      = Droplet;
   errorMessage  = '';
   isSubmitting  = false;
   submitSuccess = false;
+  whatsappUrl: string | null = null;
+  /** The booking modal scrolls: bring the next actions into view once they render. */
+  @ViewChild('bookingDone') set bookingDone(button: ElementRef<HTMLElement> | undefined) {
+    button?.nativeElement.scrollIntoView({ block: 'end' });
+  }
 
   // ── Review "show more" ──────────────────────────────────
   readonly REVIEWS_PER_PAGE = 3;
@@ -251,8 +256,14 @@ private loadSupplementsAndCharacteristics(estateId: number): void {
     const today = new Date();
     const nextMonth = new Date();
     nextMonth.setMonth(today.getMonth() + 1);
-    this.contactForm.checkIn = today.toISOString().split('T')[0];
-    this.contactForm.checkOut = nextMonth.toISOString().split('T')[0];
+    this.contactForm.checkIn = this.toDateInput(today);
+    this.contactForm.checkOut = this.toDateInput(nextMonth);
+  }
+
+  /** yyyy-MM-dd in local time; toISOString() is UTC and can give yesterday. */
+  private toDateInput(d: Date): string {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   }
 
   private getEquipmentsWithIcons(h: Estate): any[] {
@@ -592,7 +603,15 @@ private loadSupplementsAndCharacteristics(estateId: number): void {
       this.tracker.trackContactClick(this.housing.id, this.housing.name, 'booking_modal');
     }
   }
-  closeContact(): void { this.showContactModal = false; }
+  closeContact(): void {
+    this.showContactModal = false;
+    this.submitSuccess = false;
+    this.whatsappUrl = null;
+  }
+  goToBookings(): void {
+    this.closeContact();
+    this.router.navigate(['/dashboard']);
+  }
   openLogin(): void { this.router.navigate(['/login']); }
 
   // ── Reservation submit ────────────────────────────────────
@@ -612,20 +631,16 @@ private loadSupplementsAndCharacteristics(estateId: number): void {
       num_rooms:      1,
       selected_supplements: [] // Optional for now
     }).subscribe({
-      next: () => {
+      next: (reservation) => {
         this.isSubmitting  = false;
         this.submitSuccess = true;
+        this.whatsappUrl   = reservation.whatsapp_url ?? null;
         this.showToast('Réservation effectuée ! Votre facture sera générée après acceptation par le propriétaire.', 'success');
-        setTimeout(() => {
-          this.closeContact();
-          this.submitSuccess = false;
-          // Optionally redirect to dashboard to see the reservation
-          this.router.navigate(['/dashboard']);
-        }, 2200);
       },
       error: (err) => {
         this.isSubmitting = false;
-        const msg = err.error?.error || 'Erreur lors de la réservation. Veuillez réessayer.';
+        const first = Object.values(err.error ?? {}).flat()[0];
+        const msg = typeof first === 'string' ? first : 'Erreur lors de la réservation. Veuillez réessayer.';
         this.showToast(msg, 'error');
       }
     });

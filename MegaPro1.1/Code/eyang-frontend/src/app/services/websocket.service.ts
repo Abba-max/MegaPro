@@ -105,7 +105,7 @@ export class WebSocketService implements OnDestroy {
           this.notifReconnectAttempts++;
           setTimeout(() => {
             if (this.auth.isAuthenticated() && !this.intentionalNotifClose) {
-              this.connectNotifications();
+              this.auth.ensureFreshToken().subscribe(() => this.connectNotifications());
             }
           }, delay);
         };
@@ -199,7 +199,7 @@ export class WebSocketService implements OnDestroy {
           this.chatReconnectAttempts++;
           setTimeout(() => {
             if (closedConvId && !this.intentionalChatClose && this.auth.isAuthenticated()) {
-              this.connectChat(closedConvId);
+              this.auth.ensureFreshToken().subscribe(() => this.connectChat(closedConvId));
             }
           }, delay);
         };

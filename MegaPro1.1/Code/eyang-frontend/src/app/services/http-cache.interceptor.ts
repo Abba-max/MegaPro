@@ -24,18 +24,18 @@ export const httpCacheInterceptor: HttpInterceptorFn = (
     return next(req);
   }
 
-  // Never cache live admin, auth, notifications, or online presence endpoints
-  if (
-    req.headers.has('X-Bypass-Cache') ||
-    req.url.includes('/admin/') ||
-    req.url.includes('/auth/me') ||
-    req.url.includes('/notifications/') ||
-    req.url.includes('/online-users/')
-  ) {
+  // Only slow-changing catalogue data is cached. Bookings, messages and other
+  // personal data must always be fresh.
+  const cacheable =
+    /\/api\/(estates|room-categories|stats|characteristics|equipment|supplements|reviews)\//.test(req.url) &&
+    !/[?&](mine|client)=/.test(req.urlWithParams) &&
+    !req.headers.has('X-Bypass-Cache');
+  if (!cacheable) {
     return next(req);
   }
 
-  const cacheKey = req.urlWithParams;
+  // Responses differ by account, so the token is part of the key.
+  const cacheKey = `${localStorage.getItem('access_token')?.slice(-24) ?? 'anon'}|${req.urlWithParams}`;
   const cached = cache.get(cacheKey);
 
   if (cached && cached.expiry > Date.now()) {

@@ -20,7 +20,8 @@ class User(AbstractUser):
         choices=(("1", "Student"), ("2", "Parent"), ("3", "Local resident"), ("4", "Visitor")),
         null=True, blank=True
     )
-    is_verified = models.BooleanField(default=False)
+    is_verified = models.BooleanField(default=False, help_text="Identity approved by an admin.")
+    email_verified = models.BooleanField(default=False)
     id_card = models.ImageField(upload_to='id_cards/', null=True, blank=True)
 
     class Meta(AbstractUser.Meta):
@@ -262,7 +263,7 @@ class ContactRequest(models.Model):
                                       null=True, blank=True, related_name='contact_requests')
     name         = models.CharField(max_length=255)
     email        = models.EmailField()
-    phone        = models.CharField(max_length=20)
+    phone        = models.CharField(max_length=20, blank=True)
     message      = models.TextField(default="")
     submitted_at = models.DateTimeField(auto_now_add=True)
 

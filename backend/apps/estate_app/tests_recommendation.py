@@ -57,7 +57,7 @@ class RecommendationAndPaymentTests(APITestCase):
         order_id = resp.data['id']
 
         # 1. Upload receipt
-        receipt_file = SimpleUploadedFile("receipt.jpg", b"fake_image_content", content_type="image/jpeg")
+        receipt_file = SimpleUploadedFile("receipt.gif", b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04\x00\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;", content_type="image/gif")
         resp = self.client.post(f'/api/orders/{order_id}/upload-receipt/', {'receipt': receipt_file}, format='multipart')
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.data['status'], 'paid')

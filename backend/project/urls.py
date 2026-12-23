@@ -3,6 +3,7 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from apps.estate_app.media import serve_media
 from rest_framework_simplejwt.views import TokenRefreshView
 from apps.estate_app.api_views import MyTokenObtainPairView
 from django.views.generic import TemplateView
@@ -21,6 +22,9 @@ urlpatterns = [
     re_path(r'^(?!api|admin|static|media).*$', TemplateView.as_view(template_name='index.html')),
 ]
 
+# Local storage: served by Django in every environment, with private files signed.
+if not settings.USE_CLOUDINARY:
+    urlpatterns.insert(0, re_path(r'^media/(?P<path>.+)$', serve_media))
+
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL,  document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

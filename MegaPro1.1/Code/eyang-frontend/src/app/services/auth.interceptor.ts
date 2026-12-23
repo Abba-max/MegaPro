@@ -27,7 +27,8 @@ export const authInterceptor: HttpInterceptorFn = (
 
   return next(authReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status === 401 && !req.url.includes('/api/token/')) {
+      // Anonymous 401s are passed through: there is no session to refresh or end.
+      if (error.status === 401 && !req.url.includes('/token/') && localStorage.getItem('refresh_token')) {
         const authService = injector.get(AuthService);
         return authService.refreshToken().pipe(
           switchMap((tokens: { access: string; refresh?: string }) => {

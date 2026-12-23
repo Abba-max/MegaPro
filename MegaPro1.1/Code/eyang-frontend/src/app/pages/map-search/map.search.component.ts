@@ -1,7 +1,7 @@
 // src/app/pages/map-search/map-search.component.ts
 import {
   Component, OnInit, OnDestroy, AfterViewInit,
-  ViewChild, ElementRef, inject, signal, computed, effect,
+  ViewChild, ElementRef, inject, signal, computed, effect, untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -34,6 +34,12 @@ function estateCoords(estate: Estate): L.LatLngTuple {
   const lat = estate.lat, lng = estate.lng;
   if (lat && lng && lat !== 0 && lng !== 0) return [lat, lng];
   return EYANG_CENTER;
+}
+
+/** Leaflet takes raw HTML, so every value typed by a user must go through this. */
+function escapeHtml(value: unknown): string {
+  return String(value ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 }
 
 function priceLabel(price: number): string {
@@ -112,19 +118,25 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
   map!:                 L.Map;
   private markerLayer!: L.LayerGroup;
   private markerMap   = new Map<number, L.Marker>();
+  private highlightedId: number | null = null;
 
   // ── Search pipeline ───────────────────────────────────────────────────
   private filterTrigger$ = new Subject<EstateFilters>();
   private subs: Subscription[] = [];
 
-  /**
-   * Re-render markers whenever visibleEstates() changes (catches both
-   * server-side and client-side filter changes) or activeId changes.
-   */
+  /** Rebuild the markers only when the list itself changes. */
   private markersEffect = effect(() => {
     const visible = this.visibleEstates();
-    const active  = this.activeId();
-    if (this.mapReady()) this.renderMarkers(visible, active);
+    if (this.mapReady()) untracked(() => this.renderMarkers(visible));
+  });
+
+  /**
+   * Selection only restyles the two affected markers. Recreating markers here
+   * would destroy the popup the user just opened.
+   */
+  private highlightEffect = effect(() => {
+    const active = this.activeId();
+    if (this.mapReady()) untracked(() => this.highlightMarker(active));
   });
 
   ngOnInit(): void {
@@ -150,6 +162,7 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.subs.forEach(s => s.unsubscribe());
     this.markersEffect.destroy();
+    this.highlightEffect.destroy();
     this.map?.remove();
   }
 
@@ -199,20 +212,16 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
     this.triggerSearch();
   }
 
-  // ── Map section toggle ────────────────────────────────────────────────
-  toggleMapSection(): void {
-    this.showMapSection.set(!this.showMapSection());
-    if (this.showMapSection()) setTimeout(() => this.map?.invalidateSize(), 320);
-  }
-
   centreMap(): void {
     this.map?.flyTo(EYANG_CENTER, DEFAULT_ZOOM, { duration: 0.7 });
   }
 
   // ── Marker rendering ──────────────────────────────────────────────────
-  private renderMarkers(visible: Estate[], activeId: number | null): void {
+  private renderMarkers(visible: Estate[]): void {
     this.markerLayer.clearLayers();
     this.markerMap.clear();
+    const activeId = this.activeId();
+    this.highlightedId = activeId;
 
     visible.forEach(estate => {
       const [lat, lng] = estateCoords(estate);
@@ -239,6 +248,17 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  private highlightMarker(activeId: number | null): void {
+    for (const id of [this.highlightedId, activeId]) {
+      const marker = id == null ? undefined : this.markerMap.get(id);
+      const estate = this.visibleEstates().find(e => e.id === id);
+      if (!marker || !estate) continue;
+      marker.setIcon(this.buildMarkerIcon(estate, id === activeId));
+      marker.setZIndexOffset(id === activeId ? 1000 : 0);
+    }
+    this.highlightedId = activeId;
+  }
+
   /**
    * Photo-card marker when the estate has an image,
    * plain price pill as fallback.
@@ -255,7 +275,7 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
         className:  '',
         html: `<div class="emk${cls}">
                  <div class="emk__img">
-                   <img src="${estate.image}" alt="${estate.name.replace(/"/g, '&quot;')}" />
+                   <img src="${escapeHtml(estate.image)}" alt="${escapeHtml(estate.name)}" />
                    ${rating}
                  </div>
                  <div class="emk__price">${label} XAF</div>
@@ -278,7 +298,7 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private buildPopupHtml(e: Estate): string {
     const img    = e.image
-      ? `<div class="pop-img"><img src="${e.image}" alt="${e.name}" /></div>`
+      ? `<div class="pop-img"><img src="${escapeHtml(e.image)}" alt="${escapeHtml(e.name)}" /></div>`
       : '';
     const stars  = '★'.repeat(Math.round(e.average_rating?.value ?? 0))
                  + '☆'.repeat(5 - Math.round(e.average_rating?.value ?? 0));
@@ -294,11 +314,11 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
       <div class="estate-popup-inner">
         ${img}
         <div class="pop-body">
-          <p class="pop-name">${e.name}</p>
+          <p class="pop-name">${escapeHtml(e.name)}</p>
           ${(e.average_rating?.value ?? 0) > 0
             ? `<p class="pop-rating">${stars} <span>(${e.reviews_count ?? 0} avis)</span></p>`
             : ''}
-          <p class="pop-location">📍 ${e.location} · ${e.distance}m ${this.translate.instant('detail.from_campus')}</p>
+          <p class="pop-location">📍 ${escapeHtml(e.location)} · ${e.distance}m ${this.translate.instant('detail.from_campus')}</p>
           ${badges ? `<div class="pop-badges">${badges}</div>` : ''}
           <div class="pop-footer">
             <span class="pop-price">${e.price.toLocaleString('fr-CM')} XAF<em>${this.translate.instant('dashboard.per_month')}</em></span>
@@ -314,7 +334,10 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
 
   flyTo(estate: Estate): void {
     const [lat, lng] = estateCoords(estate);
-    this.map.flyTo([lat, lng], 17, { duration: 0.6 });
+    // Animating a hidden map (list view, background tab) produces NaN coordinates.
+    const { x, y } = this.map.getSize();
+    if (x && y && !document.hidden) this.map.flyTo([lat, lng], 17, { duration: 0.6 });
+    else this.map.setView([lat, lng], 17);
     setTimeout(() => this.markerMap.get(estate.id)?.openPopup(), 650);
   }
 
@@ -336,25 +359,6 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
     if (e.fridge)     a.push('Frigo');
     if (e.playground) a.push('Jeux');
     return a;
-  }
-
-  // ── Map-grid helpers ──────────────────────────────────────────────────
-  gridMarkerLabel(price: number): string { return priceLabel(price); }
-
-  gridMarkerX(e: Estate): number {
-    return Math.round(260 + (e.lng - EYANG_CENTER[1]) * 3000 + (e.id % 5) * 3);
-  }
-
-  gridMarkerY(e: Estate): number {
-    return Math.round(150 + (EYANG_CENTER[0] - e.lat) * 3000 + (e.id % 5) * 3);
-  }
-
-  onGridMarkerClick(estate: Estate): void {
-    this.activeId.set(estate.id);
-    this.hoveredId.set(estate.id);
-    document.getElementById(`card-${estate.id}`)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    if (this.mapReady()) this.flyTo(estate);
   }
 
   trackById(_: number, e: Estate): number { return e.id; }
