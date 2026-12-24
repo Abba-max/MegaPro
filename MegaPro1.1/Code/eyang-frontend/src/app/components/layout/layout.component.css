@@ -41,7 +41,7 @@
 }
 
 .main-wrapper.with-sidebar {
-  margin-left: 280px;      /* matches admin sidebar width */
+  margin-left: 248px;      /* matches admin sidebar width */
 }
 
 /* Dashboard — no offset, just fill */

@@ -6,16 +6,20 @@
   </button>
 
   <div class="sidebar-header">
-    <div class="admin-badge">
+    <a routerLink="/app-admin/overview" class="admin-badge" (click)="navClick()">
       <lucide-icon [img]="DashboardIcon" class="icon-xs"></lucide-icon>
       <span>{{ 'nav.admin' | translate }}</span>
-    </div>
+    </a>
+    <a routerLink="/app-admin/logements/new" class="sidebar-cta" (click)="navClick()">
+      <lucide-icon [img]="PlusIcon" class="icon-xs"></lucide-icon>
+      <span>Nouvelle cité</span>
+    </a>
   </div>
 
   <nav class="sidebar-nav">
     <ul class="nav-links">
-      <!-- PRINCIPAL -->
-      <li class="nav-section-label">Principal</li>
+      <!-- PILOTAGE -->
+      <li class="nav-section-label">Pilotage</li>
       <li>
         <a routerLink="/app-admin/overview" routerLinkActive="active" class="nav-link" (click)="navClick()">
           <lucide-icon [img]="DashboardIcon" class="nav-icon"></lucide-icon>
@@ -26,6 +30,21 @@
         <a routerLink="/app-admin/analytics" routerLinkActive="active" class="nav-link" (click)="navClick()">
           <lucide-icon [img]="EyeIcon" class="nav-icon"></lucide-icon>
           <span>Analyses & Activités</span>
+        </a>
+      </li>
+
+      <!-- GESTION -->
+      <li class="nav-section-label">Gestion</li>
+      <li>
+        <a routerLink="/app-admin/logements" routerLinkActive="active" class="nav-link" (click)="navClick()">
+          <lucide-icon [img]="HomeIcon" class="nav-icon"></lucide-icon>
+          <span>{{ 'sidebar.logements' | translate }}</span>
+        </a>
+      </li>
+      <li>
+        <a routerLink="/app-admin/bookings" routerLinkActive="active" class="nav-link" (click)="navClick()">
+          <lucide-icon [img]="CalendarIcon" class="nav-icon"></lucide-icon>
+          <span>{{ 'sidebar.reservations' | translate }}</span>
         </a>
       </li>
       <li>
@@ -41,20 +60,8 @@
         </a>
       </li>
 
-      <!-- CONTENU -->
-      <li class="nav-section-label">Contenu</li>
-      <li>
-        <a routerLink="/app-admin/logements" routerLinkActive="active" class="nav-link" (click)="navClick()">
-          <lucide-icon [img]="HomeIcon" class="nav-icon"></lucide-icon>
-          <span>{{ 'sidebar.logements' | translate }}</span>
-        </a>
-      </li>
-      <li>
-        <a routerLink="/app-admin/bookings" routerLinkActive="active" class="nav-link" (click)="navClick()">
-          <lucide-icon [img]="CalendarIcon" class="nav-icon"></lucide-icon>
-          <span>{{ 'sidebar.reservations' | translate }}</span>
-        </a>
-      </li>
+      <!-- COMMUNAUTÉ -->
+      <li class="nav-section-label">Communauté</li>
       <li>
         <a routerLink="/app-admin/reviews" routerLinkActive="active" class="nav-link" (click)="navClick()">
           <lucide-icon [img]="StarIcon" class="nav-icon"></lucide-icon>

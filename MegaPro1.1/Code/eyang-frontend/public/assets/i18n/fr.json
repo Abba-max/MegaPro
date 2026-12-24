@@ -311,7 +311,7 @@
     "save": "Enregistrer",
     "deleting": "Suppression…",
     "retry": "Réessayer",
-    "error_load": "⚠️ Impossible de charger les données. Vérifiez la connexion au serveur.",
+    "error_load": "Impossible de charger les données. Vérifiez la connexion au serveur.",
     "saving_success": "Paramètres enregistrés avec succès",
     "housing_verified": "Logement vérifié",
     "housing_update_success": "Mis à jour avec succès",
@@ -608,7 +608,9 @@
     "reduce_filters": "Essayez de réduire vos filtres",
     "no_published": "Aucun logement publié pour le moment",
     "clear_filters": "Effacer les filtres",
-    "no_image": "Pas de photo"
+    "no_image": "Pas de photo",
+    "layer_cartographic": "Plan",
+    "layer_satellite": "Satellite"
   },
   "price": {
     "currency": "FCFA",

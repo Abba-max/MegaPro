@@ -81,20 +81,20 @@
         <div class="ms__chips">
           <button class="ms__chip" [class.on]="filterGenerator()"
             (click)="filterGenerator.set(filterGenerator() ? null : true); triggerSearch()">
-            ⚡ {{ 'filters.generator' | translate }}
+            {{ 'filters.generator' | translate }}
           </button>
           <button class="ms__chip" [class.on]="filterForage()"
             (click)="filterForage.set(filterForage() ? null : true); triggerSearch()">
-            💧 {{ 'filters.water' | translate }}
+            {{ 'filters.water' | translate }}
           </button>
           <button class="ms__chip" [class.on]="filterRestaurant()"
             (click)="filterRestaurant.set(filterRestaurant() ? null : true); triggerSearch()">
-            🍽️ {{ 'filters.restaurant' | translate }}
+            {{ 'filters.restaurant' | translate }}
           </button>
           <!-- WiFi is now unified — updates visibleEstates() immediately AND triggers debounced server search -->
           <button class="ms__chip" [class.on]="filterWifi()"
             (click)="filterWifi.set(filterWifi() ? null : true); triggerSearch()">
-            📶 {{ 'filters.wifi' | translate }}
+            {{ 'filters.wifi' | translate }}
           </button>
         </div>
       </div>
@@ -162,7 +162,13 @@
 
       <!-- Empty state -->
       <div class="ms__empty" *ngIf="!loading() && visibleEstates().length === 0">
-        <div class="ms__empty-icon">🏘️</div>
+        <div class="ms__empty-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5" />
+            <path d="M5 9.5V20h14V9.5" />
+            <path d="M9.5 20v-5.5h5V20" />
+          </svg>
+        </div>
         <p>{{ 'map.no_housing' | translate }}</p>
         <span *ngIf="hasActiveFilters()">{{ 'map.reduce_filters' | translate }}</span>
         <span *ngIf="!hasActiveFilters()">{{ 'map.no_published' | translate }}</span>

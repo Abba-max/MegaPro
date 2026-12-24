@@ -2,7 +2,7 @@
    SIDEBAR  –  Premium SaaS Panel
 ════════════════════════════════════════════════════════ */
 .sidebar {
-  width: 280px;
+  width: 248px;
   height: 100vh;
   background: #0B0F19; /* Deep premium dark */
   color: #94A3B8;
@@ -42,62 +42,85 @@
 }
 
 /* ── Header ─────────────────────────────────────────── */
-.sidebar-header { 
-  padding: 1.5rem 1.25rem 1rem; 
+.sidebar-header {
+  padding: 1rem 0.9rem 0.6rem;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: 0.55rem;
 }
 
 .admin-badge {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0.5rem;
+  gap: 10px;
+  padding: 0.4rem 0.5rem;
   width: 100%;
   border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 700;
   color: #F8FAFC;
+  text-decoration: none;
   transition: all 0.2s ease;
   cursor: pointer;
+  box-sizing: border-box;
 }
-.admin-badge:hover { 
-  background: rgba(255, 255, 255, 0.03); 
+.admin-badge:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.sidebar-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: #2563EB;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+.sidebar-cta:hover {
+  background: #1D4ED8;
 }
 
 /* ── Nav ─────────────────────────────────────────────── */
-.sidebar-nav { 
-  flex: 1; 
-  padding: 1rem 0.75rem; 
+.sidebar-nav {
+  flex: 1;
+  padding: 0.25rem 0.65rem;
 }
 
 .nav-links {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
 }
 
 .nav-section-label {
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 0.9px;
   color: #475569;
-  padding: 0.75rem 0.875rem 0.25rem;
+  padding: 0.55rem 0.75rem 0.2rem;
   pointer-events: none;
 }
 
 .nav-link {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0.625rem 0.875rem;
+  gap: 10px;
+  padding: 0.46rem 0.75rem;
   color: #94A3B8;
   font-weight: 500;
-  font-size: 14px;
-  border-radius: 8px;
-  transition: all 0.2s ease;
+  font-size: 13.5px;
+  border-radius: 7px;
+  transition: all 0.15s ease;
   text-decoration: none;
 }
 .nav-link:hover {
@@ -115,27 +138,27 @@
 
 /* ── Footer ──────────────────────────────────────────── */
 .sidebar-footer {
-  padding: 1rem 0.75rem;
+  padding: 0.65rem 0.65rem 0.85rem;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 .menu-divider {
   height: 1px;
-  background: rgba(255, 255, 255, 0.05);
-  margin: 0.5rem 0.5rem 1rem;
+  background: rgba(255, 255, 255, 0.06);
+  margin: 0.25rem 0.4rem 0.55rem;
 }
 
 .footer-btn {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0.625rem 0.875rem;
+  gap: 10px;
+  padding: 0.48rem 0.75rem;
   width: 100%;
-  border-radius: 8px;
+  border-radius: 7px;
   color: #94A3B8;
   font-weight: 500;
-  font-size: 14px;
+  font-size: 13.5px;
   transition: all 0.2s ease;
   background: none;
   border: none;

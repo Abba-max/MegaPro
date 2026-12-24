@@ -12,9 +12,13 @@
     </div>
 
     <div class="header-actions">
-      <a routerLink="/app-admin/analytics" class="btn-primary-analytics">
+      <a routerLink="/app-admin/logements/new" class="btn-primary-analytics">
+        <lucide-icon [img]="PlusIcon" class="btn-ico"></lucide-icon>
+        <span>Nouvelle cité</span>
+      </a>
+      <a routerLink="/app-admin/analytics" class="btn-refresh">
         <lucide-icon [img]="ActivityIcon" class="btn-ico"></lucide-icon>
-        <span>Analyses détaillées</span>
+        <span>Analyses</span>
       </a>
       <button type="button" class="btn-refresh" (click)="load()" [disabled]="isLoading()">
         <lucide-icon [img]="RotateCwIcon" class="btn-ico" [class.spinning]="isLoading()"></lucide-icon>
@@ -160,11 +164,34 @@
 
     </section>
 
-    <!-- Admin Quick Shortcuts -->
-    <section class="shortcuts-wrap">
-      <h2 class="section-h2 mb-12">Raccourcis de gestion</h2>
+    <!-- Quick Management Actions -->
+    <section class="shortcuts-wrap mb-18">
+      <div class="section-row-head">
+        <h2 class="section-h2">Opérations quotidiennes</h2>
+        <span class="section-hint">Accès direct aux tâches principales</span>
+      </div>
       <div class="shortcuts-grid">
         <a *ngFor="let s of shortcuts" [routerLink]="s.link" class="shortcut-card">
+          <div class="hp-ico" [style.background]="s.bg" [style.color]="s.color">
+            <lucide-icon [img]="s.icon" class="ico-18"></lucide-icon>
+          </div>
+          <div class="hp-txt">
+            <div class="hp-title">{{ s.title }}</div>
+            <div class="hp-desc">{{ s.desc }}</div>
+          </div>
+          <lucide-icon [img]="ChevronRightIcon" class="ico-15 muted"></lucide-icon>
+        </a>
+      </div>
+    </section>
+
+    <!-- Admin System Shortcuts -->
+    <section class="shortcuts-wrap">
+      <div class="section-row-head">
+        <h2 class="section-h2">Administration & Système</h2>
+        <span class="section-hint">Comptes, sécurité et modération</span>
+      </div>
+      <div class="shortcuts-grid">
+        <a *ngFor="let s of systemShortcuts" [routerLink]="s.link" class="shortcut-card">
           <div class="hp-ico" [style.background]="s.bg" [style.color]="s.color">
             <lucide-icon [img]="s.icon" class="ico-18"></lucide-icon>
           </div>

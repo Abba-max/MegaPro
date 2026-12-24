@@ -7,6 +7,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import * as L from 'leaflet';
+import { attachMapTypeControl, SMOOTH_MAP_OPTIONS } from '../../utils/leaflet-layers';
 import {
   EstateService, Estate, EstateFilters,
 } from '../../services/estate.service';
@@ -169,15 +170,16 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
   // ── Map init ──────────────────────────────────────────────────────────
   private initMap(): void {
     this.map = L.map(this.mapContainerRef.nativeElement, {
+      ...SMOOTH_MAP_OPTIONS,
       center: EYANG_CENTER, zoom: DEFAULT_ZOOM,
       zoomControl: false, attributionControl: false,
     });
-    L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap France | © OpenStreetMap contributors',
-      maxZoom: 20
-    }).addTo(this.map);
+    attachMapTypeControl(this.map, {
+      cartographicLabel: this.translate.instant('map.layer_cartographic'),
+      satelliteLabel: this.translate.instant('map.layer_satellite'),
+    });
     L.control.zoom({ position: 'bottomright' }).addTo(this.map);
-    L.control.attribution({ position: 'bottomright', prefix: '© OSM' }).addTo(this.map);
+    L.control.attribution({ position: 'bottomright', prefix: false }).addTo(this.map);
     this.markerLayer = L.layerGroup().addTo(this.map);
     this.mapReady.set(true);
     this.triggerSearch();
@@ -213,7 +215,7 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   centreMap(): void {
-    this.map?.flyTo(EYANG_CENTER, DEFAULT_ZOOM, { duration: 0.7 });
+    this.map?.flyTo(EYANG_CENTER, DEFAULT_ZOOM, { duration: 0.65, easeLinearity: 0.25 });
   }
 
   // ── Marker rendering ──────────────────────────────────────────────────
@@ -239,6 +241,7 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
       marker.on('click', () => {
         this.activeId.set(estate.id);
         this.hoveredId.set(estate.id);
+        this.map?.panTo([lat, lng], { animate: true, duration: 0.45 });
         document.getElementById(`card-${estate.id}`)
           ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
@@ -318,7 +321,7 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
           ${(e.average_rating?.value ?? 0) > 0
             ? `<p class="pop-rating">${stars} <span>(${e.reviews_count ?? 0} avis)</span></p>`
             : ''}
-          <p class="pop-location">📍 ${escapeHtml(e.location)} · ${e.distance}m ${this.translate.instant('detail.from_campus')}</p>
+          <p class="pop-location">${escapeHtml(e.location)} · ${e.distance}m ${this.translate.instant('detail.from_campus')}</p>
           ${badges ? `<div class="pop-badges">${badges}</div>` : ''}
           <div class="pop-footer">
             <span class="pop-price">${e.price.toLocaleString('fr-CM')} XAF<em>${this.translate.instant('dashboard.per_month')}</em></span>

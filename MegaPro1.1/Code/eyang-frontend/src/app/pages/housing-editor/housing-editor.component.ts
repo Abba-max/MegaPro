@@ -4,10 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import * as L from 'leaflet';
+import { attachMapTypeControl, SMOOTH_MAP_OPTIONS } from '../../utils/leaflet-layers';
 import {
   LucideAngularModule,
   ArrowLeft, Save, Plus, Trash2, Home, Building2, Upload,
-  LocateFixed, UserPlus, CheckCircle, AlertCircle, ChevronRight, Copy
+  LocateFixed, UserPlus, CheckCircle, AlertCircle, ChevronRight, Copy, Check, Sparkles
 } from 'lucide-angular';
 import {
   EstateService, EstateImage, AdminUser, getAbsoluteUrl
@@ -42,6 +43,8 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
   readonly AlertIcon    = AlertCircle;
   readonly NextIcon     = ChevronRight;
   readonly CopyIcon     = Copy;
+  readonly CheckIcon    = Check;
+  readonly SparklesIcon = Sparkles;
 
   readonly locationPresets = EYANG_LOCATION_PRESETS;
 
@@ -52,6 +55,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
 
   isLoading = signal(true);
   isSaving  = signal(false);
+  showValidation = signal(false);
   feedback  = signal<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // ── 1. Identity & Conditions ──────────────────────────────────────────────
@@ -354,6 +358,16 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  nextFromIdentity(): void {
+    if (!this.name.trim() || !this.location.trim()) {
+      this.showValidation.set(true);
+      this.showNotice('error', 'Veuillez renseigner le nom de la cité et son quartier avant de continuer.');
+      return;
+    }
+    this.showValidation.set(false);
+    this.selectTab('architecture');
+  }
+
   applyLocationPreset(p: QuickPresetLocation): void {
     this.location = p.location;
     this.distance = p.distance;
@@ -361,7 +375,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     this.lng = p.lng;
     if (this.map && this.marker) {
       this.marker.setLatLng([p.lat, p.lng]);
-      this.map.setView([p.lat, p.lng], 15);
+      this.map.flyTo([p.lat, p.lng], 15, { duration: 0.55, easeLinearity: 0.25 });
     }
   }
 
@@ -376,6 +390,44 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     const nextIdx = this.buildings().length;
     this.buildings.update(list => [...list, createDefaultBuilding(nextIdx)]);
     this.activeBuildingIdx.set(nextIdx);
+    this.onArchitectureChanged();
+  }
+
+  duplicateActiveBuilding(): void {
+    const bld = this.activeBuilding;
+    if (!bld) return;
+    const nextIdx = this.buildings().length;
+    const letter = String.fromCharCode(65 + (nextIdx % 26));
+    const clone: BuildingPlanConfig = {
+      uid: `bld-${Date.now()}-${nextIdx}`,
+      name: `Bâtiment ${letter}`,
+      floors: bld.floors.map(f => ({ ...f }))
+    };
+    this.buildings.update(list => [...list, clone]);
+    this.activeBuildingIdx.set(nextIdx);
+    this.onArchitectureChanged();
+  }
+
+  applyBuildingPreset(preset: 'small' | 'standard' | 'large'): void {
+    const bld = this.activeBuilding;
+    if (!bld) return;
+    if (preset === 'small') {
+      bld.floors = [
+        { level: 0, label: 'Rez-de-chaussée (RDC)', shortLabel: 'RDC', chambres: 6, studios: 0, doubles: 0, note: '' }
+      ];
+    } else if (preset === 'standard') {
+      bld.floors = [
+        { level: 0, label: 'Rez-de-chaussée (RDC)', shortLabel: 'RDC', chambres: 6, studios: 2, doubles: 0, note: '' },
+        { level: 1, label: '1er étage (R+1)', shortLabel: 'R+1', chambres: 6, studios: 2, doubles: 0, note: '' }
+      ];
+    } else {
+      bld.floors = [
+        { level: 0, label: 'Rez-de-chaussée (RDC)', shortLabel: 'RDC', chambres: 6, studios: 2, doubles: 1, note: '' },
+        { level: 1, label: '1er étage (R+1)', shortLabel: 'R+1', chambres: 6, studios: 2, doubles: 1, note: '' },
+        { level: 2, label: '2e étage (R+2)', shortLabel: 'R+2', chambres: 6, studios: 2, doubles: 1, note: '' }
+      ];
+    }
+    this.buildings.set([...this.buildings()]);
     this.onArchitectureChanged();
   }
 
@@ -644,6 +696,57 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     return flags.filter(Boolean).length;
   }
 
+  get waterEnergyCount(): number {
+    return [
+      this.borehole_forage, this.extraPerks.water_tank, this.generator_available,
+      this.extraPerks.solar_backup, this.wifi, this.water_bills, this.electricity_bills
+    ].filter(Boolean).length;
+  }
+
+  get securityCount(): number {
+    return [
+      this.fence, this.security_guard, this.caretaker, this.cctv,
+      this.extraPerks.night_lighting, this.parking, this.cleaning_service
+    ].filter(Boolean).length;
+  }
+
+  get studentLifeCount(): number {
+    return [
+      this.extraPerks.study_room, this.extraPerks.laundry_area, this.restaurant_on_site,
+      this.extraPerks.shared_kitchen, this.Terrain_de_sport, this.tv
+    ].filter(Boolean).length;
+  }
+
+  get isIdentityComplete(): boolean {
+    return this.name.trim().length > 0 && this.location.trim().length > 0;
+  }
+
+  get isArchitectureComplete(): boolean {
+    return this.archTotals.totalUnits > 0 && this.minRoomPrice > 0;
+  }
+
+  get isMediaComplete(): boolean {
+    return this.existingImages.length + this.selectedFiles.length > 0;
+  }
+
+  get primaryActionLabel(): string {
+    if (this.isSaving()) return 'Enregistrement...';
+    if (this.isEditMode()) return 'Enregistrer les modifications';
+    if (this.status === 'draft') return 'Enregistrer le brouillon';
+    if (this.status === 'archived') return 'Enregistrer (archivée)';
+    return 'Publier la cité';
+  }
+
+  selectEssentialAmenities(): void {
+    this.borehole_forage = true;
+    this.fence = true;
+    this.caretaker = true;
+    this.extraPerks.water_tank = true;
+    this.extraPerks.night_lighting = true;
+    this.extraPerks.laundry_area = true;
+    this.showNotice('success', 'Équipements essentiels cochés.');
+  }
+
   // ── Quick Owner Creation ──────────────────────────────────────────────────
   submitQuickOwner(): void {
     const full = this.quickOwnerName.trim();
@@ -731,10 +834,8 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     const el = document.getElementById('dedicated-map-picker');
     if (!el || this.map) return;
 
-    this.map = L.map(el).setView([this.lat, this.lng], 15);
-    L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap', maxZoom: 20
-    }).addTo(this.map);
+    this.map = L.map(el, SMOOTH_MAP_OPTIONS).setView([this.lat, this.lng], 15);
+    attachMapTypeControl(this.map);
 
     const icon = L.icon({
       iconUrl: 'assets/leaflet/marker-icon.png',
@@ -753,13 +854,14 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       this.lat = Number(e.latlng.lat.toFixed(6));
       this.lng = Number(e.latlng.lng.toFixed(6));
       this.marker?.setLatLng(e.latlng);
+      this.map?.panTo(e.latlng, { animate: true, duration: 0.35 });
     });
   }
 
   syncMapMarker(): void {
     if (this.map && this.marker && !isNaN(this.lat) && !isNaN(this.lng)) {
       this.marker.setLatLng([this.lat, this.lng]);
-      this.map.setView([this.lat, this.lng], 16);
+      this.map.flyTo([this.lat, this.lng], 16, { duration: 0.55, easeLinearity: 0.25 });
     }
   }
 
@@ -808,6 +910,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
   // ── Full Unified Save ─────────────────────────────────────────────────────
   saveAll(): void {
     if (!this.name.trim() || !this.location.trim()) {
+      this.showValidation.set(true);
       this.activeTab.set('identity');
       this.showNotice('error', 'Indiquez au minimum le nom de la cité et son quartier.');
       return;

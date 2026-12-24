@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import * as L from 'leaflet';
+import { attachMapTypeControl, SMOOTH_MAP_OPTIONS } from '../../utils/leaflet-layers';
 import {
   LucideAngularModule,
   Home, BarChart3, Clock, Star, Plus, Trash2, X,
@@ -1621,11 +1622,11 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
         this.map.remove();
       }
 
-      this.map = L.map(container).setView([lat, lng], 15);
-      L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap France | © OpenStreetMap contributors',
-        maxZoom: 20
-      }).addTo(this.map);
+      this.map = L.map(container, SMOOTH_MAP_OPTIONS).setView([lat, lng], 15);
+      attachMapTypeControl(this.map, {
+        cartographicLabel: this.translate.instant('map.layer_cartographic'),
+        satelliteLabel: this.translate.instant('map.layer_satellite'),
+      });
 
       this.marker = L.marker([lat, lng], { draggable: true }).addTo(this.map);
 

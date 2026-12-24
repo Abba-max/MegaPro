@@ -11,6 +11,7 @@ import {
 } from 'lucide-angular';
 import { EstateService, Estate, EstateRaw, EstateImage, RoomCategory, RoomImage, AdminUser } from '../../services/estate.service';
 import * as L from 'leaflet';
+import { attachMapTypeControl, SMOOTH_MAP_OPTIONS } from '../../utils/leaflet-layers';
 import { environment } from '../../../environments/environment';
 import { catchError, of, forkJoin, Observable, map, switchMap } from 'rxjs';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -728,11 +729,11 @@ export class AdminLogementsComponent implements OnInit {
     const lat = this.estateForm.get('lat')?.value || 3.884041;
     const lng = this.estateForm.get('lng')?.value || 11.390736;
 
-    this.map = L.map(el).setView([lat, lng], 15);
-    L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap France | © OpenStreetMap contributors',
-      maxZoom: 20
-    }).addTo(this.map);
+    this.map = L.map(el, SMOOTH_MAP_OPTIONS).setView([lat, lng], 15);
+    attachMapTypeControl(this.map, {
+      cartographicLabel: this.translate.instant('map.layer_cartographic'),
+      satelliteLabel: this.translate.instant('map.layer_satellite'),
+    });
 
     const icon = L.icon({
       iconUrl: 'assets/leaflet/marker-icon.png',

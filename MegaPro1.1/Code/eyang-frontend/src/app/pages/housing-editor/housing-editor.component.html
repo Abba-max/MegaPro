@@ -14,37 +14,37 @@
       <button type="button" class="btn-ghost" (click)="goBack()">Annuler</button>
       <button type="button" class="btn-primary" (click)="saveAll()" [disabled]="isSaving() || isLoading()">
         <lucide-icon [img]="SaveIcon" class="ico-15"></lucide-icon>
-        <span>{{ isSaving() ? 'Enregistrement...' : (isEditMode() ? 'Enregistrer' : 'Publier la cité') }}</span>
+        <span>{{ primaryActionLabel }}</span>
       </button>
     </div>
   </header>
 
-  <!-- Minimalist Live Summary Bar (Always visible, never crowds the form) -->
+  <!-- Minimalist Live Summary Bar (Clickable to jump to section) -->
   <div class="summary-ribbon" *ngIf="!isLoading()">
-    <div class="sr-item">
+    <button type="button" class="sr-item sr-btn" (click)="selectTab('identity')">
       <span class="sr-lbl">Cité</span>
       <strong>{{ name || 'Non nommée' }}</strong>
-    </div>
+    </button>
     <span class="sr-div"></span>
-    <div class="sr-item">
+    <button type="button" class="sr-item sr-btn" (click)="selectTab('identity')">
       <span class="sr-lbl">Quartier & Campus</span>
       <strong>{{ location || '—' }} ({{ distance }}m · ~{{ walkingMinutes }} min)</strong>
-    </div>
+    </button>
     <span class="sr-div"></span>
-    <div class="sr-item">
+    <button type="button" class="sr-item sr-btn" (click)="selectTab('architecture')">
       <span class="sr-lbl">Structure</span>
       <strong>{{ archTotals.buildings }} bât. · {{ archTotals.maxFloors > 1 ? 'R+' + (archTotals.maxFloors - 1) : 'RDC' }} · {{ archTotals.totalUnits }} unités</strong>
-    </div>
+    </button>
     <span class="sr-div"></span>
-    <div class="sr-item">
+    <button type="button" class="sr-item sr-btn" (click)="selectTab('architecture')">
       <span class="sr-lbl">Loyer dès</span>
       <strong class="blue-txt">{{ minRoomPrice > 0 ? ((minRoomPrice | number:'1.0-0') + ' FCFA/mois') : '—' }}</strong>
-    </div>
+    </button>
     <span class="sr-div"></span>
-    <div class="sr-item">
+    <button type="button" class="sr-item sr-btn" (click)="selectTab('media_gps')">
       <span class="sr-lbl">Photos</span>
       <strong>{{ existingImages.length + selectedFiles.length }}</strong>
-    </div>
+    </button>
   </div>
 
   <!-- Feedback Banner -->
@@ -60,19 +60,50 @@
     <span>Chargement...</span>
   </div>
 
-  <!-- ── 4 Clean Underline Tabs (Never Overflows or Cuts Off) ───── -->
-  <nav *ngIf="!isLoading()" class="clean-tabs" aria-label="Sections de la cité">
-    <button type="button" class="c-tab" [class.active]="activeTab() === 'identity'" (click)="selectTab('identity')">
-      1. Identité & Conditions
+  <!-- ── 4 Guided Stepper Cards ─────────────────────────────────── -->
+  <nav *ngIf="!isLoading()" class="step-nav" aria-label="Étapes de configuration">
+    <button type="button" class="step-card" [class.active]="activeTab() === 'identity'" [class.done]="isIdentityComplete" (click)="selectTab('identity')">
+      <span class="step-num">
+        <lucide-icon *ngIf="isIdentityComplete && activeTab() !== 'identity'" [img]="CheckIcon" class="ico-13"></lucide-icon>
+        <span *ngIf="!isIdentityComplete || activeTab() === 'identity'">1</span>
+      </span>
+      <div class="step-txt">
+        <strong>Identité & Conditions</strong>
+        <span>Nom, quartier, loyer & règles</span>
+      </div>
     </button>
-    <button type="button" class="c-tab" [class.active]="activeTab() === 'architecture'" (click)="selectTab('architecture')">
-      2. Bâtiments, Étages & Chambres ({{ archTotals.totalUnits }})
+
+    <button type="button" class="step-card" [class.active]="activeTab() === 'architecture'" [class.done]="isArchitectureComplete" (click)="selectTab('architecture')">
+      <span class="step-num">
+        <lucide-icon *ngIf="isArchitectureComplete && activeTab() !== 'architecture'" [img]="CheckIcon" class="ico-13"></lucide-icon>
+        <span *ngIf="!isArchitectureComplete || activeTab() === 'architecture'">2</span>
+      </span>
+      <div class="step-txt">
+        <strong>Bâtiments & Chambres</strong>
+        <span>{{ archTotals.totalUnits }} unités configurées</span>
+      </div>
     </button>
-    <button type="button" class="c-tab" [class.active]="activeTab() === 'amenities'" (click)="selectTab('amenities')">
-      3. Équipements & Services ({{ checkedPerksCount }})
+
+    <button type="button" class="step-card" [class.active]="activeTab() === 'amenities'" [class.done]="checkedPerksCount > 0" (click)="selectTab('amenities')">
+      <span class="step-num">
+        <lucide-icon *ngIf="checkedPerksCount > 0 && activeTab() !== 'amenities'" [img]="CheckIcon" class="ico-13"></lucide-icon>
+        <span *ngIf="checkedPerksCount === 0 || activeTab() === 'amenities'">3</span>
+      </span>
+      <div class="step-txt">
+        <strong>Équipements & Services</strong>
+        <span>{{ checkedPerksCount }} sélectionné(s)</span>
+      </div>
     </button>
-    <button type="button" class="c-tab" [class.active]="activeTab() === 'media_gps'" (click)="selectTab('media_gps')">
-      4. Carte GPS & Photos ({{ existingImages.length + selectedFiles.length }})
+
+    <button type="button" class="step-card" [class.active]="activeTab() === 'media_gps'" [class.done]="isMediaComplete" (click)="selectTab('media_gps')">
+      <span class="step-num">
+        <lucide-icon *ngIf="isMediaComplete && activeTab() !== 'media_gps'" [img]="CheckIcon" class="ico-13"></lucide-icon>
+        <span *ngIf="!isMediaComplete || activeTab() === 'media_gps'">4</span>
+      </span>
+      <div class="step-txt">
+        <strong>Carte GPS & Photos</strong>
+        <span>{{ existingImages.length + selectedFiles.length }} photo(s)</span>
+      </div>
     </button>
   </nav>
 
@@ -86,9 +117,10 @@
       <p class="sec-p">Renseignez le nom, le secteur et le repère exact pour guider facilement les étudiants.</p>
 
       <div class="grid-2">
-        <div class="fld">
+        <div class="fld" [class.invalid]="showValidation() && !name.trim()">
           <label>Nom de la cité <span class="req">*</span></label>
           <input type="text" [(ngModel)]="name" placeholder="Ex : Cité des Palmiers, Résidence Grâce..." />
+          <span class="fld-err" *ngIf="showValidation() && !name.trim()">Le nom de la cité est requis.</span>
         </div>
 
         <div class="fld">
@@ -101,9 +133,10 @@
         </div>
       </div>
 
-      <div class="fld mt-14">
+      <div class="fld mt-14" [class.invalid]="showValidation() && !location.trim()">
         <label>Quartier / Secteur <span class="req">*</span></label>
         <input type="text" [(ngModel)]="location" placeholder="Ex : Eyang Centre, Entrée Campus IUSJC..." />
+        <span class="fld-err" *ngIf="showValidation() && !location.trim()">Indiquez le quartier ou utilisez un choix rapide ci-dessous.</span>
         <div class="chips-row">
           <span class="chips-lbl">Choix rapide :</span>
           <button type="button" class="chip-btn" *ngFor="let p of locationPresets" (click)="applyLocationPreset(p)">
@@ -280,7 +313,7 @@
 
     <div class="nav-foot">
       <span></span>
-      <button type="button" class="btn-dark" (click)="selectTab('architecture')">
+      <button type="button" class="btn-dark" (click)="nextFromIdentity()">
         <span>Suivant : Bâtiments, Étages & Chambres</span>
         <lucide-icon [img]="NextIcon" class="ico-15"></lucide-icon>
       </button>
@@ -297,12 +330,26 @@
       <div class="row-between">
         <div>
           <h2 class="sec-h2">Configuration des bâtiments et des étages</h2>
-          <p class="sec-p">Indiquez le nombre de bâtiments, les étages et le nombre de chambres ou studios sur chaque niveau. La maquette à droite se dessine en temps réel.</p>
+          <p class="sec-p">Choisissez un modèle rapide ou ajustez le nombre de chambres et studios par étage. La maquette à droite se met à jour en direct.</p>
         </div>
-        <button type="button" class="btn-outline-sm" (click)="addBuilding()">
-          <lucide-icon [img]="PlusIcon" class="ico-14"></lucide-icon>
-          <span>Ajouter un bâtiment</span>
-        </button>
+        <div class="bld-actions">
+          <button type="button" class="btn-outline-sm" (click)="duplicateActiveBuilding()" title="Dupliquer le bâtiment actif">
+            <lucide-icon [img]="CopyIcon" class="ico-14"></lucide-icon>
+            <span>Dupliquer</span>
+          </button>
+          <button type="button" class="btn-outline-sm" (click)="addBuilding()">
+            <lucide-icon [img]="PlusIcon" class="ico-14"></lucide-icon>
+            <span>Ajouter un bâtiment</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 1-Click Building Presets -->
+      <div class="preset-bar">
+        <span class="preset-lbl">Modèles rapides :</span>
+        <button type="button" class="chip-btn" (click)="applyBuildingPreset('small')">Petite cité (RDC · 6 ch.)</button>
+        <button type="button" class="chip-btn" (click)="applyBuildingPreset('standard')">R+1 Standard (12 ch. + 4 studios)</button>
+        <button type="button" class="chip-btn" (click)="applyBuildingPreset('large')">R+2 Mixte (18 ch. + 6 studios + 3 doubles)</button>
       </div>
 
       <!-- Building Selector Pills -->
@@ -476,14 +523,24 @@
             <div class="rm-head-left">
               <strong>{{ rm.name || 'Catégorie sans nom' }}</strong>
               <span class="rm-sub">
-                {{ (rm.price || 0) | number:'1.0-0' }} FCFA/mois · {{ rm.available_rooms }} libres sur {{ rm.total_rooms }}
+                {{ rm.total_rooms }} unité(s) au total
               </span>
+            </div>
+            <div class="rm-quick-fields" (click)="$event.stopPropagation()">
+              <label class="rm-qf">
+                <span>Loyer (FCFA/mois)</span>
+                <input type="number" [(ngModel)]="rm.price" min="0" step="1000" />
+              </label>
+              <label class="rm-qf">
+                <span>Disponibles</span>
+                <input type="number" [(ngModel)]="rm.available_rooms" min="0" [max]="rm.total_rooms" />
+              </label>
             </div>
             <div class="rm-head-right" (click)="$event.stopPropagation()">
               <button type="button" class="btn-ghost-sm" (click)="toggleRoomExpand(rm.uid)">
-                {{ rm.expanded ? 'Masquer détails' : 'Tarif & détails' }}
+                {{ rm.expanded ? 'Masquer options' : 'Options & photos' }}
               </button>
-              <button type="button" class="btn-del-icon" (click)="removeRoom(ri)">
+              <button type="button" class="btn-del-icon" (click)="removeRoom(ri)" title="Supprimer cette catégorie">
                 <lucide-icon [img]="TrashIcon" class="ico-14"></lucide-icon>
               </button>
             </div>
@@ -592,7 +649,16 @@
   <section *ngIf="!isLoading() && activeTab() === 'amenities'" class="sheet">
 
     <div class="block">
-      <h2 class="sec-h2">Eau, Électricité & Connectivité</h2>
+      <div class="row-between">
+        <div>
+          <h2 class="sec-h2">Eau, Électricité & Connectivité <span class="count-pill">{{ waterEnergyCount }}/7</span></h2>
+          <p class="sec-p">Cochez les équipements disponibles pour rassurer les étudiants et leurs parents.</p>
+        </div>
+        <button type="button" class="btn-outline-sm" (click)="selectEssentialAmenities()">
+          <lucide-icon [img]="SparklesIcon" class="ico-14"></lucide-icon>
+          <span>Cocher l’essentiel</span>
+        </button>
+      </div>
       <div class="clean-checks-grid">
         <label class="check-card" [class.on]="borehole_forage">
           <input type="checkbox" [(ngModel)]="borehole_forage" />
@@ -626,7 +692,7 @@
     </div>
 
     <div class="block">
-      <h2 class="sec-h2">Sécurité & Entretien</h2>
+      <h2 class="sec-h2 mb-10">Sécurité & Entretien <span class="count-pill">{{ securityCount }}/7</span></h2>
       <div class="clean-checks-grid">
         <label class="check-card" [class.on]="fence">
           <input type="checkbox" [(ngModel)]="fence" />
@@ -660,7 +726,7 @@
     </div>
 
     <div class="block">
-      <h2 class="sec-h2">Vie étudiante, étude & confort</h2>
+      <h2 class="sec-h2 mb-10">Vie étudiante, étude & confort <span class="count-pill">{{ studentLifeCount }}/6</span></h2>
       <div class="clean-checks-grid">
         <label class="check-card" [class.on]="extraPerks.study_room">
           <input type="checkbox" [(ngModel)]="extraPerks.study_room" />
@@ -714,6 +780,12 @@
       </div>
 
       <div class="supps-stack mt-12" *ngIf="supplements().length > 0">
+        <div class="supp-headers">
+          <span>Nom du service</span>
+          <span>Tarif (FCFA)</span>
+          <span>Facturation</span>
+          <span></span>
+        </div>
         <div class="supp-line" *ngFor="let s of supplements(); let si = index">
           <input type="text" [(ngModel)]="s.name" placeholder="Nom du service (ex : Climatisation, Pressing...)" />
           <input type="number" [(ngModel)]="s.price" min="0" placeholder="Tarif FCFA" />
@@ -799,11 +871,34 @@
       </div>
     </div>
 
+    <!-- Pre-Publish Readiness Checklist -->
+    <div class="readiness-box">
+      <h3 class="readiness-title">Vérification avant enregistrement</h3>
+      <div class="readiness-grid">
+        <div class="rd-item" [class.ok]="isIdentityComplete">
+          <span class="rd-dot"></span>
+          <span>{{ isIdentityComplete ? 'Nom et quartier renseignés' : 'Nom ou quartier manquant (Étape 1)' }}</span>
+        </div>
+        <div class="rd-item" [class.ok]="isArchitectureComplete">
+          <span class="rd-dot"></span>
+          <span>{{ isArchitectureComplete ? (archTotals.totalUnits + ' unités configurées (dès ' + (minRoomPrice | number:'1.0-0') + ' FCFA)') : 'Configurez au moins 1 chambre et un loyer (Étape 2)' }}</span>
+        </div>
+        <div class="rd-item ok">
+          <span class="rd-dot"></span>
+          <span>Position GPS définie ({{ lat }}, {{ lng }})</span>
+        </div>
+        <div class="rd-item" [class.ok]="isMediaComplete">
+          <span class="rd-dot"></span>
+          <span>{{ isMediaComplete ? ((existingImages.length + selectedFiles.length) + ' photo(s) prête(s)') : 'Aucune photo ajoutée (recommandé)' }}</span>
+        </div>
+      </div>
+    </div>
+
     <div class="nav-foot">
       <button type="button" class="btn-ghost" (click)="selectTab('amenities')">← Équipements</button>
       <button type="button" class="btn-primary" (click)="saveAll()" [disabled]="isSaving()">
         <lucide-icon [img]="SaveIcon" class="ico-15"></lucide-icon>
-        <span>{{ isSaving() ? 'Enregistrement...' : (isEditMode() ? 'Enregistrer toutes les modifications' : 'Créer et publier la cité') }}</span>
+        <span>{{ primaryActionLabel }}</span>
       </button>
     </div>
 

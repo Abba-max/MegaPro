@@ -445,7 +445,7 @@
     "deleting": "Deletion…",
     "direct_line": "Direct line",
     "edit_user": "Edit user",
-    "error_load": "⚠️ Unable to load data. Check the connection to the server.",
+    "error_load": "Unable to load data. Check the connection to the server.",
     "everything_up_to_date": "Everything is up to date!",
     "id_card_for": "Identity document: {{ name }}",
     "joined_date": "Registration date",
@@ -1151,7 +1151,9 @@
     "view_map": "See on map",
     "view_split": "Shared view",
     "equipment": "Equipment",
-    "no_image": "No photo"
+    "no_image": "No photo",
+    "layer_cartographic": "Map",
+    "layer_satellite": "Satellite"
   },
   "review": {
     "rating_1": "Very poor",

@@ -4,7 +4,7 @@ import { RouterModule } from '@angular/router';
 import {
   LucideAngularModule,
   Users, Home, Calendar, Globe, Activity, FileText, Ban,
-  RotateCw, ChevronRight, ArrowUpRight, Eye, Award, Search, Clock
+  RotateCw, ChevronRight, ArrowUpRight, Eye, Award, Search, Clock, Plus, ShieldCheck
 } from 'lucide-angular';
 import { EstateService } from '../../services/estate.service';
 import { catchError, of } from 'rxjs';
@@ -33,6 +33,7 @@ export class AdminOverviewComponent implements OnInit {
   readonly ChevronRightIcon = ChevronRight;
   readonly ArrowUpRightIcon = ArrowUpRight;
   readonly ActivityIcon     = Activity;
+  readonly PlusIcon         = Plus;
 
   isLoading = signal(true);
   hasError  = signal(false);
@@ -51,6 +52,13 @@ export class AdminOverviewComponent implements OnInit {
   ];
 
   shortcuts = [
+    { title: 'Ajouter une cité', desc: 'Créer un logement pas à pas', link: '/app-admin/logements/new', icon: Plus, color: '#2563EB', bg: '#EFF6FF' },
+    { title: 'Gérer les logements', desc: 'Catalogue, statuts & éditions', link: '/app-admin/logements', icon: Home, color: '#0284C7', bg: '#E0F2FE' },
+    { title: 'Réservations', desc: 'Valider paiements & demandes', link: '/app-admin/bookings', icon: Calendar, color: '#D97706', bg: '#FFFBEB' },
+    { title: 'Vérifications', desc: 'Approuver cités & bailleurs', link: '/app-admin/verification', icon: ShieldCheck, color: '#059669', bg: '#ECFDF5' }
+  ];
+
+  systemShortcuts = [
     { title: 'Utilisateurs', desc: 'Comptes étudiants & bailleurs', link: '/app-admin/users', icon: Users, color: '#059669', bg: '#ECFDF5' },
     { title: 'État du Système', desc: 'Santé serveur & base de données', link: '/app-admin/monitoring', icon: Activity, color: '#2563EB', bg: '#EFF6FF' },
     { title: 'Journaux Sécurité', desc: 'Connexions & audit technique', link: '/app-admin/logs', icon: FileText, color: '#7C3AED', bg: '#F5F3FF' },

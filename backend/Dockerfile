@@ -2,11 +2,13 @@
 FROM node:20-alpine AS frontend-builder
 WORKDIR /frontend
 
-COPY MegaPro1.1/Code/eyang-frontend/package*.json ./
-RUN npm ci
-
 COPY MegaPro1.1/Code/eyang-frontend/ ./
-RUN npm run build -- --configuration production
+RUN if [ -d "dist/eyang-frontend/browser" ]; then \
+      echo "Using prebuilt Angular dist/eyang-frontend/browser"; \
+    else \
+      npm ci --maxsockets=3 --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --no-audit --no-fund && \
+      npm run build -- --configuration production; \
+    fi
 
 # ── Stage 2: Python Builder (compiles wheels, installs dependencies) ─────────
 FROM python:3.13-slim AS python-builder
@@ -24,7 +26,7 @@ RUN apt-get update && apt-get install -y --fix-missing \
     && rm -rf /var/lib/apt/lists/*
 
 COPY backend/requirements.txt .
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+RUN pip install --no-cache-dir --retries 5 --timeout 60 --prefix=/install -r requirements.txt
 
 # ── Stage 3: Python Runtime (lean image) ─────────────────────────────────────
 FROM python:3.13-slim AS python-base
