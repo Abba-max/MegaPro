@@ -903,6 +903,10 @@ export class EstateService {
     );
   }
 
+  getRoomCategory(id: number): Observable<RoomCategory> {
+    return this.http.get<RoomCategory>(`${this.BASE}/room-categories/${id}/`);
+  }
+
   createRoomCategory(data: Partial<RoomCategory>): Observable<RoomCategory> {
     return this.http.post<RoomCategory>(`${this.BASE}/room-categories/`, data);
   }

@@ -20,6 +20,11 @@ export interface ConfigurableInvoiceData {
   note: string;
   handler_name: string;
   status_label: string;
+  equipments_summary?: string[];
+  characteristics_summary?: string[];
+  included_services?: string[];
+  selected_supplements_items?: { name: string; price: number }[];
+  room_description?: string;
 }
 
 export function buildInvoiceFormFromBooking(
@@ -39,6 +44,11 @@ export function buildInvoiceFormFromBooking(
   }
 
   const rent = Number(roomCat.price_per_month || roomCat.price || 0);
+  const selSupps: { name: string; price: number }[] = (details.selected_supplements || []).map((s: any) => ({
+    name: s.name || String(s),
+    price: Number(s.price) || 0,
+  }));
+  const suppsMonthly = selSupps.reduce((sum, s) => sum + s.price, 0);
   const defaultContract = [
     '1. Le présent document vaut preuve officielle de réservation pour le logement désigné ci-dessus.',
     '2. Le locataire s’engage à régler le montant total selon les modalités convenues et à respecter le règlement intérieur de la cité.',
@@ -58,7 +68,7 @@ export function buildInvoiceFormFromBooking(
     monthly_rent: rent,
     months: defaultMonths,
     deposit: rent,
-    extra_fees: 0,
+    extra_fees: suppsMonthly * defaultMonths,
     discount: 0,
     payment_terms: 'Paiement par Mobile Money ou en espèces auprès de la caisse.',
     contract_terms: defaultContract,
@@ -67,6 +77,11 @@ export function buildInvoiceFormFromBooking(
     status_label: (details.workflow_status || booking.status || 'ACCEPTED').toUpperCase() === 'PAID'
       ? 'PAYÉE — QUITTANCE CONFIRMÉE'
       : 'ACCEPTÉE — PREUVE DE RÉSERVATION',
+    equipments_summary: [],
+    characteristics_summary: [],
+    included_services: [],
+    selected_supplements_items: selSupps,
+    room_description: roomCat.description || '',
   };
 
   return existing ? { ...base, ...existing } : base;
@@ -177,6 +192,15 @@ export function openPrintableInvoicePdf(bookingId: number, f: ConfigurableInvoic
     <div>${esc(f.payment_terms)}</div>
     ${f.note ? `<div style="margin-top:6px;color:#475569;"><strong>Précisions :</strong> ${esc(f.note)}</div>` : ''}
   </div>
+
+  ${(f.equipments_summary?.length || f.characteristics_summary?.length || f.included_services?.length || f.room_description) ? `
+  <div class="section">
+    <div class="section-title">Détails du logement, équipements &amp; services inclus</div>
+    ${f.room_description ? `<div style="margin-bottom:6px;"><strong>Chambre :</strong> ${esc(f.room_description)}</div>` : ''}
+    ${f.equipments_summary?.length ? `<div style="margin-bottom:4px;"><strong>Équipements &amp; Commodités :</strong> ${esc(f.equipments_summary.join(' · '))}</div>` : ''}
+    ${f.characteristics_summary?.length ? `<div style="margin-bottom:4px;"><strong>Caractéristiques :</strong> ${esc(f.characteristics_summary.join(' · '))}</div>` : ''}
+    ${f.included_services?.length ? `<div><strong>Services inclus :</strong> ${esc(f.included_services.join(' · '))}</div>` : ''}
+  </div>` : ''}
 
   <div class="section">
     <div class="section-title">Clauses du contrat de réservation</div>

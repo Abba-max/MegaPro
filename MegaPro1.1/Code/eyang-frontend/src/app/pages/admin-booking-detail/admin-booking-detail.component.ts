@@ -7,7 +7,7 @@ import {
   ArrowLeft, Calendar, User, Phone, Mail, Home, Bed,
   FileText, Printer, CheckCircle, XCircle, UserCheck, Loader
 } from 'lucide-angular';
-import { EstateService, Reservation } from '../../services/estate.service';
+import { EstateService, Reservation, Estate, RoomCategory, Supplement, EstateCharacteristic, getAbsoluteUrl } from '../../services/estate.service';
 import { AuthService } from '../../services/auth.service';
 import { WorkflowStatus } from '../admin-bookings/admin-bookings.component';
 import {
@@ -16,7 +16,7 @@ import {
   computeInvoiceTotal,
   openPrintableInvoicePdf
 } from '../../utils/invoice-pdf';
-import { catchError, of } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 
 @Component({
   selector: 'app-admin-booking-detail',
@@ -43,6 +43,10 @@ export class AdminBookingDetailComponent implements OnInit {
   isLoading  = signal(true);
   isUpdating = signal(false);
   booking    = signal<Reservation | null>(null);
+  estate     = signal<Estate | null>(null);
+  characteristics = signal<EstateCharacteristic[]>([]);
+  supplements     = signal<Supplement[]>([]);
+  lightboxUrl     = signal<string | null>(null);
   errorMsg   = signal('');
   notice     = signal<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -80,9 +84,110 @@ export class AdminBookingDetailComponent implements OnInit {
           this.errorMsg.set('Réservation introuvable.');
         } else {
           this.booking.set(match);
+          this.loadFullEstateDetails(match);
         }
         this.isLoading.set(false);
       });
+  }
+
+  private loadFullEstateDetails(b: Reservation): void {
+    const details = (b as any).reservation_details_json || {};
+    const estId = Number(details.estate?.id || (b as any).estate || 0);
+    if (estId > 0) {
+      this.fetchEstateBundle(estId);
+      return;
+    }
+    if (b.room_category) {
+      this.estateService.getRoomCategory(b.room_category).pipe(catchError(() => of(null))).subscribe(rc => {
+        if (rc?.estate) this.fetchEstateBundle(rc.estate);
+      });
+    }
+  }
+
+  private fetchEstateBundle(estateId: number): void {
+    forkJoin({
+      estate: this.estateService.getEstate(estateId).pipe(catchError(() => of(null))),
+      chars: this.estateService.getEstateCharacteristics(estateId).pipe(catchError(() => of([]))),
+      supps: this.estateService.getEstateSupplements(estateId).pipe(catchError(() => of([]))),
+    }).subscribe(({ estate, chars, supps }) => {
+      if (estate) this.estate.set(estate);
+      this.characteristics.set(chars || []);
+      this.supplements.set(supps || []);
+    });
+  }
+
+  get reservedRoomCategory(): RoomCategory | null {
+    const b = this.booking();
+    const e = this.estate();
+    if (!b || !e) return null;
+    return (e.room_categories || []).find(rc => rc.id === b.room_category) || null;
+  }
+
+  get estatePhotos(): string[] {
+    const e = this.estate();
+    if (!e?.images?.length) return [];
+    return e.images.map(img => getAbsoluteUrl(img.image, 800)).filter(Boolean);
+  }
+
+  get roomPhotos(): string[] {
+    const rc = this.reservedRoomCategory;
+    if (!rc?.images?.length) return [];
+    return rc.images.map(img => getAbsoluteUrl(img.image, 800)).filter(Boolean);
+  }
+
+  get estateEquipmentsList(): string[] {
+    const e = this.estate() as any;
+    if (!e) return [];
+    const list: string[] = [];
+    const flags: [string, string][] = [
+      ['forage', 'Forage autonome'],
+      ['borehole_forage', 'Forage autonome'],
+      ['generator', 'Groupe électrogène'],
+      ['generator_available', 'Groupe électrogène'],
+      ['wifi', 'WiFi Résidence'],
+      ['fence', 'Clôture & Barrière'],
+      ['security_guard', 'Gardien de sécurité'],
+      ['caretaker', 'Concierge résident'],
+      ['cctv', 'Caméras de surveillance'],
+      ['parking', 'Parking interne'],
+      ['cleaning_service', 'Service de propreté'],
+      ['restaurant', 'Restaurant / Cantine'],
+      ['restaurant_on_site', 'Restaurant / Cantine'],
+      ['water_bills', 'Eau incluse'],
+      ['electricity_bills', 'Électricité incluse'],
+      ['Terrain_de_sport', 'Espace sport'],
+    ];
+    for (const [key, label] of flags) {
+      if (e[key] && !list.includes(label)) list.push(label);
+    }
+    const ep = e.custom_characteristics?.extra_perks || {};
+    const epLabels: Record<string, string> = {
+      water_tank: 'Château d’eau / Cuve réserve',
+      solar_backup: 'Éclairage solaire de secours',
+      night_lighting: 'Éclairage extérieur nocturne',
+      study_room: 'Salle d’étude',
+      laundry_area: 'Lavoir & séchoir',
+      shared_kitchen: 'Cuisine commune',
+    };
+    for (const [k, lbl] of Object.entries(epLabels)) {
+      if (ep[k] && !list.includes(lbl)) list.push(lbl);
+    }
+    return list;
+  }
+
+  get selectedSupplementsDetailed(): Supplement[] {
+    const b = this.booking() as any;
+    const ids: number[] = Array.isArray(b?.selected_supplements) ? b.selected_supplements : [];
+    const all = this.supplements();
+    return all.filter(s => ids.includes(s.id));
+  }
+
+  get freeSupplementsList(): Supplement[] {
+    return this.supplements().filter(s => !s.is_paid_service);
+  }
+
+  get paidSupplementsList(): Supplement[] {
+    return this.supplements().filter(s => s.is_paid_service);
   }
 
   get workflowStatus(): WorkflowStatus {
@@ -219,7 +324,29 @@ export class AdminBookingDetailComponent implements OnInit {
   openInvoiceBuilder(): void {
     const b = this.booking();
     if (!b) return;
-    this.invoiceForm = buildInvoiceFormFromBooking(b, this.customInvoice);
+    const existing = this.customInvoice;
+    this.invoiceForm = buildInvoiceFormFromBooking(b, existing);
+    if (!existing) {
+      this.invoiceForm.equipments_summary = this.estateEquipmentsList;
+      this.invoiceForm.characteristics_summary = this.characteristics()
+        .map(c => c.characteristic_name || '')
+        .filter(Boolean);
+      this.invoiceForm.included_services = this.freeSupplementsList.map(s => s.name);
+      const rc = this.reservedRoomCategory;
+      if (rc) {
+        const roomParts: string[] = [];
+        if (rc.surface_area) roomParts.push(`${rc.surface_area} m²`);
+        if (rc.wifi) roomParts.push('WiFi');
+        if (rc.tv) roomParts.push('TV');
+        if (rc.fridge) roomParts.push('Frigo');
+        if (rc.description) roomParts.push(rc.description);
+        this.invoiceForm.room_description = roomParts.join(' · ');
+      }
+      const selSupps = this.selectedSupplementsDetailed;
+      if (selSupps.length > 0 && !this.invoiceForm.extra_fees) {
+        this.invoiceForm.extra_fees = selSupps.reduce((s, x) => s + (Number(x.price) || 0), 0) * this.durationMonths;
+      }
+    }
     this.showInvoiceModal = true;
   }
 

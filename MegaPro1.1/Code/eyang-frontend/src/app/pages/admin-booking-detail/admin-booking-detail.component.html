@@ -155,6 +155,103 @@
       </div>
     </div>
 
+    <!-- Complete Photos (Room & Estate) -->
+    <div class="bd-card" *ngIf="roomPhotos.length > 0 || estatePhotos.length > 0">
+      <h2 class="sec-h2"><lucide-icon [img]="HomeIcon" class="ico-16"></lucide-icon> Photos de la chambre &amp; de la cité</h2>
+
+      <div *ngIf="roomPhotos.length > 0" style="margin-bottom: 1rem;">
+        <div class="sub-lbl">Photos de la chambre réservée ({{ roomPhotos.length }})</div>
+        <div class="photo-strip">
+          <div class="photo-thumb" *ngFor="let url of roomPhotos" (click)="lightboxUrl.set(url)">
+            <img [src]="url" alt="Photo chambre" loading="lazy" />
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="estatePhotos.length > 0">
+        <div class="sub-lbl">Photos de la cité ({{ estatePhotos.length }})</div>
+        <div class="photo-strip">
+          <div class="photo-thumb" *ngFor="let url of estatePhotos" (click)="lightboxUrl.set(url)">
+            <img [src]="url" alt="Photo cité" loading="lazy" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Complete Room Details, Estate Equipments, Characteristics & Supplements -->
+    <div class="bd-grid">
+      <div class="bd-card" *ngIf="reservedRoomCategory as rc">
+        <h2 class="sec-h2"><lucide-icon [img]="BedIcon" class="ico-16"></lucide-icon> Détails complets de la chambre</h2>
+        <div class="kv-list">
+          <div class="kv-row"><span>Catégorie</span><strong>{{ rc.name }}</strong></div>
+          <div class="kv-row"><span>Capacité</span><strong>{{ rc.occupancy === 'single' ? 'Individuelle' : rc.occupancy === 'double' ? 'Double' : 'Colocation' }}</strong></div>
+          <div class="kv-row" *ngIf="rc.surface_area"><span>Surface</span><strong>{{ rc.surface_area }} m²</strong></div>
+          <div class="kv-row"><span>Disponibilité</span><strong>{{ rc.available_rooms }} / {{ rc.total_rooms }} libres</strong></div>
+        </div>
+        <p class="muted-p" style="margin-top:0.75rem;" *ngIf="rc.description">{{ rc.description }}</p>
+        <div class="pill-cloud" style="margin-top:0.75rem;">
+          <span class="info-pill" *ngIf="rc.wifi">WiFi chambre</span>
+          <span class="info-pill" *ngIf="rc.tv">Télévision</span>
+          <span class="info-pill" *ngIf="rc.fridge">Réfrigérateur</span>
+          <span class="info-pill" *ngFor="let eq of (rc.equipment || [])">{{ eq.equipment_name || eq.part }} ({{ eq.condition }})</span>
+        </div>
+      </div>
+
+      <div class="bd-card" *ngIf="estateEquipmentsList.length > 0 || characteristics().length > 0">
+        <h2 class="sec-h2"><lucide-icon [img]="CheckIcon" class="ico-16"></lucide-icon> Équipements, Commodités &amp; Caractéristiques</h2>
+
+        <div *ngIf="estateEquipmentsList.length > 0" style="margin-bottom:0.85rem;">
+          <div class="sub-lbl">Équipements &amp; Infrastructures</div>
+          <div class="pill-cloud">
+            <span class="info-pill ok" *ngFor="let eq of estateEquipmentsList">{{ eq }}</span>
+          </div>
+        </div>
+
+        <div *ngIf="characteristics().length > 0">
+          <div class="sub-lbl">Caractéristiques de la cité</div>
+          <div class="pill-cloud">
+            <span class="info-pill" *ngFor="let c of characteristics()">{{ c.characteristic_name }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Supplements & Services -->
+    <div class="bd-card" *ngIf="supplements().length > 0 || selectedSupplementsDetailed.length > 0">
+      <h2 class="sec-h2"><lucide-icon [img]="FileIcon" class="ico-16"></lucide-icon> Suppléments &amp; Services de la cité</h2>
+
+      <div *ngIf="selectedSupplementsDetailed.length > 0" style="margin-bottom: 0.85rem;">
+        <div class="sub-lbl">Suppléments choisis par le client pour cette réservation</div>
+        <div class="pill-cloud">
+          <span class="info-pill blue" *ngFor="let s of selectedSupplementsDetailed">
+            {{ s.name }} (+{{ s.price | number:'1.0-0' }} FCFA/mois)
+          </span>
+        </div>
+      </div>
+
+      <div *ngIf="freeSupplementsList.length > 0" style="margin-bottom: 0.85rem;">
+        <div class="sub-lbl">Services inclus dans le loyer</div>
+        <div class="pill-cloud">
+          <span class="info-pill ok" *ngFor="let s of freeSupplementsList">{{ s.name }}</span>
+        </div>
+      </div>
+
+      <div *ngIf="paidSupplementsList.length > 0">
+        <div class="sub-lbl">Autres suppléments optionnels disponibles</div>
+        <div class="pill-cloud">
+          <span class="info-pill" *ngFor="let s of paidSupplementsList">{{ s.name }} ({{ s.price | number:'1.0-0' }} FCFA/mois)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lightbox for Photo Preview -->
+    <div class="modal-overlay" *ngIf="lightboxUrl() as lUrl" (click)="lightboxUrl.set(null)">
+      <div class="lb-wrap" (click)="$event.stopPropagation()">
+        <button class="close-btn" (click)="lightboxUrl.set(null)">×</button>
+        <img [src]="lUrl" alt="Aperçu" class="lb-img" />
+      </div>
+    </div>
+
   </ng-container>
 </div>
 
