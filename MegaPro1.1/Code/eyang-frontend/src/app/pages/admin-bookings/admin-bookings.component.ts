@@ -11,6 +11,12 @@ import {
 import { EstateService, Reservation } from '../../services/estate.service';
 import { AuthService } from '../../services/auth.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import {
+  ConfigurableInvoiceData,
+  buildInvoiceFormFromBooking,
+  computeInvoiceTotal,
+  openPrintableInvoicePdf
+} from '../../utils/invoice-pdf';
 
 export interface Toast { id: number; type: 'success' | 'error' | 'info' | 'warning'; message: string; }
 
@@ -109,18 +115,7 @@ export class AdminBookingsComponent implements OnInit {
   showInvoiceModal = false;
   invoiceTarget: Reservation | null = null;
   isSavingInvoice = false;
-  invoiceForm = {
-    invoice_number: '',
-    client_name: '',
-    estate_name: '',
-    room_label: '',
-    monthly_rent: 0,
-    months: 1,
-    deposit: 0,
-    extra_fees: 0,
-    discount: 0,
-    note: '',
-  };
+  invoiceForm: ConfigurableInvoiceData = buildInvoiceFormFromBooking({ id: 0 } as Reservation);
 
   constructor(
     private estateService: EstateService,
@@ -296,34 +291,7 @@ export class AdminBookingsComponent implements OnInit {
   // ── Minimalistic Invoice Builder ───────────────────────────────────────────
   openInvoiceBuilder(booking: Reservation): void {
     this.invoiceTarget = booking;
-    const existing = this.getCustomInvoice(booking);
-    const details = (booking as any).reservation_details_json || {};
-    const roomCat = details.room_category || {};
-
-    let defaultMonths = 1;
-    if (booking.check_in && booking.check_out) {
-      const d1 = new Date(booking.check_in);
-      const d2 = new Date(booking.check_out);
-      defaultMonths = Math.max(1, (d2.getFullYear() - d1.getFullYear()) * 12 + (d2.getMonth() - d1.getMonth()));
-    }
-
-    if (existing) {
-      this.invoiceForm = { ...existing };
-    } else {
-      const rent = Number(roomCat.price_per_month || roomCat.price || 0);
-      this.invoiceForm = {
-        invoice_number: `FAC-${new Date().getFullYear()}-${String(booking.id).padStart(4, '0')}`,
-        client_name: booking.client_name || 'Client',
-        estate_name: booking.estate_name || 'Cité',
-        room_label: `${booking.room_category_name || 'Chambre'}${(booking as any).room_number ? ' · ' + (booking as any).room_number : ''}`,
-        monthly_rent: rent,
-        months: defaultMonths,
-        deposit: rent,
-        extra_fees: 0,
-        discount: 0,
-        note: 'Paiement par Mobile Money ou en espèces auprès de la caisse.',
-      };
-    }
+    this.invoiceForm = buildInvoiceFormFromBooking(booking, this.getCustomInvoice(booking));
     this.showInvoiceModal = true;
   }
 
@@ -333,9 +301,7 @@ export class AdminBookingsComponent implements OnInit {
   }
 
   get invoiceTotal(): number {
-    const f = this.invoiceForm;
-    const rentTotal = (Number(f.monthly_rent) || 0) * Math.max(1, Number(f.months) || 1);
-    return Math.max(0, rentTotal + (Number(f.deposit) || 0) + (Number(f.extra_fees) || 0) - (Number(f.discount) || 0));
+    return computeInvoiceTotal(this.invoiceForm);
   }
 
   saveCustomInvoice(): void {
@@ -353,7 +319,7 @@ export class AdminBookingsComponent implements OnInit {
         this.isSavingInvoice = false;
         this.updateBookingInList(this.invoiceTarget!.id, updated, false);
         this.invoiceTarget = updated;
-        this.showToast('Facture enregistrée et prête à imprimer.', 'success');
+        this.showToast('Facture & contrat enregistrés.', 'success');
       },
       error: () => {
         this.isSavingInvoice = false;
@@ -363,53 +329,8 @@ export class AdminBookingsComponent implements OnInit {
   }
 
   printMinimalInvoice(): void {
-    const f = this.invoiceForm;
-    const total = this.invoiceTotal.toLocaleString('fr-FR');
-    const rentSub = ((Number(f.monthly_rent) || 0) * Math.max(1, Number(f.months) || 1)).toLocaleString('fr-FR');
-    const html = `
-      <!doctype html><html><head><meta charset="utf-8"><title>${f.invoice_number}</title>
-      <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #0F172A; max-width: 680px; margin: 40px auto; padding: 24px; }
-        .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #E2E8F0; padding-bottom: 16px; margin-bottom: 24px; }
-        .brand { font-size: 20px; font-weight: 800; }
-        .inv-no { font-size: 13px; color: #475569; text-align: right; }
-        .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; font-size: 14px; }
-        .meta div span { display: block; font-size: 11px; text-transform: uppercase; color: #64748B; margin-bottom: 3px; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; }
-        th, td { padding: 10px 8px; border-bottom: 1px solid #E2E8F0; text-align: left; }
-        th { font-size: 11px; text-transform: uppercase; color: #64748B; }
-        td:last-child, th:last-child { text-align: right; }
-        .total-row td { font-size: 16px; font-weight: 800; border-top: 2px solid #0F172A; border-bottom: none; padding-top: 14px; }
-        .note { font-size: 12px; color: #475569; background: #F8FAFC; padding: 12px; border-radius: 8px; border: 1px solid #E2E8F0; }
-      </style></head><body>
-        <div class="top">
-          <div><div class="brand">Eyang Estate</div><div style="font-size:12px;color:#64748B;">Facture de réservation</div></div>
-          <div class="inv-no"><strong>${f.invoice_number}</strong><br>${new Date().toLocaleDateString('fr-FR')}</div>
-        </div>
-        <div class="meta">
-          <div><span>Client</span><strong>${f.client_name}</strong></div>
-          <div><span>Logement</span><strong>${f.estate_name}</strong><br>${f.room_label}</div>
-        </div>
-        <table>
-          <thead><tr><th>Désignation</th><th>Montant</th></tr></thead>
-          <tbody>
-            <tr><td>Loyer (${f.months} mois × ${Number(f.monthly_rent).toLocaleString('fr-FR')} FCFA)</td><td>${rentSub} FCFA</td></tr>
-            ${f.deposit > 0 ? `<tr><td>Caution / Garantie locative</td><td>${Number(f.deposit).toLocaleString('fr-FR')} FCFA</td></tr>` : ''}
-            ${f.extra_fees > 0 ? `<tr><td>Frais &amp; Suppléments</td><td>${Number(f.extra_fees).toLocaleString('fr-FR')} FCFA</td></tr>` : ''}
-            ${f.discount > 0 ? `<tr><td>Remise</td><td>-${Number(f.discount).toLocaleString('fr-FR')} FCFA</td></tr>` : ''}
-            <tr class="total-row"><td>Total à payer</td><td>${total} FCFA</td></tr>
-          </tbody>
-        </table>
-        ${f.note ? `<div class="note">${f.note}</div>` : ''}
-        <script>window.onload = function() { window.print(); };</script>
-      </body></html>
-    `;
-    const win = window.open('', '_blank', 'width=800,height=700');
-    if (win) {
-      win.document.open();
-      win.document.write(html);
-      win.document.close();
-    }
+    if (!this.invoiceTarget) return;
+    openPrintableInvoicePdf(this.invoiceTarget.id, this.invoiceForm);
   }
 
   openView(booking: Reservation): void {

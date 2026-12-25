@@ -278,7 +278,15 @@
     </div>
 
     <div class="m-fld" style="margin-top: 0.75rem;">
-      <label>Note / Conditions de paiement</label>
+      <label>Modalités de paiement</label>
+      <input type="text" [(ngModel)]="invoiceForm.payment_terms" />
+    </div>
+    <div class="m-fld" style="margin-top: 0.75rem;">
+      <label>Clauses du contrat &amp; Preuve de réservation</label>
+      <textarea rows="3" [(ngModel)]="invoiceForm.contract_terms" style="width:100%;padding:0.5rem 0.7rem;border:1px solid #CBD5E1;border-radius:8px;font-size:0.82rem;font-family:inherit;box-sizing:border-box;"></textarea>
+    </div>
+    <div class="m-fld" style="margin-top: 0.75rem;">
+      <label>Précisions / Note client</label>
       <input type="text" [(ngModel)]="invoiceForm.note" />
     </div>
 

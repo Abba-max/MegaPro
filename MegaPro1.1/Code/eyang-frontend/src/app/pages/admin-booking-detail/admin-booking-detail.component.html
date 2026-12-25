@@ -192,7 +192,9 @@
       <div class="m-fld"><label>Frais / Suppléments (FCFA)</label><input type="number" [(ngModel)]="invoiceForm.extra_fees" min="0" step="500" /></div>
       <div class="m-fld"><label>Remise (FCFA)</label><input type="number" [(ngModel)]="invoiceForm.discount" min="0" step="500" /></div>
     </div>
-    <div class="m-fld" style="margin-top:0.75rem;"><label>Note</label><input type="text" [(ngModel)]="invoiceForm.note" /></div>
+    <div class="m-fld" style="margin-top:0.75rem;"><label>Modalités de paiement</label><input type="text" [(ngModel)]="invoiceForm.payment_terms" /></div>
+    <div class="m-fld" style="margin-top:0.75rem;"><label>Clauses du contrat &amp; Preuve de réservation</label><textarea rows="3" [(ngModel)]="invoiceForm.contract_terms" style="width:100%;padding:0.5rem 0.7rem;border:1px solid #CBD5E1;border-radius:8px;font-size:0.82rem;font-family:inherit;box-sizing:border-box;"></textarea></div>
+    <div class="m-fld" style="margin-top:0.75rem;"><label>Précisions / Note client</label><input type="text" [(ngModel)]="invoiceForm.note" /></div>
     <div class="inv-total-bar"><span>Total à payer</span><strong>{{ invoiceTotal | number:'1.0-0' }} FCFA</strong></div>
     <div class="m-actions">
       <button type="button" class="act-btn ghost" (click)="showInvoiceModal = false">Fermer</button>

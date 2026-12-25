@@ -10,6 +10,12 @@ import {
 import { EstateService, Reservation } from '../../services/estate.service';
 import { AuthService } from '../../services/auth.service';
 import { WorkflowStatus } from '../admin-bookings/admin-bookings.component';
+import {
+  ConfigurableInvoiceData,
+  buildInvoiceFormFromBooking,
+  computeInvoiceTotal,
+  openPrintableInvoicePdf
+} from '../../utils/invoice-pdf';
 import { catchError, of } from 'rxjs';
 
 @Component({
@@ -47,18 +53,7 @@ export class AdminBookingDetailComponent implements OnInit {
   // Minimalistic Invoice Configurator
   showInvoiceModal = false;
   isSavingInvoice = false;
-  invoiceForm = {
-    invoice_number: '',
-    client_name: '',
-    estate_name: '',
-    room_label: '',
-    monthly_rent: 0,
-    months: 1,
-    deposit: 0,
-    extra_fees: 0,
-    discount: 0,
-    note: '',
-  };
+  invoiceForm: ConfigurableInvoiceData = buildInvoiceFormFromBooking({ id: 0 } as Reservation);
 
   constructor(
     private route: ActivatedRoute,
@@ -224,31 +219,12 @@ export class AdminBookingDetailComponent implements OnInit {
   openInvoiceBuilder(): void {
     const b = this.booking();
     if (!b) return;
-    const existing = this.customInvoice;
-    if (existing) {
-      this.invoiceForm = { ...existing };
-    } else {
-      const rent = Number(this.snapshotRoom.price_per_month || this.snapshotRoom.price || 0);
-      this.invoiceForm = {
-        invoice_number: `FAC-${new Date().getFullYear()}-${String(b.id).padStart(4, '0')}`,
-        client_name: b.client_name || 'Client',
-        estate_name: b.estate_name || 'Cité',
-        room_label: `${b.room_category_name || 'Chambre'}${(b as any).room_number ? ' · ' + (b as any).room_number : ''}`,
-        monthly_rent: rent,
-        months: this.durationMonths,
-        deposit: rent,
-        extra_fees: 0,
-        discount: 0,
-        note: 'Paiement par Mobile Money ou en espèces auprès de la caisse.',
-      };
-    }
+    this.invoiceForm = buildInvoiceFormFromBooking(b, this.customInvoice);
     this.showInvoiceModal = true;
   }
 
   get invoiceTotal(): number {
-    const f = this.invoiceForm;
-    const rentTotal = (Number(f.monthly_rent) || 0) * Math.max(1, Number(f.months) || 1);
-    return Math.max(0, rentTotal + (Number(f.deposit) || 0) + (Number(f.extra_fees) || 0) - (Number(f.discount) || 0));
+    return computeInvoiceTotal(this.invoiceForm);
   }
 
   saveAndPrintInvoice(): void {
@@ -265,7 +241,7 @@ export class AdminBookingDetailComponent implements OnInit {
       next: (updated) => {
         this.isSavingInvoice = false;
         this.booking.set(updated);
-        this.flash('success', 'Facture enregistrée.');
+        this.flash('success', 'Facture & contrat enregistrés.');
         this.printMinimalInvoice();
       },
       error: () => {
@@ -276,47 +252,9 @@ export class AdminBookingDetailComponent implements OnInit {
   }
 
   printMinimalInvoice(): void {
-    const f = this.invoiceForm;
-    const total = this.invoiceTotal.toLocaleString('fr-FR');
-    const rentSub = ((Number(f.monthly_rent) || 0) * Math.max(1, Number(f.months) || 1)).toLocaleString('fr-FR');
-    const html = `
-      <!doctype html><html><head><meta charset="utf-8"><title>${f.invoice_number}</title>
-      <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #0F172A; max-width: 680px; margin: 40px auto; padding: 24px; }
-        .top { display: flex; justify-content: space-between; border-bottom: 1px solid #E2E8F0; padding-bottom: 16px; margin-bottom: 24px; }
-        .brand { font-size: 20px; font-weight: 800; }
-        .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; font-size: 14px; }
-        .meta div span { display: block; font-size: 11px; text-transform: uppercase; color: #64748B; margin-bottom: 3px; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; }
-        th, td { padding: 10px 8px; border-bottom: 1px solid #E2E8F0; text-align: left; }
-        td:last-child, th:last-child { text-align: right; }
-        .total-row td { font-size: 16px; font-weight: 800; border-top: 2px solid #0F172A; border-bottom: none; padding-top: 14px; }
-        .note { font-size: 12px; color: #475569; background: #F8FAFC; padding: 12px; border-radius: 8px; border: 1px solid #E2E8F0; }
-      </style></head><body>
-        <div class="top">
-          <div><div class="brand">Eyang Estate</div><div style="font-size:12px;color:#64748B;">Facture de réservation</div></div>
-          <div style="text-align:right;font-size:13px;color:#475569;"><strong>${f.invoice_number}</strong><br>${new Date().toLocaleDateString('fr-FR')}</div>
-        </div>
-        <div class="meta">
-          <div><span>Client</span><strong>${f.client_name}</strong></div>
-          <div><span>Logement</span><strong>${f.estate_name}</strong><br>${f.room_label}</div>
-        </div>
-        <table>
-          <thead><tr><th>Désignation</th><th>Montant</th></tr></thead>
-          <tbody>
-            <tr><td>Loyer (${f.months} mois × ${Number(f.monthly_rent).toLocaleString('fr-FR')} FCFA)</td><td>${rentSub} FCFA</td></tr>
-            ${f.deposit > 0 ? `<tr><td>Caution / Garantie locative</td><td>${Number(f.deposit).toLocaleString('fr-FR')} FCFA</td></tr>` : ''}
-            ${f.extra_fees > 0 ? `<tr><td>Frais &amp; Suppléments</td><td>${Number(f.extra_fees).toLocaleString('fr-FR')} FCFA</td></tr>` : ''}
-            ${f.discount > 0 ? `<tr><td>Remise</td><td>-${Number(f.discount).toLocaleString('fr-FR')} FCFA</td></tr>` : ''}
-            <tr class="total-row"><td>Total à payer</td><td>${total} FCFA</td></tr>
-          </tbody>
-        </table>
-        ${f.note ? `<div class="note">${f.note}</div>` : ''}
-        <script>window.onload = function() { window.print(); };</script>
-      </body></html>
-    `;
-    const win = window.open('', '_blank', 'width=800,height=700');
-    if (win) { win.document.open(); win.document.write(html); win.document.close(); }
+    const b = this.booking();
+    if (!b) return;
+    openPrintableInvoicePdf(b.id, this.invoiceForm);
   }
 
   fmtDate(d?: string): string {
