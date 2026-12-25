@@ -108,6 +108,35 @@
         </div>
       }
     </div>
+
+    <!-- Recent Audit Activity -->
+    @if (data.recent_audit_logs?.length > 0) {
+      <div class="logs-section" style="margin-top: 1.5rem;">
+        <h2 class="section-title">Actions d'audit récentes ({{ data.recent_audit_logs.length }})</h2>
+        <div class="logs-table-wrap">
+          <table class="logs-table">
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Utilisateur</th>
+                <th>Détails</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (au of data.recent_audit_logs; track au.id) {
+                <tr>
+                  <td><span class="log-badge log-info">{{ au.action }}</span></td>
+                  <td>{{ au.user_name }}</td>
+                  <td class="log-message">{{ au.details }}</td>
+                  <td class="log-date">{{ formatTime(au.created_at) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
   }
 
 </div>

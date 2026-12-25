@@ -74,12 +74,18 @@ export class AdminLogsComponent implements OnInit {
   load(): void {
     this.isLoadingSys.set(true);
     this.isLoadingAudit.set(true);
-    this.svc.getSystemLogs({ limit: 200 })
-      .pipe(catchError(() => of([])))
-      .subscribe(d => { this.systemLogs.set(d); this.isLoadingSys.set(false); });
-    this.svc.getAuditLogs({ limit: 200 })
-      .pipe(catchError(() => of([])))
-      .subscribe(d => { this.auditLogs.set(d); this.isLoadingAudit.set(false); });
+    forkJoin({
+      sys: this.svc.getSystemLogs({ limit: 200 }).pipe(catchError(() => of([]))),
+      audit: this.svc.getAuditLogs({ limit: 200 }).pipe(catchError(() => of([])))
+    }).subscribe(({ sys, audit }) => {
+      this.systemLogs.set(sys);
+      this.auditLogs.set(audit);
+      this.isLoadingSys.set(false);
+      this.isLoadingAudit.set(false);
+      if (sys.length === 0 && audit.length > 0 && this.activeTab() === 'system') {
+        this.activeTab.set('audit');
+      }
+    });
   }
 
   setTab(t: 'system' | 'audit'): void { this.activeTab.set(t); this.page.set(1); }

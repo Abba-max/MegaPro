@@ -1,126 +1,226 @@
 <div class="page-header">
-<h1 class="page-title">{{ 'admin.reports_title' | translate }}</h1>
+  <h1 class="page-title">{{ 'admin.reports_title' | translate }}</h1>
 </div>
 
 <div *ngIf="isLoading()" class="loader-center">
-    <lucide-icon [img]="LoaderIcon" class="spin-icon"></lucide-icon>
-    <span>{{ 'admin.loading_stats' | translate }}</span>
-</div><ng-container *ngIf="!isLoading() && data()">
+  <lucide-icon [img]="LoaderIcon" class="spin-icon"></lucide-icon>
+  <span>{{ 'admin.loading_stats' | translate }}</span>
+</div>
 
-    <div class="reports-summary-grid mt-8">
-        <div class="summary-card blue">
-            <div class="summary-icon"><lucide-icon [img]="UsersIcon" class="summary-icon-inner"></lucide-icon></div>
-            <div class="summary-body">
-                <div class="summary-value">{{ data()?.total_users }}</div>
-                <div class="summary-label">{{ 'sidebar.users' | translate }}</div>
-    </div>
+<ng-container *ngIf="!isLoading() && data()">
+
+  <!-- Top KPI Cards -->
+  <div class="reports-summary-grid mt-8">
+    <div class="summary-card blue">
+      <div class="summary-icon"><lucide-icon [img]="UsersIcon" class="summary-icon-inner"></lucide-icon></div>
+      <div class="summary-body">
+        <div class="summary-value">{{ data()?.total_users }}</div>
+        <div class="summary-label">{{ 'sidebar.users' | translate }}</div>
+      </div>
     </div>
     <div class="summary-card green">
-        <div class="summary-icon"><lucide-icon [img]="HomeIcon" class="summary-icon-inner"></lucide-icon></div>
-        <div class="summary-body">
-            <div class="summary-value">{{ data()?.total_estates }}</div>
-            <div class="summary-label">{{ 'sidebar.housings' | translate }}</div>
-        </div>
+      <div class="summary-icon"><lucide-icon [img]="HomeIcon" class="summary-icon-inner"></lucide-icon></div>
+      <div class="summary-body">
+        <div class="summary-value">{{ data()?.total_estates }}</div>
+        <div class="summary-label">{{ 'sidebar.housings' | translate }}</div>
+      </div>
     </div>
     <div class="summary-card orange">
-        <div class="summary-icon"><lucide-icon [img]="CalendarIcon" class="summary-icon-inner"></lucide-icon></div>
-        <div class="summary-body">
-            <div class="summary-value">{{ data()?.total_orders }}</div>
-            <div class="summary-label">{{ 'sidebar.reservations' | translate }}</div>
-        </div>
+      <div class="summary-icon"><lucide-icon [img]="CalendarIcon" class="summary-icon-inner"></lucide-icon></div>
+      <div class="summary-body">
+        <div class="summary-value">{{ data()?.total_orders }}</div>
+        <div class="summary-label">{{ 'sidebar.reservations' | translate }}</div>
+      </div>
     </div>
     <div class="summary-card purple">
-        <div class="summary-icon"><lucide-icon [img]="StarIcon" class="summary-icon-inner"></lucide-icon></div>
-        <div class="summary-body">
-            <div class="summary-value">{{ data()?.total_reviews }}</div>
-            <div class="summary-label">{{ 'sidebar.reviews' | translate }}</div>
-        </div>
+      <div class="summary-icon"><lucide-icon [img]="StarIcon" class="summary-icon-inner"></lucide-icon></div>
+      <div class="summary-body">
+        <div class="summary-value">{{ data()?.total_reviews }}</div>
+        <div class="summary-label">{{ 'sidebar.reviews' | translate }}</div>
+      </div>
     </div>
-    </div>
+  </div>
 
-<div class="reports-grid mt-8">
+  <div class="reports-grid mt-8">
 
+    <!-- 1. AUDIENCE DONUT & DEVICES -->
     <div class="report-card">
-        <h3 class="report-title">📊 {{ 'admin.bookings_per_month' | translate }}</h3>
-        <ng-container *ngIf="data() && data()!.monthly_orders.length > 0; else noChartData">
-            <div class="bar-chart">
-                <div class="bar-item" *ngFor="let m of data()!.monthly_orders">
-                    <span class="bar-val">{{ m.value }}</span>
-                    <div class="bar" [style.height.%]="getBarHeight(m.value)" [title]="m.month + ': ' + m.value"></div>
-                    <span class="bar-lbl">{{ m.month }}</span>
-                </div>
-            </div>
-    </ng-container>
-    <ng-template #noChartData>
+      <h3 class="report-title">Audience &amp; Profils (30 jours)</h3>
+      <div class="donut-layout" *ngIf="totalAudienceCount > 0; else noAudience">
+        <svg viewBox="0 0 110 110" class="donut-svg" aria-label="Répartition de l'audience">
+          <circle cx="55" cy="55" r="42" fill="none" stroke="#F1F5F9" stroke-width="14"></circle>
+          <circle
+            *ngFor="let seg of audienceSegments"
+            cx="55" cy="55" r="42" fill="none"
+            [attr.stroke]="seg.color"
+            stroke-width="14"
+            [attr.stroke-dasharray]="seg.dash"
+            [attr.stroke-dashoffset]="seg.offset"
+            transform="rotate(-90 55 55)"
+          ></circle>
+          <text x="55" y="52" text-anchor="middle" class="donut-total">{{ totalAudienceCount }}</text>
+          <text x="55" y="66" text-anchor="middle" class="donut-sub">visiteurs</text>
+        </svg>
+        <div class="legend-stack">
+          <div class="legend-row" *ngFor="let seg of audienceSegments">
+            <span class="leg-dot" [style.background]="seg.color"></span>
+            <span class="leg-name">{{ seg.label }}</span>
+            <strong>{{ seg.count }} ({{ seg.pct }}%)</strong>
+          </div>
+          <div class="device-mini-sep"></div>
+          <div class="device-mini-row" *ngFor="let dev of deviceBars">
+            <span>{{ dev.label }}</span>
+            <div class="mini-track"><div class="mini-fill" [style.width.%]="dev.pct" [style.background]="dev.color"></div></div>
+            <strong>{{ dev.pct }}%</strong>
+          </div>
+        </div>
+      </div>
+      <ng-template #noAudience>
+        <p class="no-data">Aucune session visiteur enregistrée sur les 30 derniers jours.</p>
+      </ng-template>
+    </div>
+
+    <!-- 2. 14-DAY ACTIVITY SVG LINE/AREA CHART -->
+    <div class="report-card">
+      <h3 class="report-title">Activité &amp; Trafic (14 derniers jours)</h3>
+      <ng-container *ngIf="dailyTraffic.length > 0; else noTraffic">
+        <svg viewBox="0 0 520 140" class="area-svg" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="repAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2563EB" stop-opacity="0.22"></stop>
+              <stop offset="100%" stop-color="#2563EB" stop-opacity="0.0"></stop>
+            </linearGradient>
+          </defs>
+          <path [attr.d]="trafficAreaPath" fill="url(#repAreaGrad)"></path>
+          <polyline [attr.points]="trafficPolyline" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline>
+        </svg>
+        <div class="area-x-labels">
+          <span *ngFor="let d of dailyTraffic; let i = index" [hidden]="i % 3 !== 0 && i !== dailyTraffic.length - 1">
+            {{ d.label }} ({{ d.actions || d.views }})
+          </span>
+        </div>
+      </ng-container>
+      <ng-template #noTraffic>
+        <p class="no-data">Aucune donnée d'activité sur les 14 derniers jours.</p>
+      </ng-template>
+    </div>
+
+    <!-- 3. RESERVATIONS FUNNEL & STATUSES -->
+    <div class="report-card">
+      <h3 class="report-title">Tunnel de réservation &amp; Statuts</h3>
+      <div class="funnel-stack">
+        <div class="funnel-row" *ngFor="let f of conversionFunnel">
+          <div class="funnel-head">
+            <span>{{ f.label }}</span>
+            <strong>{{ f.count }}</strong>
+          </div>
+          <div class="funnel-track">
+            <div class="funnel-fill" [style.width.%]="f.pct || 2" [style.background]="f.color"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="status-pills-row">
+        <div class="st-pill" *ngFor="let st of reservationStatuses">
+          <span class="leg-dot" [style.background]="st.color"></span>
+          <span>{{ st.label }} : <strong>{{ st.count }}</strong> ({{ st.pct }}%)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. REVIEWS DISTRIBUTION (5 -> 1 STARS) -->
+    <div class="report-card">
+      <div class="rc-title-row">
+        <h3 class="report-title" style="margin-bottom: 0;">Avis &amp; Satisfaction</h3>
+        <span class="avg-badge" *ngIf="data()?.average_rating > 0">{{ data()?.average_rating }} / 5 ★</span>
+      </div>
+      <div class="stars-dist-stack mt-4">
+        <div class="star-dist-row" *ngFor="let rb of reviewBars">
+          <span class="sd-lbl">{{ rb.star }} ★</span>
+          <div class="funnel-track">
+            <div class="funnel-fill" [style.width.%]="rb.pct" style="background: #F59E0B;"></div>
+          </div>
+          <strong class="sd-cnt">{{ rb.count }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. MONTHLY BOOKINGS BAR CHART -->
+    <div class="report-card">
+      <h3 class="report-title">{{ 'admin.bookings_per_month' | translate }}</h3>
+      <ng-container *ngIf="data() && data()!.monthly_orders.length > 0; else noChartData">
+        <div class="bar-chart">
+          <div class="bar-item" *ngFor="let m of data()!.monthly_orders">
+            <span class="bar-val">{{ m.value }}</span>
+            <div class="bar" [style.height.%]="getBarHeight(m.value)" [title]="m.month + ': ' + m.value"></div>
+            <span class="bar-lbl">{{ m.month }}</span>
+          </div>
+        </div>
+      </ng-container>
+      <ng-template #noChartData>
         <p class="no-data">{{ 'admin.no_data_6months' | translate }}</p>
-    </ng-template>
+      </ng-template>
     </div>
 
+    <!-- 6. TOP ESTATES INTEREST & KEY INDICATORS -->
     <div class="report-card">
-        <h3 class="report-title">📈 {{ 'admin.key_indicators' | translate }}</h3>
-        <div class="metrics-list">
-            <div class="metric-row">
-                <span class="metric-label">{{ 'admin.total_estates_lbl' | translate }}</span>
-                <span class="metric-value">{{ data()?.total_estates }}</span>
-            </div>
-            <div class="metric-row">
-                <span class="metric-label">{{ 'admin.total_users_lbl' | translate }}</span>
-                <span class="metric-value">{{ data()?.total_users }}</span>
-            </div>
-            <div class="metric-row">
-                <span class="metric-label">{{ 'admin.received_bookings' | translate }}</span>
-                <span class="metric-value">{{ data()?.total_orders }}</span>
-            </div>
-            <div class="metric-row">
-                <span class="metric-label">{{ 'admin.published_reviews' | translate }}</span>
-                <span class="metric-value">{{ data()?.total_reviews }}</span>
-            </div>
-            <div class="metric-row">
-                <span class="metric-label">{{ 'admin.avg_bookings_month' | translate }}</span>
-                <span class="metric-value">{{ getAvgOrders() }}</span>
-            </div>
-            <div class="metric-row">
-                <span class="metric-label">{{ 'admin.peak_bookings' | translate }}</span>
-                <span class="metric-value">{{ getPeakMonth() }}</span>
-            </div>
+      <h3 class="report-title">Cités les plus consultées</h3>
+      <div class="funnel-stack" *ngIf="topEstates.length > 0; else noTopEstates">
+        <div class="funnel-row" *ngFor="let est of topEstates">
+          <div class="funnel-head">
+            <span>{{ est.name }}</span>
+            <strong>{{ est.views }} vue(s) · {{ est.score }}/100</strong>
+          </div>
+          <div class="funnel-track">
+            <div class="funnel-fill" [style.width.%]="est.pct || 3" style="background: #0F172A;"></div>
+          </div>
         </div>
+      </div>
+      <ng-template #noTopEstates>
+        <div class="metrics-list">
+          <div class="metric-row">
+            <span class="metric-label">{{ 'admin.avg_bookings_month' | translate }}</span>
+            <span class="metric-value">{{ getAvgOrders() }}</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">{{ 'admin.peak_bookings' | translate }}</span>
+            <span class="metric-value">{{ getPeakMonth() }}</span>
+          </div>
+        </div>
+      </ng-template>
     </div>
-<div class="report-card full-width">
-    <h3 class="report-title">🕐 {{ 'dashboard.recent_activity' | translate }}</h3>
-    <ng-container *ngIf="data() && data()!.recent_activities.length > 0; else noActivity">
+
+    <!-- 7. RECENT ACTIVITY TABLE -->
+    <div class="report-card full-width">
+      <h3 class="report-title">{{ 'dashboard.recent_activity' | translate }}</h3>
+      <ng-container *ngIf="data() && data()!.recent_activities.length > 0; else noActivity">
         <table class="activity-table">
-            <thead>
-                <tr>
-                    <th>{{ 'admin.col_type' | translate }}</th>
-                    <th>{{ 'admin.col_title' | translate }}</th>
-                    <th>{{ 'admin.col_by' | translate }}</th>
-                    <th>{{ 'admin.col_date' | translate }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr *ngFor="let a of data()!.recent_activities" class="fade-in">
-                    <td>
-                        <span class="act-badge" [class.act-order]="a.type==='order'"
-                            [class.act-review]="a.type==='review'">
-                            {{ a.type === 'order' ? ('dashboard.booking_label' | translate) : ('sidebar.reviews' | translate) }}
-                        </span>
-                    </td>
-                    <td class="act-title">{{ a.title }}</td>
-                    <td class="act-sub">{{ a.subtitle }}</td>
-                    <td class="act-date">{{ a.created_at | date:'dd MMM yyyy' }}</td>
-                </tr>
-            </tbody>
+          <thead>
+            <tr>
+              <th>{{ 'admin.col_type' | translate }}</th>
+              <th>{{ 'admin.col_title' | translate }}</th>
+              <th>{{ 'admin.col_by' | translate }}</th>
+              <th>{{ 'admin.col_date' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let a of data()!.recent_activities" class="fade-in">
+              <td>
+                <span class="act-badge" [class.act-order]="a.type==='order'" [class.act-review]="a.type==='review'">
+                  {{ a.type === 'order' ? ('dashboard.booking_label' | translate) : ('sidebar.reviews' | translate) }}
+                </span>
+              </td>
+              <td class="act-title">{{ a.title }}</td>
+              <td class="act-sub">{{ a.subtitle }}</td>
+              <td class="act-date">{{ a.created_at | date:'dd MMM yyyy' }}</td>
+            </tr>
+          </tbody>
         </table>
-    </ng-container>
-    <ng-template #noActivity>
+      </ng-container>
+      <ng-template #noActivity>
         <p class="no-data">{{ 'dashboard.no_activity' | translate }}</p>
-    </ng-template>
+      </ng-template>
     </div>
 
-</div>
+  </div>
 </ng-container>
-
-<div *ngIf="!isLoading() && !data()" class="error-state mt-8">
-    <p>{{ 'admin.error_load' | translate }}</p>
-</div>
-

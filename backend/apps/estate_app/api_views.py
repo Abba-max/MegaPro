@@ -1186,6 +1186,18 @@ def admin_stats_view(request):
 
     pending_payments = QuickOrder.objects.filter(status='paid', is_payment_verified=False).count()
 
+    res_pending = Reservation.objects.filter(status='PENDING').count() + QuickOrder.objects.filter(status__in=['pending', 'paid']).count()
+    res_accepted = Reservation.objects.filter(status='ACCEPTED').count() + QuickOrder.objects.filter(status='accepted').count()
+    res_rejected = Reservation.objects.filter(status__in=['REJECTED', 'CANCELLED']).count() + QuickOrder.objects.filter(status__in=['rejected', 'cancelled']).count()
+
+    rev_counts = {str(s): 0 for s in range(1, 6)}
+    rev_sum = 0
+    for rev in Review.objects.only('rating'):
+        r_int = max(1, min(5, int(round(rev.rating or 0))))
+        rev_counts[str(r_int)] = rev_counts.get(str(r_int), 0) + 1
+        rev_sum += r_int
+    avg_rating = round(rev_sum / total_reviews, 1) if total_reviews > 0 else 0.0
+
     return Response({
         'total_users': total_users, 'total_estates': total_estates,
         'total_orders': total_orders, 'total_reviews': total_reviews,
@@ -1193,6 +1205,13 @@ def admin_stats_view(request):
         'pending_payments': pending_payments,
         'recent_activities': activities[:8],
         'monthly_orders': monthly_data,
+        'reservation_breakdown': {
+            'pending': res_pending,
+            'accepted': res_accepted,
+            'rejected': res_rejected,
+        },
+        'review_breakdown': rev_counts,
+        'average_rating': avg_rating,
     })
 
 
@@ -1782,12 +1801,20 @@ def admin_monitoring_view(request):
     errors_1h  = SystemLog.objects.filter(created_at__gte=last_1h,  level='ERROR').count()
     warnings_24h = SystemLog.objects.filter(created_at__gte=last_24h, level='WARNING').count()
 
-    # Online users
+    # Online users (WebSocket + active VisitorSessions in last 15 min)
     try:
         from .consumers import ONLINE_USERS
-        online_count = len(ONLINE_USERS)
+        ws_online = len(ONLINE_USERS)
     except Exception:
-        online_count = 0
+        ws_online = 0
+
+    try:
+        from .models import VisitorSession
+        session_online = VisitorSession.objects.filter(last_seen__gte=now - timedelta(minutes=15)).count()
+    except Exception:
+        session_online = 0
+
+    online_count = max(ws_online, session_online)
 
     # Recent system logs
     recent_logs = SystemLog.objects.order_by('-created_at')[:20]
@@ -1802,12 +1829,27 @@ def admin_monitoring_view(request):
         for l in recent_logs
     ]
 
+    # Recent audit logs (always populated on platform actions)
+    recent_audit = AuditLog.objects.select_related('user').order_by('-created_at')[:12]
+    audit_data = [
+        {
+            'id': a.id,
+            'action': a.action,
+            'result': a.result,
+            'details': a.details,
+            'user_name': (a.user.get_full_name() or a.user.username) if a.user else 'Système',
+            'created_at': a.created_at.isoformat(),
+        }
+        for a in recent_audit
+    ]
+
     return Response({
         'db': {'status': 'ok' if db_ok else 'error'},
         'online_users': online_count,
         'errors': {'last_24h': errors_24h, 'last_1h': errors_1h},
         'warnings_24h': warnings_24h,
         'recent_logs': logs_data,
+        'recent_audit_logs': audit_data,
     })
 
 
