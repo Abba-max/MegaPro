@@ -27,24 +27,38 @@ export const authInterceptor: HttpInterceptorFn = (
 
   return next(authReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      // Anonymous 401s are passed through: there is no session to refresh or end.
-      if (error.status === 401 && !req.url.includes('/token/') && localStorage.getItem('refresh_token')) {
+      const isPublicEndpoint =
+        req.url.includes('/api/stats/') ||
+        req.url.includes('/api/activity/track/') ||
+        (req.method === 'GET' && req.url.includes('/api/estates/'));
+
+      if (error.status === 401 && !req.url.includes('/token/')) {
         const authService = injector.get(AuthService);
-        return authService.refreshToken().pipe(
-          switchMap((tokens: { access: string; refresh?: string }) => {
-            const retryReq = req.clone({
-              setHeaders: {
-                Authorization: `Bearer ${tokens.access}`,
-                'X-Visitor-Id': visitorId
+        if (localStorage.getItem('refresh_token')) {
+          return authService.refreshToken().pipe(
+            switchMap((tokens: { access: string; refresh?: string }) => {
+              const retryReq = req.clone({
+                setHeaders: {
+                  Authorization: `Bearer ${tokens.access}`,
+                  'X-Visitor-Id': visitorId
+                }
+              });
+              return next(retryReq);
+            }),
+            catchError(refreshError => {
+              authService.logout();
+              if (isPublicEndpoint) {
+                const anonReq = req.clone({ setHeaders: { 'X-Visitor-Id': visitorId } });
+                return next(anonReq);
               }
-            });
-            return next(retryReq);
-          }),
-          catchError(refreshError => {
-            authService.logout();
-            return throwError(() => refreshError);
-          })
-        );
+              return throwError(() => refreshError);
+            })
+          );
+        } else if (isPublicEndpoint && token) {
+          authService.logout();
+          const anonReq = req.clone({ setHeaders: { 'X-Visitor-Id': visitorId } });
+          return next(anonReq);
+        }
       }
       return throwError(() => error);
     })

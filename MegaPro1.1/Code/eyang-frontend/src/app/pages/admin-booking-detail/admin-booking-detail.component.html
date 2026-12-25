@@ -1,0 +1,205 @@
+<div class="bd-page">
+
+  <div class="bd-top">
+    <button type="button" class="back-link" (click)="goBack()">
+      <lucide-icon [img]="BackIcon" class="ico-15"></lucide-icon>
+      <span>Retour aux réservations</span>
+    </button>
+  </div>
+
+  <div *ngIf="notice() as n" class="notice-bar" [class.err]="n.type === 'error'">
+    <span>{{ n.text }}</span>
+  </div>
+
+  <div *ngIf="isLoading()" class="loader-box">
+    <lucide-icon [img]="LoaderIcon" class="spin"></lucide-icon>
+    <span>Chargement du dossier de réservation...</span>
+  </div>
+
+  <div *ngIf="!isLoading() && errorMsg()" class="err-box">{{ errorMsg() }}</div>
+
+  <ng-container *ngIf="!isLoading() && booking() as b">
+
+    <!-- Header & Quick Actions -->
+    <div class="bd-header">
+      <div>
+        <div class="bd-badges">
+          <span class="bd-id">Dossier #{{ b.id }}</span>
+          <span class="bk-status-pill" [ngClass]="'st-' + workflowStatus.toLowerCase()">
+            {{ statusLabel(workflowStatus) }}
+          </span>
+        </div>
+        <h1 class="bd-title">{{ b.estate_name || 'Logement' }} — {{ b.client_name }}</h1>
+        <p class="bd-sub">Créée le {{ fmtDate(b.created_at) }}</p>
+      </div>
+
+      <div class="bd-actions">
+        <ng-container *ngIf="workflowStatus === 'PENDING'">
+          <button *ngIf="savedHandlerName" type="button" class="act-btn primary" (click)="quickTakeOver()" [disabled]="isUpdating()">
+            Traiter ({{ savedHandlerName }})
+          </button>
+          <button type="button" class="act-btn" [class.primary]="!savedHandlerName" [class.ghost]="savedHandlerName" (click)="openTreatmentPrompt()">
+            {{ savedHandlerName ? 'Autre nom' : 'Traiter' }}
+          </button>
+        </ng-container>
+
+        <ng-container *ngIf="workflowStatus === 'IN_TREATMENT'">
+          <button type="button" class="act-btn ghost" (click)="openTreatmentPrompt()">Changer d’agent</button>
+          <button type="button" class="act-btn warn" (click)="setWorkflowStatus('AWAIT')" [disabled]="isUpdating()">En attente client</button>
+          <button type="button" class="act-btn ok" (click)="setWorkflowStatus('ACCEPTED')" [disabled]="isUpdating()">Accepter</button>
+        </ng-container>
+
+        <ng-container *ngIf="workflowStatus === 'AWAIT'">
+          <button type="button" class="act-btn ok" (click)="setWorkflowStatus('ACCEPTED')" [disabled]="isUpdating()">Accepter</button>
+        </ng-container>
+
+        <ng-container *ngIf="workflowStatus === 'ACCEPTED'">
+          <button type="button" class="act-btn primary" (click)="openInvoiceBuilder()">
+            <lucide-icon [img]="FileIcon" class="ico-14"></lucide-icon>
+            <span>{{ customInvoice ? 'Modifier facture' : 'Créer facture' }}</span>
+          </button>
+          <button type="button" class="act-btn ok" (click)="setWorkflowStatus('PAID')" [disabled]="isUpdating()">Marquer payée</button>
+        </ng-container>
+
+        <button *ngIf="workflowStatus === 'PAID'" type="button" class="act-btn primary" (click)="openInvoiceBuilder()">
+          <lucide-icon [img]="FileIcon" class="ico-14"></lucide-icon>
+          <span>Voir / Imprimer facture</span>
+        </button>
+
+        <button *ngIf="['PENDING','IN_TREATMENT','AWAIT'].includes(workflowStatus)" type="button" class="act-btn danger" (click)="setWorkflowStatus('REJECTED')" [disabled]="isUpdating()">
+          Refuser
+        </button>
+      </div>
+    </div>
+
+    <!-- 5-Step Progress Strip -->
+    <div class="bd-card">
+      <div class="bd-steps">
+        <div class="bds-step done" [class.cur]="workflowStatus === 'PENDING'">1. En attente</div>
+        <div class="bds-step" [class.done]="['IN_TREATMENT','AWAIT','ACCEPTED','PAID'].includes(workflowStatus)" [class.cur]="workflowStatus === 'IN_TREATMENT'">2. En traitement</div>
+        <div class="bds-step" [class.done]="['AWAIT','ACCEPTED','PAID'].includes(workflowStatus)" [class.cur]="workflowStatus === 'AWAIT'">3. Attente client</div>
+        <div class="bds-step" [class.done]="['ACCEPTED','PAID'].includes(workflowStatus)" [class.cur]="workflowStatus === 'ACCEPTED'">4. Acceptée</div>
+        <div class="bds-step" [class.done]="workflowStatus === 'PAID'" [class.cur]="workflowStatus === 'PAID'">5. Payée</div>
+      </div>
+
+      <div class="handler-banner" *ngIf="workflowStatus === 'IN_TREATMENT' && handlerName">
+        <lucide-icon [img]="UserCheckIcon" class="ico-15"></lucide-icon>
+        <span><strong>{{ handlerName }}</strong> traite actuellement cette réservation</span>
+        <small *ngIf="handledAt">· depuis le {{ fmtDate(handledAt) }}</small>
+      </div>
+    </div>
+
+    <div class="bd-grid">
+      <!-- Client Info -->
+      <div class="bd-card">
+        <h2 class="sec-h2"><lucide-icon [img]="UserIcon" class="ico-16"></lucide-icon> Informations du client</h2>
+        <div class="kv-list">
+          <div class="kv-row"><span>Nom complet</span><strong>{{ b.client_name }}</strong></div>
+          <div class="kv-row"><span>Email</span><strong>{{ b.client_email || '–' }}</strong></div>
+          <div class="kv-row"><span>Téléphone</span><strong>{{ b.client_phone || '–' }}</strong></div>
+        </div>
+      </div>
+
+      <!-- Housing & Room Info -->
+      <div class="bd-card">
+        <h2 class="sec-h2"><lucide-icon [img]="HomeIcon" class="ico-16"></lucide-icon> Logement &amp; Chambre choisie</h2>
+        <div class="kv-list">
+          <div class="kv-row"><span>Cité</span><strong>{{ b.estate_name }}</strong></div>
+          <div class="kv-row"><span>Localisation</span><strong>{{ b.estate_location || '–' }}</strong></div>
+          <div class="kv-row"><span>Type de chambre</span><strong>{{ b.room_category_name || '–' }}</strong></div>
+          <div class="kv-row" *ngIf="$any(b).room_number"><span>Chambre précise</span><strong class="blue-txt">{{ $any(b).room_number }}</strong></div>
+        </div>
+      </div>
+
+      <!-- Stay & Pricing Breakdown -->
+      <div class="bd-card">
+        <h2 class="sec-h2"><lucide-icon [img]="CalendarIcon" class="ico-16"></lucide-icon> Séjour &amp; Tarification</h2>
+        <div class="kv-list">
+          <div class="kv-row"><span>Date d’arrivée</span><strong>{{ fmtDate(b.check_in) }}</strong></div>
+          <div class="kv-row"><span>Date de départ</span><strong>{{ fmtDate(b.check_out) }}</strong></div>
+          <div class="kv-row"><span>Durée estimée</span><strong>{{ durationMonths }} mois</strong></div>
+          <div class="kv-row" *ngIf="snapshotRoom.price_per_month || snapshotRoom.price">
+            <span>Loyer mensuel</span>
+            <strong>{{ (snapshotRoom.price_per_month || snapshotRoom.price) | number:'1.0-0' }} FCFA / mois</strong>
+          </div>
+          <div class="kv-row"><span>Total calculé</span><strong class="blue-txt">{{ (b.total_price || 0) | number:'1.0-0' }} FCFA</strong></div>
+        </div>
+      </div>
+
+      <!-- Client Details / Note -->
+      <div class="bd-card">
+        <h2 class="sec-h2"><lucide-icon [img]="FileIcon" class="ico-16"></lucide-icon> Précisions &amp; Préférences du client</h2>
+        <div class="kv-list" *ngIf="parsedNoteItems.length > 0; else noNote">
+          <div class="kv-row" *ngFor="let item of parsedNoteItems">
+            <span>{{ item.label }}</span>
+            <strong>{{ item.value }}</strong>
+          </div>
+        </div>
+        <ng-template #noNote>
+          <p class="muted-p">Aucune précision supplémentaire fournie par le client.</p>
+        </ng-template>
+      </div>
+    </div>
+
+    <!-- Configured Invoice Preview -->
+    <div class="bd-card" *ngIf="customInvoice as inv">
+      <div class="row-between">
+        <div>
+          <h2 class="sec-h2" style="margin-bottom:2px;">Facture configurée ({{ inv.invoice_number }})</h2>
+          <p class="muted-p" style="margin:0;">Total à payer : <strong>{{ inv.total | number:'1.0-0' }} FCFA</strong></p>
+        </div>
+        <button type="button" class="act-btn primary" (click)="openInvoiceBuilder()">
+          <lucide-icon [img]="PrinterIcon" class="ico-14"></lucide-icon>
+          <span>Modifier / Imprimer PDF</span>
+        </button>
+      </div>
+    </div>
+
+  </ng-container>
+</div>
+
+<!-- Treatment Name Modal -->
+<div class="modal-overlay" *ngIf="showTreatmentModal" (click)="showTreatmentModal = false">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <button class="close-btn" (click)="showTreatmentModal = false">×</button>
+    <h2 class="m-title">Prendre en charge cette réservation</h2>
+    <p class="m-sub">Indiquez votre nom afin que les autres administrateurs sachent qui traite ce dossier.</p>
+    <div class="m-fld">
+      <label>Votre nom</label>
+      <input type="text" [(ngModel)]="handlerNameInput" (keyup.enter)="confirmTreatment()" placeholder="Ex : Natacha" />
+    </div>
+    <div class="m-actions">
+      <button type="button" class="act-btn ghost" (click)="showTreatmentModal = false">Annuler</button>
+      <button type="button" class="act-btn primary" (click)="confirmTreatment()">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Invoice Configurator Modal -->
+<div class="modal-overlay" *ngIf="showInvoiceModal" (click)="showInvoiceModal = false">
+  <div class="modal-card invoice-modal" (click)="$event.stopPropagation()">
+    <button class="close-btn" (click)="showInvoiceModal = false">×</button>
+    <h2 class="m-title">Facture client</h2>
+    <p class="m-sub">Configurez les montants puis enregistrez et imprimez la facture en PDF.</p>
+    <div class="inv-grid">
+      <div class="m-fld"><label>N° Facture</label><input type="text" [(ngModel)]="invoiceForm.invoice_number" /></div>
+      <div class="m-fld"><label>Client</label><input type="text" [(ngModel)]="invoiceForm.client_name" /></div>
+      <div class="m-fld"><label>Cité</label><input type="text" [(ngModel)]="invoiceForm.estate_name" /></div>
+      <div class="m-fld"><label>Chambre</label><input type="text" [(ngModel)]="invoiceForm.room_label" /></div>
+      <div class="m-fld"><label>Loyer mensuel (FCFA)</label><input type="number" [(ngModel)]="invoiceForm.monthly_rent" min="0" step="1000" /></div>
+      <div class="m-fld"><label>Durée (mois)</label><input type="number" [(ngModel)]="invoiceForm.months" min="1" /></div>
+      <div class="m-fld"><label>Caution (FCFA)</label><input type="number" [(ngModel)]="invoiceForm.deposit" min="0" step="1000" /></div>
+      <div class="m-fld"><label>Frais / Suppléments (FCFA)</label><input type="number" [(ngModel)]="invoiceForm.extra_fees" min="0" step="500" /></div>
+      <div class="m-fld"><label>Remise (FCFA)</label><input type="number" [(ngModel)]="invoiceForm.discount" min="0" step="500" /></div>
+    </div>
+    <div class="m-fld" style="margin-top:0.75rem;"><label>Note</label><input type="text" [(ngModel)]="invoiceForm.note" /></div>
+    <div class="inv-total-bar"><span>Total à payer</span><strong>{{ invoiceTotal | number:'1.0-0' }} FCFA</strong></div>
+    <div class="m-actions">
+      <button type="button" class="act-btn ghost" (click)="showInvoiceModal = false">Fermer</button>
+      <button type="button" class="act-btn primary" (click)="saveAndPrintInvoice()" [disabled]="isSavingInvoice">
+        <lucide-icon [img]="PrinterIcon" class="ico-14"></lucide-icon>
+        <span>Enregistrer &amp; Imprimer PDF</span>
+      </button>
+    </div>
+  </div>
+</div>

@@ -1522,8 +1522,7 @@ class ReservationViewSet(viewsets.ModelViewSet):
             permission_classes=[permissions.IsAuthenticated])
     def accept(self, request, pk=None):
         reservation = self._get_unscoped_reservation(pk)
-        user = request.user
-        if reservation.room_category.estate.owner != user and not user.is_staff and user.user_type != 'admin':
+        if not manages_estate(request.user, reservation.room_category.estate):
             return Response({'error': 'Non autorisé.'}, status=403)
 
         try:
@@ -1539,8 +1538,7 @@ class ReservationViewSet(viewsets.ModelViewSet):
             permission_classes=[permissions.IsAuthenticated])
     def reject(self, request, pk=None):
         reservation = self._get_unscoped_reservation(pk)
-        user = request.user
-        if reservation.room_category.estate.owner != user and not user.is_staff and user.user_type != 'admin':
+        if not manages_estate(request.user, reservation.room_category.estate):
             return Response({'error': 'Non autorisé.'}, status=403)
         try:
             updated = reject_reservation(reservation.id)
@@ -1554,8 +1552,7 @@ class ReservationViewSet(viewsets.ModelViewSet):
             permission_classes=[permissions.IsAuthenticated])
     def workflow(self, request, pk=None):
         reservation = self._get_unscoped_reservation(pk)
-        user = request.user
-        if reservation.room_category.estate.owner != user and not user.is_staff and user.user_type != 'admin':
+        if not manages_estate(request.user, reservation.room_category.estate):
             return Response({'error': 'Non autorisé.'}, status=403)
 
         wf_status = (request.data.get('workflow_status') or '').upper()

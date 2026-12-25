@@ -1,6 +1,7 @@
 import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import {
   LucideAngularModule,
   Calendar, Loader, Phone, Trash2, Search, CheckCircle, XCircle,
@@ -124,7 +125,8 @@ export class AdminBookingsComponent implements OnInit {
   constructor(
     private estateService: EstateService,
     private authService: AuthService,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
@@ -411,8 +413,9 @@ export class AdminBookingsComponent implements OnInit {
   }
 
   openView(booking: Reservation): void {
-    this.viewBooking = booking;
-    this.showViewModal = true;
+    this.router.navigate(['/app-admin/bookings', booking.id], {
+      queryParams: booking.is_legacy ? { legacy: '1' } : undefined
+    });
   }
 
   closeViewModal(): void {

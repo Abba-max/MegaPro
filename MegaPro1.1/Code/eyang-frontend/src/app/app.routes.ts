@@ -140,6 +140,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/admin-bookings/admin-bookings.component').then(c => c.AdminBookingsComponent)
       },
       {
+        path: 'bookings/:id',
+        loadComponent: () => import('./pages/admin-booking-detail/admin-booking-detail.component').then(c => c.AdminBookingDetailComponent)
+      },
+      {
         path: 'settings',
         loadComponent: () => import('./pages/admin-settings/admin-settings.component').then(c => c.AdminSettingsComponent)
       },
