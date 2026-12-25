@@ -726,7 +726,6 @@ def admin_analytics_view(request):
     # ── 8. Filtered Activity Stream ("Qui a fait quoi") ──────────────────────
     feed_qs = (
         events_period
-        .exclude(metadata__heartbeat=True)
         .select_related('user', 'session', 'estate', 'room_category')
         .order_by('-created_at')
     )
@@ -772,7 +771,11 @@ def admin_analytics_view(request):
         )
 
     activity_feed = []
-    for ev in feed_qs[:300]:
+    for ev in feed_qs[:350]:
+        if isinstance(ev.metadata, dict) and ev.metadata.get('heartbeat'):
+            continue
+        if len(activity_feed) >= 300:
+            break
         actor = _format_actor(ev.user, session=ev.session, metadata=ev.metadata)
         activity_feed.append({
             'id': ev.id,
@@ -909,7 +912,6 @@ def admin_visitor_journey_view(request):
         events_qs = (
             ActivityEvent.objects
             .filter(Q(user=user_obj) | (Q(session__in=sessions_list) if sessions_list else Q(pk__in=[])))
-            .exclude(metadata__heartbeat=True)
             .select_related('estate', 'room_category', 'session')
             .prefetch_related('estate__images', 'estate__room_categories')
             .order_by('-created_at')
@@ -920,7 +922,6 @@ def admin_visitor_journey_view(request):
         events_qs = (
             ActivityEvent.objects
             .filter(session=session_obj)
-            .exclude(metadata__heartbeat=True)
             .select_related('estate', 'room_category', 'session')
             .prefetch_related('estate__images', 'estate__room_categories')
             .order_by('-created_at')
@@ -934,6 +935,8 @@ def admin_visitor_journey_view(request):
     page_views_total = 0
 
     for ev in events_qs[:500]:
+        if isinstance(ev.metadata, dict) and ev.metadata.get('heartbeat'):
+            continue
         if ev.event_type in ('page_view', 'estate_view', 'map_explore'):
             page_views_total += 1
 
