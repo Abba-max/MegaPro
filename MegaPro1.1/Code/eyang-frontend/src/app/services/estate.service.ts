@@ -785,6 +785,18 @@ export class EstateService {
     return this.http.post<Reservation>(`${this.BASE}/reservations/${id}/accept/`, {});
   }
 
+  /** Update reservation workflow status (PENDING, IN_TREATMENT, AWAIT, ACCEPTED, PAID) & custom invoice. */
+  updateReservationWorkflow(
+    id: number,
+    payload: {
+      workflow_status?: 'PENDING' | 'IN_TREATMENT' | 'AWAIT' | 'ACCEPTED' | 'PAID' | 'REJECTED';
+      handler_name?: string;
+      custom_invoice?: any;
+    }
+  ): Observable<Reservation> {
+    return this.http.post<Reservation>(`${this.BASE}/reservations/${id}/workflow/`, payload);
+  }
+
   /** Reject a reservation (owner/admin). Restores available_rooms if was ACCEPTED. */
   rejectReservation(id: number): Observable<Reservation> {
     return this.http.post<Reservation>(`${this.BASE}/reservations/${id}/reject/`, {});

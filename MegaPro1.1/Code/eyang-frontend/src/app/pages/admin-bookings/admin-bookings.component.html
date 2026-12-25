@@ -1,173 +1,306 @@
 <!-- Toast -->
 <div class="toast-container">
-    <div *ngFor="let t of toasts" class="toast" [class]="'toast-' + t.type" (click)="dismissToast(t.id)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
-        <lucide-icon [img]="CheckCircleIcon" class="toast-icon" *ngIf="t.type==='success'"></lucide-icon>
-        <lucide-icon [img]="XCircleIcon" class="toast-icon" *ngIf="t.type==='error'"></lucide-icon>
-        <lucide-icon [img]="InfoIcon" class="toast-icon" *ngIf="t.type==='info'"></lucide-icon>
-        <lucide-icon [img]="AlertIcon" class="toast-icon" *ngIf="t.type==='warning'"></lucide-icon>
-        <span class="toast-msg">{{ t.message }}</span>
-        <span class="toast-close">×</span>
-    </div>
+  <div *ngFor="let t of toasts" class="toast" [class]="'toast-' + t.type" (click)="dismissToast(t.id)" role="button" tabindex="0">
+    <lucide-icon *ngIf="t.type==='success'" [img]="CheckCircleIcon" class="toast-icon"></lucide-icon>
+    <lucide-icon *ngIf="t.type==='error'"   [img]="XCircleIcon"     class="toast-icon"></lucide-icon>
+    <lucide-icon *ngIf="t.type==='info'"    [img]="InfoIcon"        class="toast-icon"></lucide-icon>
+    <lucide-icon *ngIf="t.type==='warning'" [img]="AlertIcon"       class="toast-icon"></lucide-icon>
+    <span class="toast-msg">{{ t.message }}</span>
+    <span class="toast-close">×</span>
+  </div>
 </div>
 
-<div class="page-header">
-<h1 class="page-title">{{ 'admin.manage_bookings' | translate }}</h1>
-</div>
-<div *ngIf="isLoading()" class="loader-center">
+<div class="bookings-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Gestion des réservations</h1>
+      <p class="page-sub">Suivez chaque demande étape par étape et générez les factures clients.</p>
+    </div>
+  </div>
+
+  <div *ngIf="isLoading()" class="loader-center">
     <lucide-icon [img]="LoaderIcon" class="spin-icon"></lucide-icon>
-    <span>{{ 'admin.loading' | translate }}</span>
-</div>
-<div class="card mt-8" *ngIf="!isLoading()">
-    <div class="toolbar">
-        <div class="search-input-group">
-            <lucide-icon [img]="SearchIcon" class="search-icon"></lucide-icon>
-            <input type="text" [ngModel]="searchQuery()" (ngModelChange)="onSearch($event)" [placeholder]="'admin.search_bookings_ph' | translate"
-                class="search-input">
+    <span>Chargement des réservations...</span>
+  </div>
+
+  <div class="bk-shell" *ngIf="!isLoading()">
+
+    <!-- 5-Status Pipeline Filter Tabs -->
+    <div class="bk-tabs">
+      <button type="button" class="bk-tab" [class.active]="statusFilter() === 'ALL'" (click)="onFilter('ALL')">
+        Toutes <span>{{ statusCounts()['ALL'] }}</span>
+      </button>
+      <button type="button" class="bk-tab" [class.active]="statusFilter() === 'PENDING'" (click)="onFilter('PENDING')">
+        En attente <span>{{ statusCounts()['PENDING'] }}</span>
+      </button>
+      <button type="button" class="bk-tab" [class.active]="statusFilter() === 'IN_TREATMENT'" (click)="onFilter('IN_TREATMENT')">
+        En traitement <span>{{ statusCounts()['IN_TREATMENT'] }}</span>
+      </button>
+      <button type="button" class="bk-tab" [class.active]="statusFilter() === 'AWAIT'" (click)="onFilter('AWAIT')">
+        En attente client <span>{{ statusCounts()['AWAIT'] }}</span>
+      </button>
+      <button type="button" class="bk-tab" [class.active]="statusFilter() === 'ACCEPTED'" (click)="onFilter('ACCEPTED')">
+        Acceptées <span>{{ statusCounts()['ACCEPTED'] }}</span>
+      </button>
+      <button type="button" class="bk-tab" [class.active]="statusFilter() === 'PAID'" (click)="onFilter('PAID')">
+        Payées <span>{{ statusCounts()['PAID'] }}</span>
+      </button>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="bk-toolbar">
+      <div class="search-input-group">
+        <lucide-icon [img]="SearchIcon" class="search-icon"></lucide-icon>
+        <input type="text" [ngModel]="searchQuery()" (ngModelChange)="onSearch($event)"
+               placeholder="Rechercher par client, cité, téléphone ou agent..." class="search-input">
+      </div>
+      <span class="total-counter">{{ filtered().length }} résultat(s)</span>
+    </div>
+
+    <!-- Clean Card List (No Horizontal Overflow) -->
+    <div class="bk-list" *ngIf="pagedBookings().length > 0; else emptyList">
+      <div class="bk-row" *ngFor="let b of pagedBookings()">
+
+        <div class="bk-main">
+          <div class="bk-top-line">
+            <strong class="bk-estate">{{ b.estate_name || ('Logement #' + b.room_category) }}</strong>
+            <span class="bk-room-tag" *ngIf="b.room_category_name">{{ b.room_category_name }}</span>
+            <span class="bk-status-pill" [ngClass]="'st-' + getWorkflowStatus(b).toLowerCase()">
+              {{ statusLabel(getWorkflowStatus(b)) }}
+            </span>
+          </div>
+
+          <div class="bk-meta-line">
+            <span><strong>{{ b.client_name }}</strong></span>
+            <span *ngIf="b.client_phone">· {{ b.client_phone }}</span>
+            <span *ngIf="b.check_in">· {{ formatDate(b.check_in) }} → {{ formatDate(b.check_out || '') }}</span>
+            <span *ngIf="b.total_price">· <strong>{{ b.total_price | number:'1.0-0' }} FCFA</strong></span>
+          </div>
+
+          <!-- Multi-Admin Treatment Indicator -->
+          <div class="bk-handler-banner" *ngIf="getWorkflowStatus(b) === 'IN_TREATMENT' && getHandlerName(b)">
+            <lucide-icon [img]="UserCheckIcon" class="ico-14"></lucide-icon>
+            <span><strong>{{ getHandlerName(b) }}</strong> traite cette réservation</span>
+          </div>
+
+          <div class="bk-note" *ngIf="b.note">« {{ b.note }} »</div>
         </div>
-        <select class="select-input" [ngModel]="statusFilter()" (ngModelChange)="onFilter($event)">
-            <option value="ALL">{{ 'common.all' | translate }}</option>
-            <option value="PENDING">{{ 'admin.status_pending' | translate }}</option>
-            <option value="ACCEPTED">{{ 'admin.status_accepted' | translate }}</option>
-            <option value="REJECTED">{{ 'admin.status_rejected' | translate }}</option>
-            <option value="CANCELLED">{{ 'admin.status_cancelled' | translate }}</option>
-        </select>
-        <span class="total-counter">{{ 'admin.total_results' | translate:{count: filtered().length} }}</span>
+
+        <div class="bk-actions">
+          <!-- PENDING -> Start Treatment -->
+          <button
+            *ngIf="getWorkflowStatus(b) === 'PENDING'"
+            type="button"
+            class="act-btn primary"
+            (click)="openTreatmentPrompt(b)"
+          >
+            Traiter
+          </button>
+
+          <!-- IN_TREATMENT -> Await, Accept, or Switch Handler -->
+          <ng-container *ngIf="getWorkflowStatus(b) === 'IN_TREATMENT'">
+            <button type="button" class="act-btn ghost" (click)="openTreatmentPrompt(b)" title="Changer d'agent">
+              Agent
+            </button>
+            <button type="button" class="act-btn warn" (click)="setWorkflowStatus(b, 'AWAIT')">
+              En attente client
+            </button>
+            <button type="button" class="act-btn ok" (click)="setWorkflowStatus(b, 'ACCEPTED')">
+              Accepter
+            </button>
+          </ng-container>
+
+          <!-- AWAIT -> Accept or Back to Treatment -->
+          <ng-container *ngIf="getWorkflowStatus(b) === 'AWAIT'">
+            <button type="button" class="act-btn ok" (click)="setWorkflowStatus(b, 'ACCEPTED')">
+              Accepter
+            </button>
+          </ng-container>
+
+          <!-- ACCEPTED -> Configure Invoice & Mark Paid -->
+          <ng-container *ngIf="getWorkflowStatus(b) === 'ACCEPTED'">
+            <button type="button" class="act-btn primary" (click)="openInvoiceBuilder(b)">
+              <lucide-icon [img]="FileIcon" class="ico-13"></lucide-icon>
+              <span>{{ getCustomInvoice(b) ? 'Facture' : 'Créer facture' }}</span>
+            </button>
+            <button type="button" class="act-btn ok" (click)="setWorkflowStatus(b, 'PAID')">
+              Marquer payée
+            </button>
+          </ng-container>
+
+          <!-- PAID -> View/Print Invoice -->
+          <button
+            *ngIf="getWorkflowStatus(b) === 'PAID'"
+            type="button"
+            class="act-btn primary"
+            (click)="openInvoiceBuilder(b)"
+          >
+            <lucide-icon [img]="FileIcon" class="ico-13"></lucide-icon>
+            <span>Facture</span>
+          </button>
+
+          <button type="button" class="icon-btn" (click)="openView(b)" title="Détails">
+            <lucide-icon [img]="EyeIcon" class="icon-xs"></lucide-icon>
+          </button>
+          <button
+            type="button"
+            class="icon-btn warning"
+            *ngIf="getWorkflowStatus(b) === 'PENDING' || getWorkflowStatus(b) === 'IN_TREATMENT' || getWorkflowStatus(b) === 'AWAIT'"
+            (click)="setWorkflowStatus(b, 'REJECTED')"
+            title="Refuser"
+          >
+            <lucide-icon [img]="XCircleIcon" class="icon-xs"></lucide-icon>
+          </button>
+          <button type="button" class="icon-btn danger" (click)="delete(b)" title="Supprimer">
+            <lucide-icon [img]="TrashIcon" class="icon-xs"></lucide-icon>
+          </button>
+        </div>
+
+      </div>
     </div>
 
-    <div class="table-responsive">
-    <table class="table">
-        <thead>
-            <tr>
-                <th>{{ 'admin.col_housing' | translate }}</th>
-                <th>{{ 'admin.col_client' | translate }}</th>
-                <th>{{ 'admin.col_phone' | translate }}</th>
-                <th>{{ 'admin.col_date' | translate }}</th>
-                <th>{{ 'admin.col_note' | translate }}</th>
-                <th class="text-right">{{ 'admin.col_actions' | translate }}</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr *ngFor="let b of pagedBookings()" class="fade-in">
-                <td [attr.data-label]="'admin.col_housing' | translate">
-                    <span class="booking-title">{{ b.estate_name || (('admin.col_housing' | translate) + ' #' + b.room_category) }}</span>
-                </td>
-                <td [attr.data-label]="'admin.col_client' | translate">
-                    <div>
-                        <div class="booking-title">{{ b.client_name }}</div>
-                        <div class="meta-sub" *ngIf="b.client_email">{{ b.client_email }}</div>
-                    </div>
-                </td>
-                <td [attr.data-label]="'admin.col_phone' | translate"><span class="text-sm">{{ b.client_phone }}</span></td>
-                <td [attr.data-label]="'admin.col_date' | translate"><span class="text-sm">{{ formatDate(b.created_at || '') }}</span></td>
-                <td [attr.data-label]="'admin.col_note' | translate">
-                    <span class="note-text" *ngIf="b.note">"{{ b.note }}"</span>
-                    <span class="text-sm" *ngIf="!b.note">–</span>
-                </td>
-                <td class="text-right" [attr.data-label]="'admin.col_actions' | translate">
-                    <div class="action-buttons">
-                        <span class="status-badge" [class]="(b.status || 'PENDING').toLowerCase()">
-                            {{ 'admin.status_' + (b.status || 'PENDING').toLowerCase() | translate }}
-                        </span>
-                        
-                        <button class="icon-btn" (click)="openView(b)" [title]="'common.view' | translate">
-                            <lucide-icon [img]="EyeIcon" class="icon-xs"></lucide-icon>
-                        </button>
-                        
-                        <button class="icon-btn" *ngIf="b.bill_url || b.invoice?.pdf_download_url" (click)="openBill(b)" [title]="'admin.col_receipt' | translate">
-                            <lucide-icon [img]="FileIcon" class="icon-xs"></lucide-icon>
-                        </button>
-                        
-                        <ng-container *ngIf="(b.status || 'PENDING') === 'PENDING'">
-                            <button class="icon-btn success" (click)="accept(b)" [title]="'admin.approve' | translate">
-                                <lucide-icon [img]="CheckCircleIcon" class="icon-xs"></lucide-icon>
-                            </button>
-                        </ng-container>
-                        
-                        <button class="icon-btn warning" *ngIf="(b.status || 'PENDING') === 'PENDING' || (b.status || 'PENDING') === 'ACCEPTED'" (click)="reject(b)" [title]="'admin.reject' | translate">
-                            <lucide-icon [img]="XCircleIcon" class="icon-xs"></lucide-icon>
-                        </button>
-
-                        <button class="icon-btn danger" (click)="delete(b)" [title]="'dashboard.delete' | translate">
-                            <lucide-icon [img]="TrashIcon" class="icon-xs"></lucide-icon>
-                        </button>
-                    </div>
-                </td>
-            </tr>
-            <tr *ngIf="filtered().length === 0">
-                <td colspan="7" class="empty-row">{{ 'admin.no_bookings_found' | translate }}</td>
-            </tr>
-    </tbody>
-    </table>
-    </div>
+    <ng-template #emptyList>
+      <div class="bk-empty">Aucune réservation trouvée pour ce filtre.</div>
+    </ng-template>
 
     <!-- Pagination -->
     <div class="pagination-footer" *ngIf="totalPages() > 1">
-        <div class="page-info" [innerHTML]="'admin.page_info' | translate:{current: currentPage(), total: totalPages()}">
-        </div>
-        <div class="pagination-actions">
-            <button class="pagination-btn" [disabled]="currentPage() === 1" (click)="prevPage()">
-                <lucide-icon [img]="PrevIcon" class="icon-btn-sm"></lucide-icon>
-                {{ 'admin.prev' | translate }}
-            </button>
-            <button class="pagination-btn" [disabled]="currentPage() === totalPages()" (click)="nextPage()">
-                {{ 'admin.next' | translate }}
-                <lucide-icon [img]="NextIcon" class="icon-btn-sm"></lucide-icon>
-            </button>
-        </div>
+      <div class="page-info">Page {{ currentPage() }} / {{ totalPages() }}</div>
+      <div class="pagination-actions">
+        <button class="pagination-btn" [disabled]="currentPage() === 1" (click)="prevPage()">
+          <lucide-icon [img]="PrevIcon" class="icon-btn-sm"></lucide-icon> Précédent
+        </button>
+        <button class="pagination-btn" [disabled]="currentPage() === totalPages()" (click)="nextPage()">
+          Suivant <lucide-icon [img]="NextIcon" class="icon-btn-sm"></lucide-icon>
+        </button>
+      </div>
     </div>
+  </div>
 </div>
 
-<!-- View Booking Modal -->
+<!-- ══ MULTI-ADMIN TREATMENT NAME PROMPT MODAL ══ -->
+<div class="modal-overlay" *ngIf="showTreatmentModal" (click)="closeTreatmentModal()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <button class="close-btn" (click)="closeTreatmentModal()">×</button>
+    <h2 class="m-title">Prendre en charge cette réservation</h2>
+    <p class="m-sub">Indiquez votre nom afin que les autres administrateurs sachent qui traite ce dossier.</p>
+
+    <div class="m-warn" *ngIf="treatmentTarget && getHandlerName(treatmentTarget)">
+      <strong>{{ getHandlerName(treatmentTarget) }}</strong> traite déjà cette réservation. En confirmant, vous reprenez le dossier.
+    </div>
+
+    <div class="m-fld">
+      <label>Votre nom <span style="color:#DC2626">*</span></label>
+      <input
+        type="text"
+        [(ngModel)]="treatmentAdminName"
+        (keyup.enter)="confirmTreatment()"
+        placeholder="Ex : Natacha"
+        autofocus
+      />
+    </div>
+
+    <div class="m-actions">
+      <button type="button" class="act-btn ghost" (click)="closeTreatmentModal()">Annuler</button>
+      <button type="button" class="act-btn primary" (click)="confirmTreatment()">Confirmer la prise en charge</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MINIMALISTIC INVOICE CONFIGURATOR & PRINT MODAL ══ -->
+<div class="modal-overlay" *ngIf="showInvoiceModal" (click)="closeInvoiceModal()">
+  <div class="modal-card invoice-modal" (click)="$event.stopPropagation()">
+    <button class="close-btn" (click)="closeInvoiceModal()">×</button>
+    <h2 class="m-title">Facture client</h2>
+    <p class="m-sub">Configurez les montants puis enregistrez ou imprimez la facture en PDF.</p>
+
+    <div class="inv-grid">
+      <div class="m-fld">
+        <label>N° Facture</label>
+        <input type="text" [(ngModel)]="invoiceForm.invoice_number" />
+      </div>
+      <div class="m-fld">
+        <label>Client</label>
+        <input type="text" [(ngModel)]="invoiceForm.client_name" />
+      </div>
+      <div class="m-fld">
+        <label>Cité</label>
+        <input type="text" [(ngModel)]="invoiceForm.estate_name" />
+      </div>
+      <div class="m-fld">
+        <label>Chambre</label>
+        <input type="text" [(ngModel)]="invoiceForm.room_label" />
+      </div>
+      <div class="m-fld">
+        <label>Loyer mensuel (FCFA)</label>
+        <input type="number" [(ngModel)]="invoiceForm.monthly_rent" min="0" step="1000" />
+      </div>
+      <div class="m-fld">
+        <label>Durée (mois)</label>
+        <input type="number" [(ngModel)]="invoiceForm.months" min="1" />
+      </div>
+      <div class="m-fld">
+        <label>Caution (FCFA)</label>
+        <input type="number" [(ngModel)]="invoiceForm.deposit" min="0" step="1000" />
+      </div>
+      <div class="m-fld">
+        <label>Frais / Suppléments (FCFA)</label>
+        <input type="number" [(ngModel)]="invoiceForm.extra_fees" min="0" step="500" />
+      </div>
+      <div class="m-fld">
+        <label>Remise (FCFA)</label>
+        <input type="number" [(ngModel)]="invoiceForm.discount" min="0" step="500" />
+      </div>
+    </div>
+
+    <div class="m-fld" style="margin-top: 0.75rem;">
+      <label>Note / Conditions de paiement</label>
+      <input type="text" [(ngModel)]="invoiceForm.note" />
+    </div>
+
+    <div class="inv-total-bar">
+      <span>Total à payer</span>
+      <strong>{{ invoiceTotal | number:'1.0-0' }} FCFA</strong>
+    </div>
+
+    <div class="m-actions">
+      <button type="button" class="act-btn ghost" (click)="printMinimalInvoice()">
+        <lucide-icon [img]="PrinterIcon" class="ico-13"></lucide-icon>
+        <span>Imprimer / PDF</span>
+      </button>
+      <button type="button" class="act-btn primary" (click)="saveCustomInvoice()" [disabled]="isSavingInvoice">
+        {{ isSavingInvoice ? 'Enregistrement...' : 'Enregistrer la facture' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ VIEW BOOKING MODAL ══ -->
 <div class="modal-overlay" *ngIf="showViewModal" (click)="closeViewModal()">
-    <div class="modal-card view-modal" (click)="$event.stopPropagation()">
-        <button class="close-btn" (click)="closeViewModal()">×</button>
-        
-        <div class="modal-header">
-            <h2>{{ 'dashboard.booking_label' | translate }}</h2>
-            <p class="text-sm">{{ formatDate(viewBooking?.created_at || '') }}</p>
-        </div>
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <button class="close-btn" (click)="closeViewModal()">×</button>
+    <h2 class="m-title">Détails de la réservation</h2>
+    <p class="m-sub">{{ formatDate(viewBooking?.created_at || '') }}</p>
 
-        <div class="view-content" *ngIf="viewBooking">
-            <div class="view-section">
-                <label>{{ 'admin.col_client' | translate }}</label>
-                <div class="view-value-box">
-                    <div class="booking-title">{{ viewBooking.client_name }}</div>
-                    <div class="meta-sub">{{ viewBooking.client_email }}</div>
-                    <div class="meta-sub">{{ viewBooking.client_phone }}</div>
-                </div>
-            </div>
-
-            <div class="view-section mt-4">
-                <label>{{ 'admin.col_housing' | translate }}</label>
-                <div class="view-value-box">
-                    <div class="booking-title">{{ viewBooking.estate_name }}</div>
-                    <div class="meta-sub" *ngIf="viewBooking.room_category_name">{{ viewBooking.room_category_name }}</div>
-                    <div class="meta-sub" *ngIf="viewBooking.estate_location">{{ viewBooking.estate_location }}</div>
-                </div>
-            </div>
-
-            <div class="view-section mt-4" *ngIf="viewBooking.note">
-                <label>{{ 'admin.col_note' | translate }}</label>
-                <div class="note-full">"{{ viewBooking.note }}"</div>
-            </div>
-
-            <div class="view-section mt-4">
-                <label>{{ 'admin.col_status' | translate }}</label>
-                <div class="mt-2 flex items-center justify-between">
-                    <span class="status-badge" [class]="(viewBooking.status || 'PENDING').toLowerCase()">
-                        {{ 'admin.status_' + (viewBooking.status || 'PENDING').toLowerCase() | translate }}
-                    </span>
-                    <button class="btn-receipt flex items-center gap-1" *ngIf="viewBooking.bill_url || viewBooking.invoice?.pdf_download_url" (click)="openBill(viewBooking)">
-                        <lucide-icon [img]="FileIcon" class="icon-xs"></lucide-icon>
-                        {{ 'admin.col_receipt' | translate }}
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <div class="modal-footer mt-8">
-            <button class="btn-primary w-full" (click)="closeViewModal()">{{ 'common.close' | translate }}</button>
-        </div>
+    <div class="view-stack" *ngIf="viewBooking">
+      <div class="view-box">
+        <span>Client</span>
+        <strong>{{ viewBooking.client_name }}</strong>
+        <small>{{ viewBooking.client_email }} · {{ viewBooking.client_phone }}</small>
+      </div>
+      <div class="view-box">
+        <span>Logement</span>
+        <strong>{{ viewBooking.estate_name }}</strong>
+        <small *ngIf="viewBooking.room_category_name">{{ viewBooking.room_category_name }}</small>
+      </div>
+      <div class="view-box" *ngIf="getHandlerName(viewBooking)">
+        <span>Prise en charge</span>
+        <strong>{{ getHandlerName(viewBooking) }}</strong>
+      </div>
+      <div class="view-box" *ngIf="viewBooking.note">
+        <span>Note</span>
+        <p style="margin:0;font-size:0.85rem;">« {{ viewBooking.note }} »</p>
+      </div>
     </div>
+  </div>
 </div>
-

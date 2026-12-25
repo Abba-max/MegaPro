@@ -1550,6 +1550,48 @@ class ReservationViewSet(viewsets.ModelViewSet):
         except Exception as exc:
             return Response({'error': str(exc)}, status=400)
 
+    @action(detail=True, methods=['post', 'patch'], url_path='workflow',
+            permission_classes=[permissions.IsAuthenticated])
+    def workflow(self, request, pk=None):
+        reservation = self._get_unscoped_reservation(pk)
+        user = request.user
+        if reservation.room_category.estate.owner != user and not user.is_staff and user.user_type != 'admin':
+            return Response({'error': 'Non autorisé.'}, status=403)
+
+        wf_status = (request.data.get('workflow_status') or '').upper()
+        handler_name = (request.data.get('handler_name') or '').strip()
+        custom_invoice = request.data.get('custom_invoice')
+
+        valid_wf = {'PENDING', 'IN_TREATMENT', 'AWAIT', 'ACCEPTED', 'PAID', 'REJECTED'}
+        if wf_status and wf_status not in valid_wf:
+            return Response({'error': f'Statut invalide. Choix: {", ".join(valid_wf)}'}, status=400)
+
+        try:
+            if wf_status == 'ACCEPTED' and reservation.status == 'PENDING':
+                reservation = accept_reservation(reservation.id)
+                reservation.refresh_from_db()
+            elif wf_status == 'REJECTED' and reservation.status in ('PENDING', 'ACCEPTED'):
+                reservation = reject_reservation(reservation.id)
+                reservation.refresh_from_db()
+        except Exception as exc:
+            return Response({'error': str(exc)}, status=400)
+
+        details = dict(reservation.reservation_details_json or {})
+        if wf_status:
+            details['workflow_status'] = wf_status
+        if handler_name:
+            details['handler_name'] = handler_name
+            details['handled_at'] = timezone.now().isoformat()
+        elif wf_status == 'PENDING':
+            details.pop('handler_name', None)
+            details.pop('handled_at', None)
+        if isinstance(custom_invoice, dict):
+            details['custom_invoice'] = custom_invoice
+
+        reservation.reservation_details_json = details
+        reservation.save(update_fields=['reservation_details_json', 'updated_at'])
+        return Response(ReservationSerializer(reservation, context={'request': request}).data)
+
     @action(detail=True, methods=['post'], url_path='cancel',
             permission_classes=[permissions.IsAuthenticated])
     def cancel(self, request, pk=None):
