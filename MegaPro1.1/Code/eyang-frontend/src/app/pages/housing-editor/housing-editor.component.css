@@ -234,6 +234,20 @@
 .fld-err { font-size: 0.73rem; color: #DC2626; font-weight: 600; }
 
 .bld-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.arch-guide {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.85rem;
+  padding: 0.65rem 0.85rem;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  font-size: 0.76rem;
+  color: #475569;
+}
+.arch-guide strong { color: #0F172A; }
+@media (max-width: 768px) { .arch-guide { grid-template-columns: 1fr; } }
 .preset-bar {
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
   padding: 0.6rem 0.8rem; background: #F8FAFC; border: 1px solid #E2E8F0;

@@ -83,19 +83,44 @@
             <span><strong>{{ getHandlerName(b) }}</strong> traite cette réservation</span>
           </div>
 
+          <!-- 5-Step Mini Progress Strip -->
+          <div class="bk-steps">
+            <span class="bks-dot" [class.done]="true" [class.cur]="getWorkflowStatus(b) === 'PENDING'">1. Attente</span>
+            <span class="bks-sep">›</span>
+            <span class="bks-dot" [class.done]="['IN_TREATMENT','AWAIT','ACCEPTED','PAID'].includes(getWorkflowStatus(b))" [class.cur]="getWorkflowStatus(b) === 'IN_TREATMENT'">2. Traitement</span>
+            <span class="bks-sep">›</span>
+            <span class="bks-dot" [class.done]="['AWAIT','ACCEPTED','PAID'].includes(getWorkflowStatus(b))" [class.cur]="getWorkflowStatus(b) === 'AWAIT'">3. Attente client</span>
+            <span class="bks-sep">›</span>
+            <span class="bks-dot" [class.done]="['ACCEPTED','PAID'].includes(getWorkflowStatus(b))" [class.cur]="getWorkflowStatus(b) === 'ACCEPTED'">4. Acceptée</span>
+            <span class="bks-sep">›</span>
+            <span class="bks-dot" [class.done]="getWorkflowStatus(b) === 'PAID'" [class.cur]="getWorkflowStatus(b) === 'PAID'">5. Payée</span>
+          </div>
+
           <div class="bk-note" *ngIf="b.note">« {{ b.note }} »</div>
         </div>
 
         <div class="bk-actions">
-          <!-- PENDING -> Start Treatment -->
-          <button
-            *ngIf="getWorkflowStatus(b) === 'PENDING'"
-            type="button"
-            class="act-btn primary"
-            (click)="openTreatmentPrompt(b)"
-          >
-            Traiter
-          </button>
+          <!-- PENDING -> 1-Click Take Over or Enter Name -->
+          <ng-container *ngIf="getWorkflowStatus(b) === 'PENDING'">
+            <button
+              *ngIf="savedHandlerName"
+              type="button"
+              class="act-btn primary"
+              (click)="quickTakeOver(b)"
+              [title]="'Prendre en charge en tant que ' + savedHandlerName"
+            >
+              Traiter ({{ savedHandlerName }})
+            </button>
+            <button
+              type="button"
+              class="act-btn"
+              [class.primary]="!savedHandlerName"
+              [class.ghost]="savedHandlerName"
+              (click)="openTreatmentPrompt(b)"
+            >
+              {{ savedHandlerName ? 'Autre nom' : 'Traiter' }}
+            </button>
+          </ng-container>
 
           <!-- IN_TREATMENT -> Await, Accept, or Switch Handler -->
           <ng-container *ngIf="getWorkflowStatus(b) === 'IN_TREATMENT'">
@@ -264,12 +289,12 @@
     </div>
 
     <div class="m-actions">
-      <button type="button" class="act-btn ghost" (click)="printMinimalInvoice()">
-        <lucide-icon [img]="PrinterIcon" class="ico-13"></lucide-icon>
-        <span>Imprimer / PDF</span>
+      <button type="button" class="act-btn ghost" (click)="saveCustomInvoice()" [disabled]="isSavingInvoice">
+        {{ isSavingInvoice ? 'Enregistrement...' : 'Enregistrer' }}
       </button>
-      <button type="button" class="act-btn primary" (click)="saveCustomInvoice()" [disabled]="isSavingInvoice">
-        {{ isSavingInvoice ? 'Enregistrement...' : 'Enregistrer la facture' }}
+      <button type="button" class="act-btn primary" (click)="saveAndPrintInvoice()" [disabled]="isSavingInvoice">
+        <lucide-icon [img]="PrinterIcon" class="ico-13"></lucide-icon>
+        <span>Enregistrer &amp; Imprimer PDF</span>
       </button>
     </div>
   </div>

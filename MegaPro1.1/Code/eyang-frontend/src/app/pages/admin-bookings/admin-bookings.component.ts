@@ -190,6 +190,45 @@ export class AdminBookingsComponent implements OnInit {
     return map[wf] || wf;
   }
 
+  get savedHandlerName(): string {
+    return (localStorage.getItem('eyang_admin_handler_name') || this.authService.currentUser?.name || '').trim();
+  }
+
+  quickTakeOver(booking: Reservation): void {
+    const name = this.savedHandlerName;
+    if (name) {
+      localStorage.setItem('eyang_admin_handler_name', name);
+      this.setWorkflowStatus(booking, 'IN_TREATMENT', name);
+    } else {
+      this.openTreatmentPrompt(booking);
+    }
+  }
+
+  saveAndPrintInvoice(): void {
+    if (!this.invoiceTarget) return;
+    this.isSavingInvoice = true;
+    const payload = {
+      ...this.invoiceForm,
+      total: this.invoiceTotal,
+      generated_at: new Date().toISOString(),
+    };
+    this.estateService.updateReservationWorkflow(this.invoiceTarget.id, {
+      custom_invoice: payload,
+    }).subscribe({
+      next: (updated) => {
+        this.isSavingInvoice = false;
+        this.updateBookingInList(this.invoiceTarget!.id, updated, false);
+        this.invoiceTarget = updated;
+        this.showToast('Facture enregistrée.', 'success');
+        this.printMinimalInvoice();
+      },
+      error: () => {
+        this.isSavingInvoice = false;
+        this.showToast('Erreur lors de l’enregistrement de la facture.', 'error');
+      }
+    });
+  }
+
   // ── Multi-Admin Treatment Prompt ───────────────────────────────────────────
   openTreatmentPrompt(booking: Reservation): void {
     this.treatmentTarget = booking;

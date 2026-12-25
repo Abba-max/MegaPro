@@ -147,6 +147,34 @@
 
 .bk-note { font-size: 0.8rem; color: #64748B; font-style: italic; }
 
+.bk-steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.25rem;
+  font-size: 0.7rem;
+  color: #94A3B8;
+}
+.bks-dot {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+}
+.bks-dot.done {
+  color: #065F46;
+  background: #ECFDF5;
+  border-color: #A7F3D0;
+}
+.bks-dot.cur {
+  font-weight: 800;
+  color: #1D4ED8;
+  background: #EFF6FF;
+  border-color: #93C5FD;
+}
+.bks-sep { color: #CBD5E1; font-weight: 700; }
+
 .bk-actions { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
 
 .act-btn {
