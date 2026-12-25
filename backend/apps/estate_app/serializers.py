@@ -370,9 +370,37 @@ class EstateCharacteristicSerializer(serializers.ModelSerializer):
         fields = ['id', 'estate', 'characteristic', 'characteristic_name']
 
 
+class RoomSerializer(serializers.ModelSerializer):
+    class Meta:
+        model  = Room
+        fields = ['id', 'category', 'room_number', 'status']
+
+
+def ensure_physical_rooms(category):
+    """Ensure physical Room rows exist up to category.total_rooms."""
+    existing = list(category.physical_rooms.all().order_by('id'))
+    target = max(0, int(category.total_rooms or 0))
+    if len(existing) < target:
+        avail_needed = max(0, int(category.available_rooms or 0))
+        already_avail = sum(1 for r in existing if r.status == 'AVAILABLE')
+        to_create = []
+        for idx in range(len(existing) + 1, target + 1):
+            if already_avail < avail_needed:
+                st = 'AVAILABLE'
+                already_avail += 1
+            else:
+                st = 'OCCUPIED'
+            to_create.append(Room(category=category, room_number=f"Ch. {idx}", status=st))
+        if to_create:
+            Room.objects.bulk_create(to_create)
+            existing = list(category.physical_rooms.all().order_by('id'))
+    return existing
+
+
 class RoomCategorySerializer(serializers.ModelSerializer):
-    images    = RoomImageSerializer(many=True, read_only=True)
-    equipment = RoomEquipmentReadSerializer(many=True, read_only=True)
+    images         = RoomImageSerializer(many=True, read_only=True)
+    equipment      = RoomEquipmentReadSerializer(many=True, read_only=True)
+    physical_rooms = serializers.SerializerMethodField()
 
     class Meta:
         model  = RoomCategory
@@ -380,8 +408,12 @@ class RoomCategorySerializer(serializers.ModelSerializer):
             'id', 'estate', 'name', 'occupancy', 'price', 'price_per_month',
             'total_rooms', 'available_rooms', 'surface_area',
             'quantity_available', 'wifi', 'tv', 'fridge',
-            'room_size', 'description', 'images', 'equipment',
+            'room_size', 'description', 'images', 'equipment', 'physical_rooms',
         ]
+
+    def get_physical_rooms(self, obj):
+        rooms = ensure_physical_rooms(obj)
+        return RoomSerializer(rooms, many=True).data
 
     def validate_estate(self, estate):
         request = self.context.get('request')
@@ -893,6 +925,7 @@ class ReservationSerializer(serializers.ModelSerializer):
     estate_image        = serializers.SerializerMethodField()
     bill_url            = serializers.SerializerMethodField()
     whatsapp_url        = serializers.SerializerMethodField()
+    room_number         = serializers.CharField(source='room.room_number', read_only=True, default='')
     selected_supplements = serializers.PrimaryKeyRelatedField(
         many=True, queryset=Supplement.objects.all(), required=False
     )
@@ -903,7 +936,7 @@ class ReservationSerializer(serializers.ModelSerializer):
     class Meta:
         model  = Reservation
         fields = [
-            'id', 'user', 'room_category', 'estate_name', 'room_category_name',
+            'id', 'user', 'room_category', 'room', 'room_number', 'estate_name', 'room_category_name',
             'client_name', 'client_phone', 'client_email', 'estate_image', 'estate_location',
             'check_in', 'check_out', 'start_date', 'end_date',
             'num_rooms', 'total_price', 'status', 'note',
@@ -914,7 +947,7 @@ class ReservationSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             'status', 'user', 'created_at', 'updated_at', 'invoice',
-            'total_price', 'reservation_details_json', 'bill_url',
+            'total_price', 'reservation_details_json', 'bill_url', 'room_number',
             'estate_name', 'room_category_name', 'client_name', 'client_phone', 'client_email', 'estate_image', 'estate_location', 'note',
         ]
 
@@ -948,12 +981,18 @@ class ReservationSerializer(serializers.ModelSerializer):
         if check_out <= check_in:
             raise serializers.ValidationError({'check_out': "La date de départ doit suivre la date d'arrivée."})
         num_rooms = attrs.get('num_rooms', 1)
-        room = attrs['room_category']
+        room_cat = attrs['room_category']
+        selected_room = attrs.get('room')
+        if selected_room is not None:
+            if selected_room.category_id != room_cat.id:
+                raise serializers.ValidationError({'room': 'Cette chambre n\'appartient pas à cette catégorie.'})
+            if selected_room.status != 'AVAILABLE':
+                raise serializers.ValidationError({'room': 'Cette chambre n\'est plus disponible.'})
         if num_rooms < 1:
             raise serializers.ValidationError({'num_rooms': 'Au moins une chambre.'})
-        if num_rooms > room.available_rooms:
+        if num_rooms > room_cat.available_rooms:
             raise serializers.ValidationError({'num_rooms': 'Pas assez de chambres disponibles.'})
-        if any(s.estate_id != room.estate_id for s in attrs.get('selected_supplements', [])):
+        if any(s.estate_id != room_cat.estate_id for s in attrs.get('selected_supplements', [])):
             raise serializers.ValidationError({'selected_supplements': 'Supplément d\'une autre résidence.'})
         return attrs
 

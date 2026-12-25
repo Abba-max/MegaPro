@@ -375,9 +375,18 @@ class Supplement(models.Model):
         return f"{self.name} - {self.price}"
 
 class Room(models.Model):
+    STATUS_CHOICES = (
+        ('AVAILABLE', 'Available'),
+        ('PENDING', 'Pending'),
+        ('OCCUPIED', 'Occupied'),
+        ('MAINTENANCE', 'Maintenance'),
+    )
     category = models.ForeignKey(RoomCategory, on_delete=models.CASCADE, related_name='physical_rooms')
     room_number = models.CharField(max_length=20)
-    status = models.CharField(max_length=20, choices=(('AVAILABLE', 'Available'), ('OCCUPIED', 'Occupied'), ('MAINTENANCE', 'Maintenance')), default='AVAILABLE')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='AVAILABLE')
+
+    class Meta:
+        ordering = ['id']
 
     def __str__(self):
         return f"Room {self.room_number} ({self.category.name})"

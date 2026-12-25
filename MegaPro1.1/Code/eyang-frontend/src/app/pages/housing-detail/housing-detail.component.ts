@@ -8,10 +8,10 @@ import {
   MapPin, Star, Building, ChevronLeft, ChevronRight, Users, Bed, BedDouble,
   LayoutDashboard, Wifi, Zap, Droplets, Utensils, Calendar,
   MessageSquare, Send, X, Images, Loader, CheckCircle, XCircle, AlertCircle,
-  Heart, Tv, Thermometer, Phone, Info ,Tag, Gift, Package, CheckSquare,
+  Heart, Tv, Thermometer, Phone, Info, Tag, Gift, Package, CheckSquare,
   ParkingCircle, ShieldCheck, Video, Sparkles, Dribbble, Droplet
 } from 'lucide-angular';
-import { EstateService, Estate, Review, Conversation, RoomCategory, AverageRating, getAbsoluteUrl,Supplement, EstateCharacteristic} from '../../services/estate.service';
+import { EstateService, Estate, Review, Conversation, RoomCategory, PhysicalRoom, AverageRating, getAbsoluteUrl, Supplement, EstateCharacteristic } from '../../services/estate.service';
 import { AuthService, User } from '../../services/auth.service';
 import { ActivityTrackerService } from '../../services/activity-tracker.service';
 import { RoomGalleryComponent } from '../../components/room-gallery/room-gallery.component';
@@ -31,52 +31,52 @@ export interface Toast {
 export class HousingDetailComponent implements OnInit {
   @ViewChild('msgScroll') msgScroll!: ElementRef;
 
-  readonly ChevronLeftIcon  = ChevronLeft;
+  readonly ChevronLeftIcon = ChevronLeft;
   readonly ChevronRightIcon = ChevronRight;
-  readonly MapPinIcon       = MapPin;
-  readonly StarIcon         = Star;
-  readonly BuildingIcon     = Building;
-  readonly UsersIcon        = Users;
-  readonly BedIcon          = Bed;
-  readonly BedDoubleIcon    = BedDouble;
-  readonly LayoutIcon       = LayoutDashboard;
-  readonly MessageIcon      = MessageSquare;
-  readonly CalendarIcon     = Calendar;
-  readonly SendIcon         = Send;
-  readonly XIcon            = X;
-  readonly ZapIconRef       = Zap;
-  readonly ImagesIcon       = Images;
-  readonly LoaderIcon       = Loader;
-  readonly WifiIcon         = Wifi;
-  readonly DropletsIcon     = Droplets;
-  readonly UtensilsIcon     = Utensils;
-  readonly CheckCircleIcon  = CheckCircle;
-  readonly XCircleIcon      = XCircle;
-  readonly AlertCircleIcon  = AlertCircle;
-  readonly HeartIcon        = Heart;
-  readonly TvIcon           = Tv;
-  readonly FridgeIcon       = Thermometer;
-  readonly PhoneIcon        = Phone;
-  readonly InfoIcon         = Info;
-  readonly TagIcon          = Tag;
-readonly GiftIcon         = Gift;
-readonly PackageIcon      = Package;
-readonly CheckSquareIcon  = CheckSquare;
-readonly ParkingIcon      = ParkingCircle;
-readonly SecurityIcon     = ShieldCheck;
-readonly VideoIcon        = Video;
-readonly SparklesIcon     = Sparkles;
-readonly DribbbleIcon     = Dribbble;
-readonly DropletIcon      = Droplet;
+  readonly MapPinIcon = MapPin;
+  readonly StarIcon = Star;
+  readonly BuildingIcon = Building;
+  readonly UsersIcon = Users;
+  readonly BedIcon = Bed;
+  readonly BedDoubleIcon = BedDouble;
+  readonly LayoutIcon = LayoutDashboard;
+  readonly MessageIcon = MessageSquare;
+  readonly CalendarIcon = Calendar;
+  readonly SendIcon = Send;
+  readonly XIcon = X;
+  readonly ZapIconRef = Zap;
+  readonly ImagesIcon = Images;
+  readonly LoaderIcon = Loader;
+  readonly WifiIcon = Wifi;
+  readonly DropletsIcon = Droplets;
+  readonly UtensilsIcon = Utensils;
+  readonly CheckCircleIcon = CheckCircle;
+  readonly XCircleIcon = XCircle;
+  readonly AlertCircleIcon = AlertCircle;
+  readonly HeartIcon = Heart;
+  readonly TvIcon = Tv;
+  readonly FridgeIcon = Thermometer;
+  readonly PhoneIcon = Phone;
+  readonly InfoIcon = Info;
+  readonly TagIcon = Tag;
+  readonly GiftIcon = Gift;
+  readonly PackageIcon = Package;
+  readonly CheckSquareIcon = CheckSquare;
+  readonly ParkingIcon = ParkingCircle;
+  readonly SecurityIcon = ShieldCheck;
+  readonly VideoIcon = Video;
+  readonly SparklesIcon = Sparkles;
+  readonly DribbbleIcon = Dribbble;
+  readonly DropletIcon = Droplet;
 
   housing: Estate | null = null;
   hosingEquipmentsWithIcons: { name: string; icon: any; color: string; colorKey: string }[] = [];
   photos: string[] = [];
   reviews: Review[] = [];
   currentUser: User | null = null;
-  isLoading     = true;
-  errorMessage  = '';
-  isSubmitting  = false;
+  isLoading = true;
+  errorMessage = '';
+  isSubmitting = false;
   submitSuccess = false;
   whatsappUrl: string | null = null;
   /** The booking modal scrolls: bring the next actions into view once they render. */
@@ -88,17 +88,21 @@ readonly DropletIcon      = Droplet;
   readonly REVIEWS_PER_PAGE = 3;
   reviewsDisplayed = 3;
 
-  // ── Room category selection ───────────────────────────────
+  // ── Room category & physical room selection ───────────────
   selectedRoomCategory: RoomCategory | null = null;
+  selectedRoom: PhysicalRoom | null = null;
+  selectedRoomLocation = '';
+  updatingRoomId: number | null = null;
+  managerEditMode = false;
 
-  activePhotoIndex   = 0;
-  showLightbox       = false;
-  showContactModal   = false;
-  showMessageModal   = false;
+  activePhotoIndex = 0;
+  showLightbox = false;
+  showContactModal = false;
+  showMessageModal = false;
 
   contactForm = { name: '', phone: '', message: '', checkIn: '', checkOut: '' };
   messageText = '';
-  isSendingMessage      = false;
+  isSendingMessage = false;
   isLoadingConversation = false;
   activeConversation: Conversation | null = null;
 
@@ -106,16 +110,16 @@ readonly DropletIcon      = Droplet;
   showRoomGallery = false;
   roomGalleryImages: any[] = [];
   roomGalleryIndex = 0;
-  supplements: Supplement[]           = [];
-characteristics: EstateCharacteristic[] = [];
- 
+  supplements: Supplement[] = [];
+  characteristics: EstateCharacteristic[] = [];
+
   // ── Description "show more" ──────────────────────────────
   descriptionExpanded = false;
   readonly DESC_LIMIT = 300;
 
   // ── Room category pagination ──────────────────────────────
-  roomPage      = 1;
-  roomPageSize  = 4;
+  roomPage = 1;
+  roomPageSize = 4;
 
   get pagedRoomCategories(): RoomCategory[] {
     if (!this.housing) return [];
@@ -148,20 +152,20 @@ characteristics: EstateCharacteristic[] = [];
   }
 
   // ── Review form ──────────────────────────────────────────
-  showReviewForm     = false;
+  showReviewForm = false;
   isSubmittingReview = false;
-  reviewForm         = { rating: 0, comment: '' };
-  reviewHover        = 0;
+  reviewForm = { rating: 0, comment: '' };
+  reviewHover = 0;
 
   toasts: Toast[] = [];
   private toastCounter = 0;
-private expandedRoomEquipmentIds = new Set<number>();
-get freeSupplements(): Supplement[] {
-  return this.supplements.filter(s => !s.is_paid_service && s.is_available !== false);
-}
-get paidSupplements(): Supplement[] {
-  return this.supplements.filter(s => s.is_paid_service);
-}
+  private expandedRoomEquipmentIds = new Set<number>();
+  get freeSupplements(): Supplement[] {
+    return this.supplements.filter(s => !s.is_paid_service && s.is_available !== false);
+  }
+  get paidSupplements(): Supplement[] {
+    return this.supplements.filter(s => s.is_paid_service);
+  }
 
   constructor(
     private route: ActivatedRoute,
@@ -170,7 +174,7 @@ get paidSupplements(): Supplement[] {
     private authService: AuthService,
     private translate: TranslateService,
     private tracker: ActivityTrackerService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.authService.currentUser$.subscribe(u => {
@@ -207,9 +211,9 @@ get paidSupplements(): Supplement[] {
     this.estateService.getEstate(id).subscribe({
       next: (data) => {
         this.hosingEquipmentsWithIcons = this.getEquipmentsWithIcons(data);
-        this.housing    = data;
-        this.photos     = data.images.map((img: any) => getAbsoluteUrl(img.image, 1200)).filter(Boolean);
-        this.isLoading  = false;
+        this.housing = data;
+        this.photos = data.images.map((img: any) => getAbsoluteUrl(img.image, 1200)).filter(Boolean);
+        this.isLoading = false;
         const available = (data.room_categories || []).filter(rc => rc.quantity_available > 0);
         if (available.length === 1) {
           this.selectedRoomCategory = available[0];
@@ -217,38 +221,38 @@ get paidSupplements(): Supplement[] {
       },
       error: () => {
         this.errorMessage = this.translate.instant('admin.error_load');
-        this.isLoading    = false;
+        this.isLoading = false;
         this.showToast(this.translate.instant('admin.error_load'), 'error');
       }
     });
   }
-toggleRoomEquipment(roomCategoryId: number): void {
-  if (this.expandedRoomEquipmentIds.has(roomCategoryId)) {
-    this.expandedRoomEquipmentIds.delete(roomCategoryId);
-  } else {
-    this.expandedRoomEquipmentIds.add(roomCategoryId);
+  toggleRoomEquipment(roomCategoryId: number): void {
+    if (this.expandedRoomEquipmentIds.has(roomCategoryId)) {
+      this.expandedRoomEquipmentIds.delete(roomCategoryId);
+    } else {
+      this.expandedRoomEquipmentIds.add(roomCategoryId);
+    }
   }
-}
- 
-isRoomEquipmentExpanded(roomCategoryId: number): boolean {
-  return this.expandedRoomEquipmentIds.has(roomCategoryId);
-}
-private loadSupplementsAndCharacteristics(estateId: number): void {
-  this.estateService.getEstateSupplements(estateId).subscribe({
-    next: (data) => { this.supplements = data; },
-    error: () => { this.supplements = []; }
-  });
- 
-  this.estateService.getEstateCharacteristics(estateId).subscribe({
-    next: (data) => { this.characteristics = data; },
-    error: () => { this.characteristics = []; }
-  });
-}
+
+  isRoomEquipmentExpanded(roomCategoryId: number): boolean {
+    return this.expandedRoomEquipmentIds.has(roomCategoryId);
+  }
+  private loadSupplementsAndCharacteristics(estateId: number): void {
+    this.estateService.getEstateSupplements(estateId).subscribe({
+      next: (data) => { this.supplements = data; },
+      error: () => { this.supplements = []; }
+    });
+
+    this.estateService.getEstateCharacteristics(estateId).subscribe({
+      next: (data) => { this.characteristics = data; },
+      error: () => { this.characteristics = []; }
+    });
+  }
 
   loadReviews(estateId: number): void {
     this.estateService.getReviews(estateId).subscribe({
       next: (data) => { this.reviews = data; },
-      error: () => {}
+      error: () => { }
     });
   }
 
@@ -292,17 +296,177 @@ private loadSupplementsAndCharacteristics(estateId: number): void {
     }));
   }
 
-  // ── Room category selection ───────────────────────────────
+  // ── Room category & physical room selection ───────────────
+
+  get canManageRooms(): boolean {
+    if (!this.currentUser || !this.housing) return false;
+    const role = (this.currentUser.role || (this.currentUser as any).user_type || '').toLowerCase();
+    if (role === 'admin' || !!(this.currentUser as any).is_staff) return true;
+    if ((role === 'owner' || role === 'proprietaire') && this.currentUser.id && this.housing.owner?.id) {
+      return Number(this.housing.owner.id) === Number(this.currentUser.id);
+    }
+    return false;
+  }
+
+  toggleManagerEditMode(event?: Event): void {
+    event?.stopPropagation();
+    if (!this.canManageRooms) return;
+    this.managerEditMode = !this.managerEditMode;
+  }
 
   selectRoomCategory(rc: RoomCategory): void {
     this.selectedRoomCategory = rc;
+    if (this.selectedRoom && this.selectedRoom.category !== rc.id) {
+      this.selectedRoom = null;
+    }
+    if (!this.selectedRoom && rc.physical_rooms?.length) {
+      const firstAvail = rc.physical_rooms.find(r => r.status === 'AVAILABLE');
+      if (firstAvail) this.selectedRoom = firstAvail;
+    }
     if (this.housing) {
       this.tracker.trackRoomView(this.housing.id, this.housing.name, rc.id, rc.name);
     }
   }
 
+  selectPhysicalRoom(rc: RoomCategory, room: PhysicalRoom, locationLabel = ''): void {
+    if (room.status !== 'AVAILABLE') {
+      this.showToast(`La chambre ${room.room_number} est actuellement : ${this.roomStatusLabel(room.status)}.`, 'info');
+      return;
+    }
+    this.selectedRoomCategory = rc;
+    this.selectedRoom = room;
+    this.selectedRoomLocation = locationLabel;
+    if (this.housing) {
+      this.tracker.trackRoomView(this.housing.id, this.housing.name, rc.id, `${rc.name} (${room.room_number})`);
+    }
+  }
+
+  bookPhysicalRoom(rc: RoomCategory, room: PhysicalRoom, event?: Event): void {
+    event?.stopPropagation();
+    this.selectPhysicalRoom(rc, room);
+    if (room.status === 'AVAILABLE') {
+      this.openContact();
+    }
+  }
+
+  getCategoryFloorGroups(rc: RoomCategory): { buildingName: string; floorLabel: string; shortLabel: string; rooms: PhysicalRoom[] }[] {
+    const rooms = rc.physical_rooms || [];
+    if (!rooms.length) return [];
+
+    const nm = (rc.name || '').toLowerCase();
+    const field: 'studios' | 'doubles' | 'chambres' =
+      nm.includes('studio') ? 'studios' :
+        (nm.includes('double') || rc.occupancy === 'double') ? 'doubles' : 'chambres';
+
+    const groups: { buildingName: string; floorLabel: string; shortLabel: string; rooms: PhysicalRoom[] }[] = [];
+    let cursor = 0;
+
+    if (this.savedBuildings.length > 0) {
+      for (const b of this.savedBuildings) {
+        const floorsAsc = [...(b?.floors || [])].sort((a: any, z: any) => (a.level || 0) - (z.level || 0));
+        const bGroups: { buildingName: string; floorLabel: string; shortLabel: string; rooms: PhysicalRoom[] }[] = [];
+        for (const fl of floorsAsc) {
+          const count = Math.max(0, Number(fl[field]) || 0);
+          if (count > 0 && cursor < rooms.length) {
+            const slice = rooms.slice(cursor, cursor + count);
+            cursor += slice.length;
+            bGroups.push({
+              buildingName: b.name || 'Bâtiment',
+              floorLabel: fl.label || fl.shortLabel || 'Niveau',
+              shortLabel: fl.shortLabel || 'RDC',
+              rooms: slice
+            });
+          }
+        }
+        // Display top floor down to RDC (architectural elevation)
+        groups.push(...bGroups.reverse());
+      }
+    }
+
+    if (cursor < rooms.length) {
+      const remaining = rooms.slice(cursor);
+      const floorsCount = Math.max(1, Number(this.housing?.etages) || 1);
+      const perFloor = Math.max(1, Math.ceil(remaining.length / floorsCount));
+      const fallbackGroups: { buildingName: string; floorLabel: string; shortLabel: string; rooms: PhysicalRoom[] }[] = [];
+      for (let lv = 0; lv * perFloor < remaining.length; lv++) {
+        const slice = remaining.slice(lv * perFloor, (lv + 1) * perFloor);
+        fallbackGroups.push({
+          buildingName: 'Bâtiment principal',
+          floorLabel: lv === 0 ? 'Rez-de-chaussée (RDC)' : `${lv === 1 ? '1er' : lv + 'e'} étage (R+${lv})`,
+          shortLabel: lv === 0 ? 'RDC' : `R+${lv}`,
+          rooms: slice
+        });
+      }
+      groups.push(...fallbackGroups.reverse());
+    }
+
+    return groups;
+  }
+
+  get extraPerksList(): { label: string; desc: string }[] {
+    const ep = this.housing?.custom_characteristics?.['extra_perks'];
+    if (!ep) return [];
+    const defs: { key: string; label: string; desc: string }[] = [
+      { key: 'water_tank', label: 'Château d’eau / Cuve réserve', desc: 'Stockage d’eau sous pression' },
+      { key: 'solar_backup', label: 'Éclairage solaire de secours', desc: 'Cour & couloirs éclairés' },
+      { key: 'night_lighting', label: 'Éclairage extérieur nocturne', desc: 'Accès éclairés toute la nuit' },
+      { key: 'study_room', label: 'Salle d’étude / révision', desc: 'Espace calme dédié au travail' },
+      { key: 'laundry_area', label: 'Lavoir & séchoir aménagés', desc: 'Bacs à laver et cordes à linge' },
+      { key: 'shared_kitchen', label: 'Cuisine commune', desc: 'Espace cuisine partagé' },
+    ];
+    return defs.filter(d => !!ep[d.key]).map(d => ({ label: d.label, desc: d.desc }));
+  }
+
+  changeRoomStatus(
+    rc: RoomCategory,
+    room: PhysicalRoom,
+    newStatus: 'AVAILABLE' | 'PENDING' | 'OCCUPIED' | 'MAINTENANCE',
+    event?: Event
+  ): void {
+    event?.stopPropagation();
+    if (!this.canManageRooms || this.updatingRoomId === room.id || room.status === newStatus) return;
+    this.updatingRoomId = room.id;
+    this.estateService.setRoomStatus(room.id, newStatus).subscribe({
+      next: (res) => {
+        room.status = newStatus;
+        rc.available_rooms = res.category_available_rooms;
+        rc.quantity_available = res.category_available_rooms;
+        if (this.selectedRoom?.id === room.id && newStatus !== 'AVAILABLE') {
+          this.selectedRoom = null;
+        }
+        this.updatingRoomId = null;
+        this.showToast(`${room.room_number} → ${this.roomStatusLabel(newStatus)}`, 'success');
+      },
+      error: () => {
+        this.updatingRoomId = null;
+        this.showToast('Impossible de modifier le statut de cette chambre.', 'error');
+      }
+    });
+  }
+
+  roomStatusLabel(status: string): string {
+    const map: Record<string, string> = {
+      AVAILABLE: 'Libre',
+      PENDING: 'En attente',
+      OCCUPIED: 'Occupée',
+      MAINTENANCE: 'Indispo'
+    };
+    return map[status] || status;
+  }
+
+  countRoomsByStatus(rc: RoomCategory, status: string): number {
+    return (rc.physical_rooms || []).filter(r => r.status === status).length;
+  }
+
+  scrollToSection(sectionId: string): void {
+    const el = document.getElementById(sectionId);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   clearRoomCategory(): void {
     this.selectedRoomCategory = null;
+    this.selectedRoom = null;
+    this.selectedRoomLocation = '';
   }
 
   // ── Description expansion ───────────────────────────────
@@ -430,7 +594,7 @@ private loadSupplementsAndCharacteristics(estateId: number): void {
   toggleReviewForm(): void {
     this.showReviewForm = !this.showReviewForm;
     if (!this.showReviewForm) {
-      this.reviewForm  = { rating: 0, comment: '' };
+      this.reviewForm = { rating: 0, comment: '' };
       this.reviewHover = 0;
     }
   }
@@ -457,16 +621,16 @@ private loadSupplementsAndCharacteristics(estateId: number): void {
     }
     this.isSubmittingReview = true;
     this.estateService.createReview({
-      estate:  this.housing!.id,
-      name:    this.currentUser.name || 'Anonyme',
-      rating:  this.reviewForm.rating,
+      estate: this.housing!.id,
+      name: this.currentUser.name || 'Anonyme',
+      rating: this.reviewForm.rating,
       comment: this.reviewForm.comment.trim(),
     }).subscribe({
       next: () => {
         this.isSubmittingReview = false;
         this.showToast(this.translate.instant('review.submit_success'), 'success');
         this.showReviewForm = false;
-        this.reviewForm     = { rating: 0, comment: '' };
+        this.reviewForm = { rating: 0, comment: '' };
         // Reload both reviews list AND estate (to update average_rating in the UI)
         this.loadReviews(this.housing!.id);
         this.loadEstate(this.housing!.id);
@@ -524,13 +688,13 @@ private loadSupplementsAndCharacteristics(estateId: number): void {
       this.showToast('Propriétaire introuvable', 'error');
       return;
     }
-    this.showMessageModal      = true;
+    this.showMessageModal = true;
     this.isLoadingConversation = true;
-    this.activeConversation    = null;
+    this.activeConversation = null;
 
     this.estateService.startConversation(this.housing.id, this.housing.owner.id).subscribe({
       next: (conv) => {
-        this.activeConversation    = conv;
+        this.activeConversation = conv;
         this.isLoadingConversation = false;
         setTimeout(() => this.scrollMessages(), 100);
       },
@@ -542,9 +706,9 @@ private loadSupplementsAndCharacteristics(estateId: number): void {
   }
 
   closeMessageModal(): void {
-    this.showMessageModal      = false;
-    this.messageText           = '';
-    this.activeConversation    = null;
+    this.showMessageModal = false;
+    this.messageText = '';
+    this.activeConversation = null;
     this.isLoadingConversation = false;
   }
 
@@ -578,7 +742,7 @@ private loadSupplementsAndCharacteristics(estateId: number): void {
     try {
       const el = this.msgScroll?.nativeElement;
       if (el) el.scrollTop = el.scrollHeight;
-    } catch {}
+    } catch { }
   }
 
   // ── Navigation ────────────────────────────────────────────
@@ -586,9 +750,9 @@ private loadSupplementsAndCharacteristics(estateId: number): void {
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent) {
     if (!this.showLightbox) return;
-    if (event.key === 'ArrowLeft')  this.prevPhoto();
+    if (event.key === 'ArrowLeft') this.prevPhoto();
     if (event.key === 'ArrowRight') this.nextPhoto();
-    if (event.key === 'Escape')     this.closeLightbox();
+    if (event.key === 'Escape') this.closeLightbox();
   }
 
   goBack(): void { this.router.navigate(['/']); }
@@ -597,7 +761,21 @@ private loadSupplementsAndCharacteristics(estateId: number): void {
   nextPhoto(): void { this.activePhotoIndex = (this.activePhotoIndex + 1) % this.photos.length; }
   openLightbox(i: number): void { this.activePhotoIndex = i; this.showLightbox = true; }
   closeLightbox(): void { this.showLightbox = false; }
+  setBookingDuration(months: number): void {
+    const start = this.contactForm.checkIn ? new Date(this.contactForm.checkIn) : new Date();
+    const end = new Date(start);
+    end.setMonth(end.getMonth() + months);
+    this.contactForm.checkIn = this.toDateInput(start);
+    this.contactForm.checkOut = this.toDateInput(end);
+  }
+
   openContact(): void {
+    if (this.housing?.room_categories?.length && !this.selectedRoomCategory) {
+      const firstAvailCat = this.housing.room_categories.find(rc => rc.quantity_available > 0);
+      if (firstAvailCat) {
+        this.selectRoomCategory(firstAvailCat);
+      }
+    }
     this.showContactModal = true;
     if (this.housing) {
       this.tracker.trackContactClick(this.housing.id, this.housing.name, 'booking_modal');
@@ -621,20 +799,24 @@ private loadSupplementsAndCharacteristics(estateId: number): void {
       this.showToast('Veuillez sélectionner des dates et un type de chambre', 'warning');
       return;
     }
-    this.isSubmitting  = true;
+    this.isSubmitting = true;
     this.submitSuccess = false;
 
     this.estateService.createReservation({
-      room_category:  this.selectedRoomCategory.id,
-      check_in:       this.contactForm.checkIn,
-      check_out:      this.contactForm.checkOut,
-      num_rooms:      1,
+      room_category: this.selectedRoomCategory.id,
+      room: this.selectedRoom?.id,
+      check_in: this.contactForm.checkIn,
+      check_out: this.contactForm.checkOut,
+      num_rooms: 1,
       selected_supplements: [] // Optional for now
     }).subscribe({
       next: (reservation) => {
-        this.isSubmitting  = false;
+        this.isSubmitting = false;
         this.submitSuccess = true;
-        this.whatsappUrl   = reservation.whatsapp_url ?? null;
+        this.whatsappUrl = reservation.whatsapp_url ?? null;
+        if (this.selectedRoom) {
+          this.selectedRoom.status = 'PENDING';
+        }
         this.showToast('Réservation effectuée ! Votre facture sera générée après acceptation par le propriétaire.', 'success');
       },
       error: (err) => {

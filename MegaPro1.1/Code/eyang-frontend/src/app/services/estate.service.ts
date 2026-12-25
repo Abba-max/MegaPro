@@ -53,6 +53,13 @@ export interface EstateCharacteristic {
 
 // ── Room Category (expanded) ───────────────────────────────────────────────────
 
+export interface PhysicalRoom {
+  id: number;
+  category: number;
+  room_number: string;
+  status: 'AVAILABLE' | 'PENDING' | 'OCCUPIED' | 'MAINTENANCE';
+}
+
 export interface RoomCategory {
   id: number;
   estate: number;
@@ -73,6 +80,7 @@ export interface RoomCategory {
   description: string;
   images: RoomImage[];
   equipment?: RoomEquipment[];
+  physical_rooms?: PhysicalRoom[];
 }
 
 export interface AverageRating {
@@ -744,12 +752,24 @@ export class EstateService {
    */
   createReservation(data: {
     room_category: number;
+    room?: number;
     check_in: string;
     check_out: string;
     num_rooms?: number;
     selected_supplements?: number[];
   }): Observable<Reservation> {
     return this.http.post<Reservation>(`${this.BASE}/reservations/`, data);
+  }
+
+  /** Update a physical room's status (Admin or Estate Owner). */
+  setRoomStatus(
+    roomId: number,
+    status: 'AVAILABLE' | 'PENDING' | 'OCCUPIED' | 'MAINTENANCE'
+  ): Observable<{ id: number; room_number: string; status: string; category_available_rooms: number }> {
+    return this.http.patch<{ id: number; room_number: string; status: string; category_available_rooms: number }>(
+      `${this.BASE}/rooms/${roomId}/set-status/`,
+      { status }
+    );
   }
 
   /**

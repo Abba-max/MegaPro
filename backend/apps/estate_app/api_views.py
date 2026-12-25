@@ -18,7 +18,7 @@ from .cinetpay import initiate_payment, verify_payment
 
 from .models import (
     Estate, EstateImage, Review, QuickOrder, ContactRequest,
-    Conversation, Message, User, RoomCategory, RoomImage,
+    Conversation, Message, User, RoomCategory, RoomImage, Room,
     Reservation, Invoice, Equipment, RoomEquipment, Supplement,
     Characteristic, EstateCharacteristic,
     BannedWord, SystemLog, AuditLog,
@@ -28,7 +28,7 @@ from .serializers import (
     ContactRequestSerializer, RegisterSerializer,
     MyTokenObtainPairSerializer, UserSerializer,
     ConversationSerializer, ConversationDetailSerializer, MessageSerializer,
-    RoomCategorySerializer, RoomImageSerializer,
+    RoomCategorySerializer, RoomImageSerializer, RoomSerializer,
     ReservationSerializer, InvoiceSerializer,
     EquipmentSerializer, RoomEquipmentWriteSerializer, RoomEquipmentReadSerializer,
     SupplementSerializer,
@@ -520,6 +520,52 @@ class EstateViewSet(viewsets.ModelViewSet):
 
         ec = EstateCharacteristic.objects.create(estate=estate, characteristic_id=char_id_body)
         return Response(EstateCharacteristicSerializer(ec).data, status=201)
+
+
+class RoomViewSet(viewsets.ModelViewSet):
+    queryset = Room.objects.select_related('category__estate').all()
+    serializer_class = RoomSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+    def get_queryset(self):
+        qs = Room.objects.select_related('category__estate').all()
+        cat_id = self.request.query_params.get('category')
+        if cat_id:
+            qs = qs.filter(category_id=cat_id)
+        return qs
+
+    @action(detail=True, methods=['patch', 'post'], url_path='set-status',
+            permission_classes=[permissions.IsAuthenticated])
+    def set_status(self, request, pk=None):
+        room = self.get_object()
+        estate = room.category.estate
+        if not manages_estate(request.user, estate):
+            return Response({'error': 'Non autorisé.'}, status=403)
+
+        new_status = (request.data.get('status') or '').upper()
+        valid_statuses = {c[0] for c in Room.STATUS_CHOICES}
+        if new_status not in valid_statuses:
+            return Response({'error': f'Statut invalide. Choix: {", ".join(valid_statuses)}'}, status=400)
+
+        with transaction.atomic():
+            room.status = new_status
+            room.save(update_fields=['status'])
+
+            cat = RoomCategory.objects.select_for_update().get(pk=room.category_id)
+            avail_count = cat.physical_rooms.filter(status='AVAILABLE').count()
+            occ_count = cat.physical_rooms.filter(status='OCCUPIED').count()
+            cat.available_rooms = avail_count
+            cat.available_quantity = avail_count
+            cat.quantity_available = avail_count
+            cat.occupied_count = occ_count
+            cat.save(update_fields=['available_rooms', 'available_quantity', 'quantity_available', 'occupied_count'])
+
+        return Response({
+            'id': room.id,
+            'room_number': room.room_number,
+            'status': room.status,
+            'category_available_rooms': cat.available_rooms,
+        })
 
 
 class RoomCategoryViewSet(viewsets.ModelViewSet):

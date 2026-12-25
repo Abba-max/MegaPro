@@ -106,6 +106,10 @@ def accept_reservation(reservation_id: int) -> Reservation:
         reservation.status = 'ACCEPTED'
         reservation.save(update_fields=['status', 'updated_at'])
 
+        if reservation.room_id:
+            reservation.room.status = 'OCCUPIED'
+            reservation.room.save(update_fields=['status'])
+
         # Email notification — non-blocking
         try:
             from .utils import _run_task
@@ -138,6 +142,10 @@ def reject_reservation(reservation_id: int) -> Reservation:
         was_accepted = reservation.status == 'ACCEPTED'
         reservation.status = 'REJECTED'
         reservation.save(update_fields=['status', 'updated_at'])
+
+        if reservation.room_id and reservation.room.status in ('PENDING', 'OCCUPIED'):
+            reservation.room.status = 'AVAILABLE'
+            reservation.room.save(update_fields=['status'])
 
         try:
             from .utils import _run_task
@@ -179,6 +187,10 @@ def cancel_reservation(reservation_id: int, requesting_user) -> Reservation:
         was_accepted = reservation.status == 'ACCEPTED'
         reservation.status = 'CANCELLED'
         reservation.save(update_fields=['status', 'updated_at'])
+
+        if reservation.room_id and reservation.room.status in ('PENDING', 'OCCUPIED'):
+            reservation.room.status = 'AVAILABLE'
+            reservation.room.save(update_fields=['status'])
 
         try:
             from .utils import _run_task
@@ -240,6 +252,9 @@ def create_reservation_with_snapshot(validated_data: dict, user) -> Reservation:
         total_price=total_price,
         reservation_details_json=snapshot,
     )
+    if reservation.room_id:
+        reservation.room.status = 'PENDING'
+        reservation.room.save(update_fields=['status'])
     if supplements:
         reservation.selected_supplements.set(supplements)
 

@@ -26,12 +26,23 @@
         </div>
       </div>
 
-      <!-- ══ BACK ══ -->
-      <div class="header-nav">
+      <!-- ══ BACK & QUICK JUMP NAV ══ -->
+      <div class="header-nav hd-top-bar">
         <button class="back-btn" (click)="goBack()">
           <lucide-icon [img]="ChevronLeftIcon" class="icon-sm"></lucide-icon>
           <span>{{ 'detail.back' | translate }}</span>
         </button>
+
+        <nav class="hd-quick-nav" aria-label="Sections de la cité">
+          <button type="button" class="hd-nav-pill" (click)="scrollToSection('sec-overview')">Aperçu</button>
+          <button type="button" class="hd-nav-pill" (click)="scrollToSection('sec-rooms')" *ngIf="housing!.room_categories.length > 0">
+            Chambres ({{ housing!.free }} libres)
+          </button>
+          <button type="button" class="hd-nav-pill" (click)="scrollToSection('sec-info')">Infos & Équipements</button>
+          <button type="button" class="hd-nav-pill" (click)="scrollToSection('sec-reviews')">
+            Avis ({{ housing!.average_rating.count }})
+          </button>
+        </nav>
       </div>
 
       <!-- ══ PHOTO GALLERY ══ -->
@@ -74,7 +85,7 @@
         <div class="detail-main">
 
           <!-- Title + Meta -->
-          <div class="detail-title-block">
+          <div class="detail-title-block" id="sec-overview">
             <div class="detail-type-badge">
               <ng-container *ngIf="housing!.capacity < 20">{{ 'detail.mini_city' | translate }}</ng-container>
               <ng-container *ngIf="housing!.capacity >= 20 && housing!.capacity < 30">{{ 'detail.city' | translate }}</ng-container>
@@ -168,12 +179,22 @@
               </div>
             </div>
 
-            <!-- ══ ROOM CATEGORIES ══ -->
-            <div class="detail-card" *ngIf="housing!.room_categories && housing!.room_categories.length > 0">
-              <h3 class="detail-card-title">
-                <lucide-icon [img]="LayoutIcon" class="detail-card-title-icon"></lucide-icon>
-                {{ 'detail.room_types' | translate }}
-              </h3>
+            <!-- ══ ROOM CATEGORIES & INTERACTIVE UNIT PLAN ══ -->
+            <div class="detail-card" id="sec-rooms" *ngIf="housing!.room_categories && housing!.room_categories.length > 0">
+              <div class="rc-sec-head">
+                <div>
+                  <h3 class="detail-card-title">
+                    <lucide-icon [img]="LayoutIcon" class="detail-card-title-icon"></lucide-icon>
+                    Choisissez votre chambre
+                  </h3>
+                  <p class="rc-sec-sub">Cliquez sur une chambre <strong>libre</strong> (verte) puis sur <strong>Réserver</strong>.</p>
+                </div>
+                <div class="rc-units-legend">
+                  <span class="leg-item"><i class="leg-dot avail"></i> Libre</span>
+                  <span class="leg-item"><i class="leg-dot pending"></i> En attente</span>
+                  <span class="leg-item"><i class="leg-dot occupied"></i> Occupée</span>
+                </div>
+              </div>
               <div class="room-cats-grid">
                 <div class="rc-card" *ngFor="let rc of pagedRoomCategories" 
                      [class.selected]="selectedRoomCategory?.id === rc.id"
@@ -313,11 +334,82 @@
                     </div>
                   </div>
 
+                  <!-- ══ FLOOR-BY-FLOOR ROOM DISPOSITION ══ -->
+                  <div class="rc-units-panel" *ngIf="rc.physical_rooms && rc.physical_rooms.length > 0" (click)="$event.stopPropagation()">
+                    <div class="rc-units-head">
+                      <span class="rc-units-title">
+                        Disposition par étage ({{ countRoomsByStatus(rc, 'AVAILABLE') }} libres · {{ countRoomsByStatus(rc, 'PENDING') }} en attente · {{ countRoomsByStatus(rc, 'OCCUPIED') }} occupées)
+                      </span>
+                      <button
+                        *ngIf="canManageRooms"
+                        type="button"
+                        class="rc-admin-toggle"
+                        [class.active]="managerEditMode"
+                        (click)="toggleManagerEditMode($event)"
+                      >
+                        {{ managerEditMode ? 'Terminer la gestion' : 'Gérer les statuts' }}
+                      </button>
+                    </div>
+
+                    <div class="floor-plan-wrap">
+                      <div class="floor-band" *ngFor="let fg of getCategoryFloorGroups(rc)">
+                        <div class="floor-band-head">
+                          <span class="fb-badge">{{ fg.shortLabel }}</span>
+                          <span class="fb-title">{{ fg.buildingName }} · {{ fg.floorLabel }}</span>
+                        </div>
+
+                        <div class="floor-corridor">
+                          <div
+                            class="unit-tile"
+                            *ngFor="let rm of fg.rooms"
+                            [class.u-avail]="rm.status === 'AVAILABLE'"
+                            [class.u-pending]="rm.status === 'PENDING'"
+                            [class.u-occupied]="rm.status === 'OCCUPIED'"
+                            [class.u-maint]="rm.status === 'MAINTENANCE'"
+                            [class.u-selected]="selectedRoom?.id === rm.id"
+                            (click)="selectPhysicalRoom(rc, rm, fg.buildingName + ' · ' + fg.shortLabel)"
+                            role="button"
+                            tabindex="0"
+                          >
+                            <div class="unit-top">
+                              <span class="unit-num">{{ rm.room_number }}</span>
+                              <span class="unit-status-txt">{{ roomStatusLabel(rm.status) }}</span>
+                            </div>
+
+                            <button
+                              *ngIf="rm.status === 'AVAILABLE' && !managerEditMode"
+                              type="button"
+                              class="unit-book-btn"
+                              (click)="selectPhysicalRoom(rc, rm, fg.buildingName + ' · ' + fg.shortLabel); openContact()"
+                            >
+                              {{ selectedRoom?.id === rm.id ? 'Réserver ✓' : 'Choisir' }}
+                            </button>
+
+                            <select
+                              *ngIf="canManageRooms && managerEditMode"
+                              class="unit-admin-sel"
+                              [ngModel]="rm.status"
+                              [disabled]="updatingRoomId === rm.id"
+                              (click)="$event.stopPropagation()"
+                              (ngModelChange)="changeRoomStatus(rc, rm, $event)"
+                              aria-label="Statut de la chambre"
+                            >
+                              <option value="AVAILABLE">Disponible</option>
+                              <option value="PENDING">En attente</option>
+                              <option value="OCCUPIED">Occupée</option>
+                              <option value="MAINTENANCE">Maintenance</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
                   <div class="rcc-select-hint" *ngIf="rc.quantity_available > 0 && selectedRoomCategory?.id !== rc.id">
                     {{ 'detail.click_to_select' | translate }}
                   </div>
                   <div class="rcc-select-hint selected-hint" *ngIf="selectedRoomCategory?.id === rc.id">
-                    {{ 'detail.selected' | translate }}
+                    {{ selectedRoom ? ('Chambre sélectionnée : ' + selectedRoom.room_number) : ('detail.selected' | translate) }}
                   </div>
 
                 </div>
@@ -344,15 +436,25 @@
               </div>
             </div>
 
-            <!-- ══ ESTATE-LEVEL EQUIPMENTS ══ -->
-            <div class="detail-card" *ngIf="hosingEquipmentsWithIcons.length > 0">
+            <!-- ══ ESTATE-LEVEL EQUIPMENTS & AMENITIES ══ -->
+            <div class="detail-card" id="sec-info" *ngIf="hosingEquipmentsWithIcons.length > 0 || extraPerksList.length > 0">
               <h3 class="detail-card-title">{{ 'detail.estate_equipment' | translate }}</h3>
-              <div class="features-row">
+              <div class="features-row" *ngIf="hosingEquipmentsWithIcons.length > 0">
                 <span *ngFor="let eq of hosingEquipmentsWithIcons"
                       class="feat-pill" [ngClass]="'feat-pill-' + eq.colorKey">
                   <lucide-icon [img]="eq.icon" class="feat-pill-ico" [ngClass]="'eq-' + eq.color"></lucide-icon>
                   {{ eq.name }}
                 </span>
+              </div>
+
+              <div class="extra-perks-grid" *ngIf="extraPerksList.length > 0">
+                <div class="ep-item" *ngFor="let ep of extraPerksList">
+                  <lucide-icon [img]="CheckCircleIcon" class="ep-ico"></lucide-icon>
+                  <div>
+                    <strong>{{ ep.label }}</strong>
+                    <span>{{ ep.desc }}</span>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -413,47 +515,10 @@
               </div>
             </div>
 
-            <!-- Action Buttons -->
-            <div class="action-row">
-              <button class="action-btn btn-primary"
-                      (click)="openContact()"
-                      [disabled]="housing!.room_categories.length > 0 && !selectedRoomCategory"
-                      [class.blurred-unauth]="!currentUser">
-                <lucide-icon [img]="CalendarIcon" class="icon-sm"></lucide-icon>
-                {{ selectedRoomCategory ? (('action.reserve' | translate) + ' — ' + (selectedRoomCategory.price | number) + ' ' + ('price.currency' | translate)) : ('action.reserve' | translate) }}
-              </button>
-              <button class="action-btn btn-message" (click)="openMessageModal()" [class.blurred-unauth]="!currentUser">
-                <lucide-icon [img]="MessageIcon" class="icon-sm"></lucide-icon>
-                {{ 'action.negotiate' | translate }}
-              </button>
-              <button class="action-btn btn-ghost" (click)="openContact()" [class.blurred-unauth]="!currentUser">
-                <lucide-icon [img]="PhoneIcon" class="icon-sm"></lucide-icon>
-                {{ 'action.contact' | translate }}
-              </button>
-            </div>
-
-            <p class="action-hint"
-               *ngIf="housing!.room_categories.length > 0 && !selectedRoomCategory">
-              <lucide-icon [img]="InfoIcon" class="hint-ico-sm"></lucide-icon>
-              {{ 'detail.select_first' | translate }}
-            </p>
-
           </ng-container>
 
-          <!-- Unauth CTA -->
-          <div class="auth-cta" *ngIf="!currentUser">
-            <div class="auth-cta-inner">
-              <lucide-icon [img]="InfoIcon" class="auth-cta-icon"></lucide-icon>
-              <div>
-                <p class="auth-cta-title">{{ 'detail.login_to_view' | translate }}</p>
-                <p class="auth-cta-sub">{{ 'detail.login_to_view_desc' | translate }}</p>
-              </div>
-            </div>
-            <button class="btn-primary auth-cta-btn" (click)="openLogin()">{{ 'nav.login' | translate }}</button>
-          </div>
-
           <!-- ══ REVIEWS ══ -->
-          <div class="reviews-block">
+          <div class="reviews-block" id="sec-reviews">
             <div class="reviews-header">
               <h2 class="reviews-title">
                 {{ 'reviews.client_title' | translate }}
@@ -600,13 +665,16 @@
             <div class="price-card-top">
               <ng-container *ngIf="selectedRoomCategory; else defaultPrice">
                 <div class="price-amount">{{ selectedRoomCategory.price | number }}</div>
-                <div class="price-currency">{{ 'price.currency' | translate }} / {{ 'listings.per_month' | translate }}</div>
-                <div class="price-selected-name">{{ selectedRoomCategory.name }}</div>
+                <div class="price-currency">{{ 'price.currency' | translate }} / mois</div>
+                <div class="price-selected-name">
+                  {{ selectedRoomCategory.name }}
+                  <span class="sidebar-room-pill" *ngIf="selectedRoom">{{ selectedRoom.room_number }}</span>
+                </div>
               </ng-container>
               <ng-template #defaultPrice>
                 <div class="price-from-label">{{ 'price.from' | translate }}</div>
                 <div class="price-amount">{{ housing!.price | number }}</div>
-                <div class="price-currency">{{ 'price.currency' | translate }} / {{ 'listings.per_month' | translate }}</div>
+                <div class="price-currency">{{ 'price.currency' | translate }} / mois</div>
               </ng-template>
             </div>
             <div class="price-divider"></div>
@@ -622,61 +690,33 @@
               <span>{{ 'detail.no_reviews' | translate }}</span>
             </div>
 
-            <!-- Room categories summary in sidebar -->
-            <div class="sidebar-room-cats" *ngIf="housing!.room_categories && housing!.room_categories.length > 0">
-              <div class="sidebar-rc-title">{{ 'detail.select_room_type_short' | translate }}</div>
-              <div class="sidebar-rc-item"
-                   *ngFor="let rc of housing!.room_categories"
-                   [class.sidebar-rc-selected]="selectedRoomCategory?.id === rc.id"
-                   [class.sidebar-rc-full]="rc.quantity_available === 0"
-                   (click)="rc.quantity_available > 0 && selectRoomCategory(rc)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
-                <div class="sidebar-rc-left">
-                  <lucide-icon *ngIf="rc.occupancy === 'single'" [img]="BedIcon" class="sidebar-rc-ico"></lucide-icon>
-                  <lucide-icon *ngIf="rc.occupancy === 'double'" [img]="BedDoubleIcon" class="sidebar-rc-ico"></lucide-icon>
-                  <lucide-icon *ngIf="rc.occupancy === 'shared'" [img]="UsersIcon" class="sidebar-rc-ico"></lucide-icon>
-                  <div class="sidebar-rc-info">
-                    <span class="sidebar-rc-name">{{ rc.name }}</span>
-                    <span class="sidebar-rc-avail" [class.full]="rc.quantity_available === 0">
-                      {{ rc.quantity_available > 0 ? rc.quantity_available + ' ' + (rc.quantity_available > 1 ? ('detail.places_available' | translate) : ('detail.place_available' | translate)) : ('detail.full' | translate) }}
-                    </span>
-                  </div>
-                </div>
-                <span class="sidebar-rc-price">{{ rc.price | number }} {{ 'price.currency' | translate }}</span>
+            <!-- Selected room summary (clean & simple) -->
+            <div class="sidebar-simple-summary">
+              <div class="sss-row" *ngIf="selectedRoomCategory">
+                <span>Type choisi</span>
+                <strong>{{ selectedRoomCategory.name }}</strong>
               </div>
-            </div>
-
-            <!-- Fallback when no room categories -->
-            <div class="price-details" *ngIf="!housing!.room_categories || housing!.room_categories.length === 0">
-              <div class="price-detail-row">
-                <span>{{ 'price.caution' | translate }}</span>
-                <span>{{ housing!.price | number }} {{ 'price.currency' | translate }}</span>
+              <div class="sss-row" *ngIf="selectedRoom">
+                <span>Position</span>
+                <strong class="blue-txt">{{ selectedRoomLocation ? (selectedRoomLocation + ' · ') : '' }}{{ selectedRoom.room_number }}</strong>
               </div>
-              <div class="price-detail-row">
-                <span>{{ 'price.min_duration' | translate }}</span>
-                <span>{{ housing!.minMonths || 2 }} {{ 'price.months' | translate }}</span>
-              </div>
-              <div class="price-detail-row">
-                <span>{{ 'price.free_places' | translate }}</span>
-                <span class="places-badge">{{ housing!.free }}</span>
+              <div class="sss-row">
+                <span>Places libres</span>
+                <strong>{{ housing!.free }} / {{ housing!.capacity }}</strong>
               </div>
             </div>
 
             <div class="price-card-actions">
               <button class="action-btn btn-primary w-full"
                       (click)="openContact()"
-                      [disabled]="housing!.room_categories.length > 0 && !selectedRoomCategory"
-                      [class.blurred-unauth]="!currentUser">
+                      [disabled]="housing!.free === 0">
                 <lucide-icon [img]="CalendarIcon" class="icon-sm"></lucide-icon>
-                {{ selectedRoomCategory ? ('action.book_room' | translate) : ('action.reserve' | translate) }}
+                {{ housing!.free === 0 ? 'Complet' : (selectedRoom ? ('Réserver ' + selectedRoom.room_number) : 'Réserver maintenant') }}
               </button>
-              <button class="action-btn btn-message w-full mt-2" (click)="openMessageModal()" [class.blurred-unauth]="!currentUser">
+              <button class="action-btn btn-message w-full mt-2" (click)="openMessageModal()">
                 <lucide-icon [img]="MessageIcon" class="icon-sm"></lucide-icon>
-                {{ 'action.send_message' | translate }}
+                Contacter le bailleur
               </button>
-              <p class="sidebar-select-hint"
-                 *ngIf="housing!.room_categories.length > 0 && !selectedRoomCategory">
-                {{ 'detail.select_first' | translate }}
-              </p>
             </div>
           </div>
         </div>
@@ -728,7 +768,10 @@
               <lucide-icon *ngIf="selectedRoomCategory.occupancy === 'double'" [img]="BedDoubleIcon" class="mrb-ico"></lucide-icon>
               <lucide-icon *ngIf="selectedRoomCategory.occupancy === 'shared'" [img]="UsersIcon" class="mrb-ico"></lucide-icon>
               <div class="mrb-info">
-                <span class="mrb-name">{{ selectedRoomCategory.name }}</span>
+                <span class="mrb-name">
+                  {{ selectedRoomCategory.name }}
+                  <span class="mrb-room-tag" *ngIf="selectedRoom">{{ selectedRoom.room_number }}</span>
+                </span>
                 <span class="mrb-detail">
                   {{ selectedRoomCategory.occupancy === 'single' ? ('detail.single' | translate) : selectedRoomCategory.occupancy === 'double' ? ('detail.double' | translate) : ('detail.shared' | translate) }}
                   · {{ selectedRoomCategory.price | number }} {{ 'price.per_month' | translate }}
@@ -793,6 +836,13 @@
             </span>
           </div>
           <div class="modal-divider"></div>
+          <div class="modal-duration-presets">
+            <span class="mdp-lbl">Durée rapide :</span>
+            <button type="button" class="mdp-btn" (click)="setBookingDuration(1)">1 mois</button>
+            <button type="button" class="mdp-btn" (click)="setBookingDuration(6)">6 mois</button>
+            <button type="button" class="mdp-btn" (click)="setBookingDuration(10)">10 mois (Année)</button>
+            <button type="button" class="mdp-btn" (click)="setBookingDuration(12)">12 mois</button>
+          </div>
           <div class="modal-dates-row">
             <div class="form-group flex-1">
               <label>{{ 'filters.check_in' | translate }}</label>
@@ -806,14 +856,19 @@
 
           <div class="form-group mt-3">
             <label>{{ 'form.message_optional' | translate }}</label>
-            <textarea [(ngModel)]="contactForm.message" class="input" rows="3"
+            <textarea [(ngModel)]="contactForm.message" class="input" rows="2"
               [placeholder]="'form.your_request' | translate" [disabled]="isSubmitting"></textarea>
           </div>
-          <button class="action-btn btn-primary w-full mt-4" (click)="handleSendRequest()"
+
+          <button *ngIf="!currentUser" type="button" class="action-btn btn-primary w-full mt-4" (click)="openLogin()">
+            Se connecter pour confirmer la réservation
+          </button>
+
+          <button *ngIf="currentUser" class="action-btn btn-primary w-full mt-4" (click)="handleSendRequest()"
             [disabled]="isSubmitting || submitSuccess || !contactForm.checkIn || !contactForm.checkOut">
             <ng-container *ngIf="!isSubmitting">
               <lucide-icon [img]="SendIcon" class="icon-sm"></lucide-icon>
-              {{ 'form.send_request' | translate }}
+              Confirmer la réservation
             </ng-container>
             <ng-container *ngIf="isSubmitting">
               <lucide-icon [img]="LoaderIcon" class="icon-sm spinning"></lucide-icon>
@@ -928,4 +983,25 @@
       [currentIndex]="roomGalleryIndex"
       (close)="closeRoomGallery()">
   </app-room-gallery>
+
+  <!-- ══ MOBILE-FIRST STICKY BOTTOM BOOKING BAR (≤900px) ══ -->
+  <div class="mobile-book-bar" *ngIf="!isLoading && housing && !showContactModal && !showMessageModal && !showLightbox">
+    <div class="mbb-info">
+      <div class="mbb-price">
+        <strong>{{ (selectedRoomCategory?.price ?? housing!.price) | number }}</strong>
+        <span>FCFA/mois</span>
+      </div>
+      <div class="mbb-sub">
+        {{ selectedRoom ? ((selectedRoomLocation ? selectedRoomLocation + ' · ' : '') + selectedRoom.room_number) : (selectedRoomCategory?.name || (housing!.free + ' places libres')) }}
+      </div>
+    </div>
+    <div class="mbb-actions">
+      <button type="button" class="mbb-chat-btn" (click)="openMessageModal()" aria-label="Contacter le bailleur">
+        <lucide-icon [img]="MessageIcon" class="icon-sm"></lucide-icon>
+      </button>
+      <button type="button" class="mbb-book-btn" (click)="openContact()" [disabled]="housing!.free === 0">
+        {{ housing!.free === 0 ? 'Complet' : (selectedRoom ? ('Réserver ' + selectedRoom.room_number) : 'Réserver') }}
+      </button>
+    </div>
+  </div>
 </div>

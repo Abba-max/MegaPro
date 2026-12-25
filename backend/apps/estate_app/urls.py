@@ -8,7 +8,7 @@ from .api_views import (
     password_reset_request_view, password_reset_confirm_view,
 
     # Viewsets
-    EstateViewSet, RoomCategoryViewSet, ReviewViewSet,
+    EstateViewSet, RoomCategoryViewSet, RoomViewSet, ReviewViewSet,
     QuickOrderViewSet, ContactRequestViewSet, ConversationViewSet,
     NotificationViewSet,
     ReservationViewSet, InvoiceViewSet,
@@ -50,6 +50,7 @@ from .health_view import health_check
 router = DefaultRouter()
 router.register(r'estates',          EstateViewSet,          basename='estate')
 router.register(r'room-categories',  RoomCategoryViewSet,    basename='room-category')
+router.register(r'rooms',            RoomViewSet,            basename='room')
 router.register(r'reviews',          ReviewViewSet,          basename='review')
 router.register(r'orders',           QuickOrderViewSet,      basename='order')
 router.register(r'contact-requests', ContactRequestViewSet,  basename='contact-request')

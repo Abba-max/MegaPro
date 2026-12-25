@@ -33,28 +33,16 @@ export interface MapTypeController {
   setMode: (mode: MapLayerMode) => void;
 }
 
-/** Creates a free, API-key-free cartographic base layer (CARTO Voyager, with Esri fallback). */
+/** Creates a free, API-key-free Esri World Street Map cartographic base layer. */
 export function createCartographicLayer(): L.TileLayer {
-  const layer = L.tileLayer(
-    'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+  return L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
     {
-      attribution: '© OpenStreetMap contributors © CARTO',
-      subdomains: 'abcd',
+      attribution: 'Tiles © Esri',
       maxZoom: 20,
       maxNativeZoom: 19,
     }
   );
-
-  let switchedToFallback = false;
-  layer.on('tileerror', () => {
-    if (switchedToFallback) return;
-    switchedToFallback = true;
-    layer.setUrl(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'
-    );
-  });
-
-  return layer;
 }
 
 /** Creates an Esri World Imagery satellite layer with crisp place/boundary labels. */
