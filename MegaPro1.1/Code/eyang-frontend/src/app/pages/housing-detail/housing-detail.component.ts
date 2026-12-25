@@ -92,6 +92,15 @@ export class HousingDetailComponent implements OnInit {
   selectedRoomCategory: RoomCategory | null = null;
   selectedRoom: PhysicalRoom | null = null;
   selectedRoomLocation = '';
+  inspectedRoomSlot: {
+    room: PhysicalRoom;
+    category: RoomCategory;
+    buildingName: string;
+    floorLabel: string;
+    shortLabel: string;
+    corridorPosition?: string;
+    unitMeta?: any;
+  } | null = null;
   updatingRoomId: number | null = null;
   managerEditMode = false;
 
@@ -349,6 +358,215 @@ export class HousingDetailComponent implements OnInit {
     }
   }
 
+  getEstateFloorDisposition(): {
+    buildingName: string;
+    floors: {
+      floorLabel: string;
+      shortLabel: string;
+      floorNote?: string;
+      slots: {
+        room: PhysicalRoom;
+        category: RoomCategory;
+        buildingName: string;
+        floorLabel: string;
+        shortLabel: string;
+        unitMeta?: any;
+      }[];
+    }[];
+  }[] {
+    const cats = this.housing?.room_categories || [];
+    if (!cats.length) return [];
+
+    const classifyCat = (rc: RoomCategory): 'studios' | 'doubles' | 'chambres' => {
+      const nm = (rc.name || '').toLowerCase();
+      if (nm.includes('studio')) return 'studios';
+      if (nm.includes('double') || rc.occupancy === 'double') return 'doubles';
+      return 'chambres';
+    };
+
+    const queues: Record<'studios' | 'doubles' | 'chambres', { room: PhysicalRoom; category: RoomCategory }[]> = {
+      chambres: [],
+      studios: [],
+      doubles: []
+    };
+
+    for (const rc of cats) {
+      const kind = classifyCat(rc);
+      for (const rm of (rc.physical_rooms || [])) {
+        queues[kind].push({ room: rm, category: rc });
+      }
+    }
+
+    const result: {
+      buildingName: string;
+      floors: {
+        floorLabel: string;
+        shortLabel: string;
+        floorNote?: string;
+        slots: {
+          room: PhysicalRoom;
+          category: RoomCategory;
+          buildingName: string;
+          floorLabel: string;
+          shortLabel: string;
+          unitMeta?: any;
+        }[];
+      }[];
+    }[] = [];
+
+    if (this.savedBuildings.length > 0) {
+      for (const b of this.savedBuildings) {
+        const bName = b.name || 'Bâtiment';
+        const floorsAsc = [...(b?.floors || [])].sort((a: any, z: any) => (a.level || 0) - (z.level || 0));
+        const bFloors: {
+          floorLabel: string;
+          shortLabel: string;
+          floorNote?: string;
+          slots: {
+            room: PhysicalRoom;
+            category: RoomCategory;
+            buildingName: string;
+            floorLabel: string;
+            shortLabel: string;
+            unitMeta?: any;
+          }[];
+        }[] = [];
+
+        for (const fl of floorsAsc) {
+          const fLabel = fl.label || fl.shortLabel || 'Niveau';
+          const sLabel = fl.shortLabel || 'RDC';
+          const flUnits: any[] = Array.isArray(fl.units) ? fl.units : [];
+          const slots: {
+            room: PhysicalRoom;
+            category: RoomCategory;
+            buildingName: string;
+            floorLabel: string;
+            shortLabel: string;
+            unitMeta?: any;
+          }[] = [];
+
+          for (const kind of ['chambres', 'studios', 'doubles'] as const) {
+            const kindKey = kind === 'chambres' ? 'chambre' : kind === 'studios' ? 'studio' : 'double';
+            const kindUnits = flUnits.filter(u => u.kind === kindKey);
+            const count = Math.max(0, Number(fl[kind]) || 0);
+            for (let i = 0; i < count && queues[kind].length > 0; i++) {
+              const item = queues[kind].shift()!;
+              const unitMeta = kindUnits[i] || null;
+              slots.push({ ...item, buildingName: bName, floorLabel: fLabel, shortLabel: sLabel, unitMeta });
+            }
+          }
+
+          if (slots.length > 0) {
+            bFloors.push({ floorLabel: fLabel, shortLabel: sLabel, floorNote: fl.note || '', slots });
+          }
+        }
+
+        if (bFloors.length > 0) {
+          result.push({ buildingName: bName, floors: bFloors.reverse() });
+        }
+      }
+    }
+
+    const leftovers = [...queues.chambres, ...queues.studios, ...queues.doubles];
+    if (leftovers.length > 0) {
+      const floorsCount = Math.max(1, Number(this.housing?.etages) || 1);
+      const perFloor = Math.max(1, Math.ceil(leftovers.length / floorsCount));
+      const fallbackFloors: {
+        floorLabel: string;
+        shortLabel: string;
+        floorNote?: string;
+        slots: {
+          room: PhysicalRoom;
+          category: RoomCategory;
+          buildingName: string;
+          floorLabel: string;
+          shortLabel: string;
+          unitMeta?: any;
+        }[];
+      }[] = [];
+
+      for (let lv = 0; lv * perFloor < leftovers.length; lv++) {
+        const sLabel = lv === 0 ? 'RDC' : `R+${lv}`;
+        const fLabel = lv === 0 ? 'Rez-de-chaussée (RDC)' : `${lv === 1 ? '1er' : lv + 'e'} étage (R+${lv})`;
+        const slice = leftovers.slice(lv * perFloor, (lv + 1) * perFloor).map(item => ({
+          ...item,
+          buildingName: 'Bâtiment principal',
+          floorLabel: fLabel,
+          shortLabel: sLabel
+        }));
+        fallbackFloors.push({ floorLabel: fLabel, shortLabel: sLabel, slots: slice });
+      }
+      result.push({ buildingName: 'Bâtiment principal', floors: fallbackFloors.reverse() });
+    }
+
+    return result;
+  }
+
+  inspectRoomSlot(
+    slot: {
+      room: PhysicalRoom;
+      category: RoomCategory;
+      buildingName: string;
+      floorLabel: string;
+      shortLabel: string;
+      unitMeta?: any;
+    },
+    index = 0,
+    totalInFloor = 1
+  ): void {
+    let corridorPosition = 'Centre du couloir';
+    if (totalInFloor <= 1) {
+      corridorPosition = 'Logement unique sur ce niveau';
+    } else if (index === 0) {
+      corridorPosition = 'Extrémité gauche (bout de couloir)';
+    } else if (index === totalInFloor - 1) {
+      corridorPosition = 'Extrémité droite (bout de couloir)';
+    }
+    this.inspectedRoomSlot = { ...slot, corridorPosition };
+    if (slot.room.status === 'AVAILABLE') {
+      this.selectedRoomCategory = slot.category;
+      this.selectedRoom = slot.room;
+      this.selectedRoomLocation = `${slot.buildingName} · ${slot.shortLabel}`;
+    }
+    if (this.housing) {
+      this.tracker.trackRoomView(this.housing.id, this.housing.name, slot.category.id, `${slot.category.name} (${slot.room.room_number})`);
+    }
+  }
+
+  isExtremitySlot(index: number, total: number): boolean {
+    return total > 1 && (index === 0 || index === total - 1);
+  }
+
+  closeRoomInspector(): void {
+    this.inspectedRoomSlot = null;
+  }
+
+  reserveInspectedRoom(): void {
+    if (!this.inspectedRoomSlot) return;
+    const slot = this.inspectedRoomSlot;
+    if (slot.room.status !== 'AVAILABLE') {
+      this.showToast(`La chambre ${slot.room.room_number} est actuellement : ${this.roomStatusLabel(slot.room.status)}.`, 'info');
+      return;
+    }
+    this.selectedRoomCategory = slot.category;
+    this.selectedRoom = slot.room;
+    this.selectedRoomLocation = `${slot.buildingName} · ${slot.shortLabel}`;
+    this.inspectedRoomSlot = null;
+    this.openContact();
+  }
+
+  get totalEstateRoomCounts(): { available: number; pending: number; occupied: number } {
+    let available = 0, pending = 0, occupied = 0;
+    for (const rc of (this.housing?.room_categories || [])) {
+      for (const rm of (rc.physical_rooms || [])) {
+        if (rm.status === 'AVAILABLE') available++;
+        else if (rm.status === 'PENDING') pending++;
+        else if (rm.status === 'OCCUPIED') occupied++;
+      }
+    }
+    return { available, pending, occupied };
+  }
+
   getCategoryFloorGroups(rc: RoomCategory): { buildingName: string; floorLabel: string; shortLabel: string; rooms: PhysicalRoom[] }[] {
     const rooms = rc.physical_rooms || [];
     if (!rooms.length) return [];
@@ -497,17 +715,47 @@ export class HousingDetailComponent implements OnInit {
   }
 
   paymentCycleLabel(v: string): string {
+    const sc = this.savedConditions;
+    if (v === 'tranches' && sc?.payment_tranches?.length) {
+      return sc.payment_tranches
+        .filter((t: any) => t.months > 0)
+        .map((t: any) => `${t.label || 'Tranche'} : ${t.months} mois`)
+        .join(' · ');
+    }
+    if (v === 'custom' && sc?.payment_custom_label) {
+      return sc.payment_custom_label;
+    }
     const m: Record<string, string> = {
       annuel_10: 'Annuel académique (10 mois)',
       annuel_12: 'Annuel (12 mois)',
       semestriel: 'Semestriel (6 mois)',
       trimestriel: 'Trimestriel (3 mois)',
-      mensuel: 'Mensuel'
+      mensuel: 'Mensuel',
+      tranches: 'Paiement par tranches',
+      custom: 'Personnalisé'
     };
     return m[v] || v;
   }
 
+  depositLabel(sc: any): string {
+    if (!sc) return '';
+    if (sc.deposit_policy === 'custom' && sc.deposit_custom_label) return sc.deposit_custom_label;
+    const m: Record<string, string> = {
+      aucune: 'Aucune caution exigée',
+      '1_mois': '1 mois de caution remboursable',
+      '2_mois': '2 mois de caution',
+      fixe: 'Montant forfaitaire fixe'
+    };
+    const base = m[sc.deposit_policy] || sc.deposit_policy || '';
+    if (sc.deposit_amount) {
+      return base ? `${base} (${Number(sc.deposit_amount).toLocaleString('fr-FR')} FCFA)` : `${Number(sc.deposit_amount).toLocaleString('fr-FR')} FCFA`;
+    }
+    return base;
+  }
+
   meterLabel(v: string): string {
+    const sc = this.savedConditions;
+    if (v === 'custom' && sc?.electricity_custom_label) return sc.electricity_custom_label;
     const m: Record<string, string> = {
       cashpower_indiv: 'Compteur prépayé individuel (CashPower)',
       sous_compteur: 'Sous-compteur individuel',
@@ -518,6 +766,8 @@ export class HousingDetailComponent implements OnInit {
   }
 
   waterLabel(v: string): string {
+    const sc = this.savedConditions;
+    if (v === 'custom' && sc?.water_custom_label) return sc.water_custom_label;
     const m: Record<string, string> = {
       forage_24h: 'Forage autonome 24h/24',
       camwater_forage: 'CAMWATER + Forage',
@@ -528,6 +778,8 @@ export class HousingDetailComponent implements OnInit {
   }
 
   curfewLabel(v: string): string {
+    const sc = this.savedConditions;
+    if (v === 'custom' && sc?.curfew_custom_label) return sc.curfew_custom_label;
     const m: Record<string, string> = {
       libre_24h: 'Accès libre 24h/24',
       cle_resident: 'Clé individuelle résident',

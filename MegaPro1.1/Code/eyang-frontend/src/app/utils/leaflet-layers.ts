@@ -33,39 +33,52 @@ export interface MapTypeController {
   setMode: (mode: MapLayerMode) => void;
 }
 
-/** Creates a free, API-key-free Esri World Street Map cartographic base layer. */
+/** Creates a Google Maps street/plan base layer (with Esri fallback). */
 export function createCartographicLayer(): L.TileLayer {
-  return L.tileLayer(
-    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+  const layer = L.tileLayer(
+    'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
     {
-      attribution: 'Tiles © Esri',
+      attribution: '© Google Maps',
+      subdomains: ['0', '1', '2', '3'],
       maxZoom: 20,
-      maxNativeZoom: 19,
+      maxNativeZoom: 20,
     }
   );
+
+  let switchedToFallback = false;
+  layer.on('tileerror', () => {
+    if (switchedToFallback) return;
+    switchedToFallback = true;
+    layer.setUrl(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'
+    );
+  });
+
+  return layer;
 }
 
-/** Creates an Esri World Imagery satellite layer with crisp place/boundary labels. */
+/** Creates a Google Maps Hybrid satellite layer with street & place labels (with Esri fallback). */
 export function createSatelliteLayer(): L.LayerGroup {
-  const imagery = L.tileLayer(
-    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  const satellite = L.tileLayer(
+    'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
     {
-      attribution: 'Tiles © Esri — Esri, Maxar, Earthstar Geographics',
+      attribution: '© Google Maps',
+      subdomains: ['0', '1', '2', '3'],
       maxZoom: 20,
-      maxNativeZoom: 19,
+      maxNativeZoom: 20,
     }
   );
 
-  const labels = L.tileLayer(
-    'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-    {
-      maxZoom: 20,
-      maxNativeZoom: 19,
-      opacity: 0.9,
-    }
-  );
+  let switchedToFallback = false;
+  satellite.on('tileerror', () => {
+    if (switchedToFallback) return;
+    switchedToFallback = true;
+    satellite.setUrl(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+    );
+  });
 
-  return L.layerGroup([imagery, labels]);
+  return L.layerGroup([satellite]);
 }
 
 /**

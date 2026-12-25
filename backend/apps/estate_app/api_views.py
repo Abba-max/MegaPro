@@ -534,6 +534,19 @@ class RoomViewSet(viewsets.ModelViewSet):
             qs = qs.filter(category_id=cat_id)
         return qs
 
+    def perform_update(self, serializer):
+        room = self.get_object()
+        if not manages_estate(self.request.user, room.category.estate):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Vous ne gérez pas cette résidence.")
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if not manages_estate(self.request.user, instance.category.estate):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Vous ne gérez pas cette résidence.")
+        instance.delete()
+
     @action(detail=True, methods=['patch', 'post'], url_path='set-status',
             permission_classes=[permissions.IsAuthenticated])
     def set_status(self, request, pk=None):
@@ -543,7 +556,7 @@ class RoomViewSet(viewsets.ModelViewSet):
             return Response({'error': 'Non autorisé.'}, status=403)
 
         new_status = (request.data.get('status') or '').upper()
-        valid_statuses = {c[0] for c in Room.STATUS_CHOICES}
+        valid_statuses = {'AVAILABLE', 'PENDING', 'OCCUPIED', 'MAINTENANCE'}
         if new_status not in valid_statuses:
             return Response({'error': f'Statut invalide. Choix: {", ".join(valid_statuses)}'}, status=400)
 

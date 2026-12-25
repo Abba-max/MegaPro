@@ -18,8 +18,8 @@ import { forkJoin, of, Observable } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import {
   BuilderTab, EYANG_LOCATION_PRESETS, QuickPresetLocation,
-  BuildingPlanConfig, FloorPlanConfig, RentalConditionsConfig, ExtraPerksConfig,
-  EditableRoomDraft, floorLabel, createDefaultBuilding, createBlankRoomDraft
+  BuildingPlanConfig, FloorPlanConfig, FloorUnitConfig, RentalConditionsConfig, ExtraPerksConfig,
+  EditableRoomDraft, floorLabel, createDefaultBuilding, createBlankRoomDraft, syncFloorUnits
 } from './housing-editor.models';
 
 @Component({
@@ -73,13 +73,23 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     landmark: '',
     road_access: 'bitume',
     payment_cycle: 'annuel_10',
+    payment_custom_label: '',
+    payment_tranches: [
+      { label: 'Tranche 1', months: 6 },
+      { label: 'Tranche 2', months: 3 }
+    ],
     deposit_policy: '1_mois',
+    deposit_custom_label: '',
     deposit_amount: null,
     min_lease_months: 10,
     electricity_meter: 'cashpower_indiv',
+    electricity_custom_label: '',
     water_supply: 'forage_24h',
+    water_custom_label: '',
     gate_curfew: 'libre_24h',
-    visitors_rule: 'autorises_jour'
+    curfew_custom_label: '',
+    visitors_rule: 'autorises_jour',
+    custom_rules: []
   };
 
   // Owners & Quick Owner Creation (Admin)
@@ -108,6 +118,9 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
   autoSyncRooms      = signal(true);
   rooms              = signal<EditableRoomDraft[]>([]);
   deletedRoomIds: number[] = [];
+  selectedUnitRef    = signal<{ buildingIdx: number; floorLevel: number; unitUid: string } | null>(null);
+  newUnitCharText    = '';
+  readonly unitQuickCharPresets = ['Calme', 'Extrémité', 'Vue cour', 'Proche escalier', 'Lumineuse', 'Rénovée'];
 
   // ── 3. Amenities & Extra Perks ────────────────────────────────────────────
   borehole_forage     = true;
@@ -177,6 +190,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       this.isEditMode.set(true);
       this.editId.set(Number(idParam));
     } else {
+      this.ensureAllBuildingsUnits();
       this.syncRoomsFromBuildings();
     }
 
@@ -345,6 +359,8 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       this.buildings.set([{ uid: 'bld-1', name: 'Bâtiment A', floors }]);
       this.autoSyncRooms.set(false);
     }
+
+    this.ensureAllBuildingsUnits(e.room_categories || []);
   }
 
   selectTab(t: BuilderTab): void {
@@ -499,8 +515,118 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
   }
 
   onArchitectureChanged(): void {
+    this.ensureAllBuildingsUnits();
     this.autoSyncRooms.set(true);
     this.syncRoomsFromBuildings();
+  }
+
+  ensureAllBuildingsUnits(apiRoomCategories?: any[]): void {
+    const blds = this.buildings();
+    for (const b of blds) {
+      for (const f of b.floors) {
+        syncFloorUnits(f);
+      }
+    }
+
+    if (apiRoomCategories?.length) {
+      const queues: Record<'chambre' | 'studio' | 'double', any[]> = { chambre: [], studio: [], double: [] };
+      for (const rc of apiRoomCategories) {
+        const nm = (rc.name || '').toLowerCase();
+        const kind: 'chambre' | 'studio' | 'double' =
+          nm.includes('studio') ? 'studio' :
+          (nm.includes('double') || rc.occupancy === 'double') ? 'double' : 'chambre';
+        for (const pr of (rc.physical_rooms || [])) {
+          queues[kind].push(pr);
+        }
+      }
+      for (const b of blds) {
+        const floorsAsc = [...b.floors].sort((a, z) => a.level - z.level);
+        for (const f of floorsAsc) {
+          for (const u of (f.units || [])) {
+            const match = u.roomId
+              ? queues[u.kind].find(p => p.id === u.roomId)
+              : queues[u.kind].shift();
+            if (match) {
+              u.roomId = match.id;
+              if (!u.name) u.name = match.room_number;
+              u.status = match.status || u.status || 'AVAILABLE';
+            }
+          }
+        }
+      }
+    }
+  }
+
+  floorUnits(fl: FloorPlanConfig): FloorUnitConfig[] {
+    return fl.units || syncFloorUnits(fl);
+  }
+
+  selectUnitForConfig(buildingIdx: number, floorLevel: number, unit: FloorUnitConfig): void {
+    this.activeBuildingIdx.set(buildingIdx);
+    this.selectedUnitRef.set({ buildingIdx, floorLevel, unitUid: unit.uid });
+  }
+
+  get activeConfiguredUnit(): { building: BuildingPlanConfig; floor: FloorPlanConfig; unit: FloorUnitConfig } | null {
+    const ref = this.selectedUnitRef();
+    if (!ref) return null;
+    const b = this.buildings()[ref.buildingIdx];
+    if (!b) return null;
+    const f = b.floors.find(fl => fl.level === ref.floorLevel);
+    if (!f) return null;
+    const u = (f.units || []).find(item => item.uid === ref.unitUid);
+    if (!u) return null;
+    return { building: b, floor: f, unit: u };
+  }
+
+  toggleUnitCharacteristic(unit: FloorUnitConfig, tag: string): void {
+    if (!unit.characteristics) unit.characteristics = [];
+    const idx = unit.characteristics.indexOf(tag);
+    if (idx >= 0) unit.characteristics.splice(idx, 1);
+    else unit.characteristics.push(tag);
+  }
+
+  addUnitCharacteristic(unit: FloorUnitConfig): void {
+    const t = this.newUnitCharText.trim();
+    if (!t) return;
+    if (!unit.characteristics) unit.characteristics = [];
+    if (!unit.characteristics.includes(t)) unit.characteristics.push(t);
+    this.newUnitCharText = '';
+  }
+
+  addUnitSupplement(unit: FloorUnitConfig): void {
+    if (!unit.supplements) unit.supplements = [];
+    unit.supplements.push({ name: '', price: 0, is_paid_service: true });
+  }
+
+  removeUnitSupplement(unit: FloorUnitConfig, idx: number): void {
+    unit.supplements?.splice(idx, 1);
+  }
+
+  applyUnitToFloor(floor: FloorPlanConfig, source: FloorUnitConfig): void {
+    for (const u of (floor.units || [])) {
+      if (u.uid === source.uid || u.kind !== source.kind) continue;
+      u.price = source.price;
+      u.description = source.description;
+      u.characteristics = [...(source.characteristics || [])];
+      u.supplements = (source.supplements || []).map(s => ({ ...s }));
+      u.wifi = source.wifi;
+      u.tv = source.tv;
+      u.fridge = source.fridge;
+      u.balcony = source.balcony;
+      u.internal_kitchen = source.internal_kitchen;
+      u.internal_shower = source.internal_shower;
+    }
+    this.showNotice('success', `Configuration appliquée à toutes les unités de ce type sur ${floor.shortLabel}.`);
+  }
+
+  unitStatusLabel(st: string): string {
+    const m: Record<string, string> = {
+      AVAILABLE: 'Disponible',
+      PENDING: 'En attente',
+      OCCUPIED: 'Occupée',
+      MAINTENANCE: 'Maintenance'
+    };
+    return m[st] || st;
   }
 
   /** Visual floors from top (R+N) down to RDC (0) for architectural elevation preview */
@@ -780,6 +906,51 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     });
   }
 
+  // ── Rental Conditions: Tranches & Custom Rules ────────────────────────────
+  addPaymentTranche(): void {
+    if (!this.conditions.payment_tranches) this.conditions.payment_tranches = [];
+    const idx = this.conditions.payment_tranches.length + 1;
+    this.conditions.payment_tranches.push({ label: `Tranche ${idx}`, months: 3 });
+  }
+
+  removePaymentTranche(i: number): void {
+    this.conditions.payment_tranches?.splice(i, 1);
+  }
+
+  applyTranchePreset(preset: '6_3' | '4_3_3' | '6_6'): void {
+    this.conditions.payment_cycle = 'tranches';
+    if (preset === '6_3') {
+      this.conditions.payment_tranches = [
+        { label: '1re tranche (entrée)', months: 6 },
+        { label: '2e tranche', months: 3 }
+      ];
+    } else if (preset === '4_3_3') {
+      this.conditions.payment_tranches = [
+        { label: '1re tranche', months: 4 },
+        { label: '2e tranche', months: 3 },
+        { label: '3e tranche', months: 3 }
+      ];
+    } else {
+      this.conditions.payment_tranches = [
+        { label: '1er semestre', months: 6 },
+        { label: '2e semestre', months: 6 }
+      ];
+    }
+  }
+
+  get totalTranchesMonths(): number {
+    return (this.conditions.payment_tranches || []).reduce((s, t) => s + (Number(t.months) || 0), 0);
+  }
+
+  addCustomRule(): void {
+    if (!this.conditions.custom_rules) this.conditions.custom_rules = [];
+    this.conditions.custom_rules.push({ label: '', value: '' });
+  }
+
+  removeCustomRule(i: number): void {
+    this.conditions.custom_rules?.splice(i, 1);
+  }
+
   // ── Characteristics & Supplements ─────────────────────────────────────────
   toggleCharacteristic(id: number): void {
     this.selectedCharacteristics.update(list =>
@@ -981,6 +1152,20 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
         }
         for (const delRid of this.deletedRoomIds) {
           tasks.push(this.estateService.deleteRoomCategory(delRid).pipe(catchError(() => of(null))));
+        }
+        for (const b of this.buildings()) {
+          for (const f of b.floors) {
+            for (const u of (f.units || [])) {
+              if (u.roomId) {
+                tasks.push(
+                  this.estateService.updateRoom(u.roomId, {
+                    room_number: (u.name || '').trim() || undefined,
+                    status: u.status
+                  }).pipe(catchError(() => of(null)))
+                );
+              }
+            }
+          }
         }
         for (const rm of validRooms) {
           const comfortTags: string[] = [];

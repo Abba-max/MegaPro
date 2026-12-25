@@ -772,6 +772,11 @@ export class EstateService {
     );
   }
 
+  /** Update a physical room's name/number or status. */
+  updateRoom(roomId: number, data: Partial<PhysicalRoom>): Observable<PhysicalRoom> {
+    return this.http.patch<PhysicalRoom>(`${this.BASE}/rooms/${roomId}/`, data);
+  }
+
   /**
    * Accept a reservation (owner/admin). Triggers concurrency-safe room
    * decrement + async PDF generation. Returns immediately with ACCEPTED status.

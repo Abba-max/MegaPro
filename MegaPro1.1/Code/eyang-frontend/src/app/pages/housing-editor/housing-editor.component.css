@@ -486,13 +486,108 @@
 .door-cell {
   font-size: 0.62rem;
   font-weight: 700;
-  padding: 2px 5px;
-  border-radius: 3px;
+  padding: 3px 6px;
+  border-radius: 4px;
   line-height: 1.2;
+  cursor: pointer;
+  font-family: inherit;
+  position: relative;
 }
 .door-cell.c { background: #EFF6FF; border: 1px solid #93C5FD; color: #1E40AF; }
 .door-cell.s { background: #ECFDF5; border: 1px solid #6EE7B7; color: #065F46; }
 .door-cell.d { background: #FFFBEB; border: 1px solid #FCD34D; color: #92400E; }
+.door-cell.selected {
+  outline: 2px solid #0F172A;
+  outline-offset: 1px;
+}
+.door-cell.customized::after {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #2563EB;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.fer-note input {
+  width: 100%;
+  padding: 0.42rem 0.65rem;
+  border: 1px solid #E2E8F0;
+  border-radius: 7px;
+  font-size: 0.78rem;
+  color: #334155;
+  background: #F8FAFC;
+  box-sizing: border-box;
+}
+.fer-note input:focus { outline: none; border-color: #0F172A; background: #FFFFFF; }
+
+.ap-click-hint {
+  margin: 0.65rem 0 0;
+  font-size: 0.74rem;
+  color: #64748B;
+}
+
+.unit-config-panel {
+  margin-top: 1.15rem;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid #CBD5E1;
+  border-radius: 12px;
+  background: #F8FAFC;
+}
+.ucp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.85rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid #E2E8F0;
+}
+.ucp-head strong { display: block; font-size: 0.95rem; color: #0F172A; }
+.ucp-head span { font-size: 0.76rem; color: #64748B; }
+.ucp-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.mt-6 { margin-top: 0.4rem; }
+.tranche-line {
+  display: grid;
+  grid-template-columns: 1.5fr auto auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+.tranche-months {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.tranche-months input {
+  width: 78px;
+  padding: 0.52rem 0.65rem;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}
+.tranche-months span { font-size: 0.8rem; color: #475569; font-weight: 600; }
+
+.rule-line {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+.rule-line input, .tranche-line > input {
+  width: 100%;
+  padding: 0.52rem 0.7rem;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  box-sizing: border-box;
+}
+
+.ucp-lbl { display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem; }
 
 .door-more {
   font-size: 0.64rem;

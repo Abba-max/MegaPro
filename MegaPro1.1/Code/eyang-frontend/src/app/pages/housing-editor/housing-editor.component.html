@@ -250,7 +250,16 @@
             <option value="semestriel">Semestriel (par 6 mois)</option>
             <option value="trimestriel">Trimestriel (par 3 mois)</option>
             <option value="mensuel">Mensuel</option>
+            <option value="tranches">Paiement par tranches (ex : 6 + 3 mois)</option>
+            <option value="custom">Autre / Personnalisé</option>
           </select>
+          <input
+            *ngIf="conditions.payment_cycle === 'custom'"
+            type="text"
+            class="mt-6"
+            [(ngModel)]="conditions.payment_custom_label"
+            placeholder="Ex : 6 mois à l’entrée + 3 mois ensuite..."
+          />
         </div>
 
         <div class="fld">
@@ -260,12 +269,49 @@
             <option value="1_mois">1 mois de caution remboursable</option>
             <option value="2_mois">2 mois de caution</option>
             <option value="fixe">Montant forfaitaire fixe</option>
+            <option value="custom">Autre / Personnalisé</option>
           </select>
+          <input
+            *ngIf="conditions.deposit_policy === 'custom'"
+            type="text"
+            class="mt-6"
+            [(ngModel)]="conditions.deposit_custom_label"
+            placeholder="Ex : 25 000 FCFA non remboursable..."
+          />
         </div>
 
         <div class="fld">
           <label>Montant caution FCFA (optionnel)</label>
           <input type="number" [(ngModel)]="conditions.deposit_amount" min="0" step="5000" placeholder="Ex : 25000" />
+        </div>
+      </div>
+
+      <!-- Dynamic Payment Tranches Builder -->
+      <div class="quick-box mt-12" *ngIf="conditions.payment_cycle === 'tranches'">
+        <div class="row-between" style="margin-bottom: 0.65rem;">
+          <div>
+            <strong style="font-size: 0.85rem;">Configuration des tranches ({{ conditions.payment_tranches?.length || 0 }} tranches · {{ totalTranchesMonths }} mois au total)</strong>
+            <div class="chips-row">
+              <span class="chips-lbl">Exemples rapides :</span>
+              <button type="button" class="chip-btn" (click)="applyTranchePreset('6_3')">6 mois + 3 mois</button>
+              <button type="button" class="chip-btn" (click)="applyTranchePreset('4_3_3')">3 tranches (4 + 3 + 3 mois)</button>
+              <button type="button" class="chip-btn" (click)="applyTranchePreset('6_6')">2 tranches (6 + 6 mois)</button>
+            </div>
+          </div>
+          <button type="button" class="btn-outline-sm" (click)="addPaymentTranche()">+ Ajouter une tranche</button>
+        </div>
+
+        <div class="supps-stack">
+          <div class="tranche-line" *ngFor="let tr of conditions.payment_tranches; let ti = index">
+            <input type="text" [(ngModel)]="tr.label" placeholder="Ex : 1re tranche" />
+            <div class="tranche-months">
+              <input type="number" [(ngModel)]="tr.months" min="1" max="24" />
+              <span>mois</span>
+            </div>
+            <button type="button" class="btn-del-icon" (click)="removePaymentTranche(ti)" title="Retirer cette tranche">
+              <lucide-icon [img]="TrashIcon" class="ico-14"></lucide-icon>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -277,7 +323,15 @@
             <option value="sous_compteur">Sous-compteur individuel</option>
             <option value="inclus">Forfait inclus dans le loyer</option>
             <option value="partage">Compteur collectif partagé</option>
+            <option value="custom">Autre / Personnalisé</option>
           </select>
+          <input
+            *ngIf="conditions.electricity_meter === 'custom'"
+            type="text"
+            class="mt-6"
+            [(ngModel)]="conditions.electricity_custom_label"
+            placeholder="Précisez la gestion de l’électricité..."
+          />
         </div>
 
         <div class="fld">
@@ -287,7 +341,15 @@
             <option value="camwater_forage">CAMWATER + Forage de secours</option>
             <option value="camwater">Réseau CAMWATER uniquement</option>
             <option value="puits">Puits aménagé</option>
+            <option value="custom">Autre / Personnalisé</option>
           </select>
+          <input
+            *ngIf="conditions.water_supply === 'custom'"
+            type="text"
+            class="mt-6"
+            [(ngModel)]="conditions.water_custom_label"
+            placeholder="Précisez l’alimentation en eau..."
+          />
         </div>
 
         <div class="fld">
@@ -297,7 +359,32 @@
             <option value="cle_resident">Clé individuelle remise au résident</option>
             <option value="23h">Portail fermé à 23h00</option>
             <option value="22h">Portail fermé à 22h00</option>
+            <option value="custom">Autre / Personnalisé</option>
           </select>
+          <input
+            *ngIf="conditions.gate_curfew === 'custom'"
+            type="text"
+            class="mt-6"
+            [(ngModel)]="conditions.curfew_custom_label"
+            placeholder="Ex : Portail fermé à 23h30 en semaine..."
+          />
+        </div>
+      </div>
+
+      <!-- Custom Rules / Extra Conditions -->
+      <div class="mt-14">
+        <div class="row-between" style="margin-bottom: 0.45rem;">
+          <label style="font-size: 0.8rem; font-weight: 700; color: #334155;">Autres conditions ou règles personnalisées</label>
+          <button type="button" class="btn-outline-sm" (click)="addCustomRule()">+ Ajouter une règle</button>
+        </div>
+        <div class="supps-stack" *ngIf="conditions.custom_rules?.length">
+          <div class="rule-line" *ngFor="let cr of conditions.custom_rules; let ri = index">
+            <input type="text" [(ngModel)]="cr.label" placeholder="Titre (ex : Visiteurs, Durée min, Animaux...)" />
+            <input type="text" [(ngModel)]="cr.value" placeholder="Détail (ex : Autorisés jusqu’à 21h, Non autorisés...)" />
+            <button type="button" class="btn-del-icon" (click)="removeCustomRule(ri)">
+              <lucide-icon [img]="TrashIcon" class="ico-14"></lucide-icon>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -442,6 +529,10 @@
                   </div>
                 </div>
               </div>
+
+              <div class="fer-note">
+                <input type="text" [(ngModel)]="fl.note" placeholder="Note sur cet étage (ex : calme, balcon commun, proche escalier...)" />
+              </div>
             </div>
           </div>
         </div>
@@ -468,14 +559,18 @@
                   <div class="vbf-left">{{ fl.shortLabel }}</div>
 
                   <div class="vbf-doors" *ngIf="floorTotalUnits(fl) > 0; else emptyFloorVisual">
-                    <span
-                      *ngFor="let cell of floorVisualCells(fl)"
+                    <button
+                      type="button"
+                      *ngFor="let u of floorUnits(fl).slice(0, 14)"
                       class="door-cell"
-                      [class.c]="cell.type === 'C'"
-                      [class.s]="cell.type === 'S'"
-                      [class.d]="cell.type === 'D'"
-                      [title]="cell.label"
-                    >{{ cell.label }}</span>
+                      [class.c]="u.kind === 'chambre'"
+                      [class.s]="u.kind === 'studio'"
+                      [class.d]="u.kind === 'double'"
+                      [class.selected]="selectedUnitRef()?.unitUid === u.uid"
+                      [class.customized]="u.price !== null || u.description || (u.supplements && u.supplements.length > 0) || (u.characteristics && u.characteristics.length > 0)"
+                      (click)="$event.stopPropagation(); selectUnitForConfig(bi, fl.level, u)"
+                      [title]="u.name + ' · Cliquer pour configurer'"
+                    >{{ u.name }}</button>
                     <span class="door-more" *ngIf="floorOverflowCount(fl) > 0">+{{ floorOverflowCount(fl) }}</span>
                   </div>
                   <ng-template #emptyFloorVisual>
@@ -500,8 +595,108 @@
             <span *ngIf="archTotals.doubles > 0">· <strong>{{ archTotals.doubles }}</strong> double(s)</span>
             <span class="ap-sum">= <strong>{{ archTotals.totalUnits }} logements</strong></span>
           </div>
+
+          <p class="ap-click-hint" *ngIf="!activeConfiguredUnit">
+            Cliquez sur n’importe quelle chambre ci-dessus pour modifier son nom, son prix, sa description, ses caractéristiques ou ses suppléments.
+          </p>
         </div>
 
+      </div>
+
+      <!-- ── PER-ROOM CONFIGURATOR PANEL ── -->
+      <div class="unit-config-panel" *ngIf="activeConfiguredUnit as cfg">
+        <div class="ucp-head">
+          <div>
+            <strong>Configurer : {{ cfg.unit.name || 'Chambre' }}</strong>
+            <span>{{ cfg.building.name }} · {{ cfg.floor.label }}</span>
+          </div>
+          <div class="ucp-actions">
+            <button type="button" class="btn-outline-sm" (click)="applyUnitToFloor(cfg.floor, cfg.unit)">
+              <lucide-icon [img]="CopyIcon" class="ico-13"></lucide-icon>
+              <span>Appliquer à tout {{ cfg.floor.shortLabel }}</span>
+            </button>
+            <button type="button" class="btn-ghost-sm" (click)="selectedUnitRef.set(null)">Fermer</button>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="fld">
+            <label>Nom / Numéro de la chambre</label>
+            <input type="text" [(ngModel)]="cfg.unit.name" placeholder="Ex : Ch. 101, Studio Angle..." />
+          </div>
+          <div class="fld">
+            <label>Loyer personnalisé (FCFA/mois)</label>
+            <input type="number" [(ngModel)]="cfg.unit.price" min="0" step="1000" placeholder="Tarif de la catégorie par défaut" />
+          </div>
+          <div class="fld">
+            <label>Statut actuel</label>
+            <select [(ngModel)]="cfg.unit.status">
+              <option value="AVAILABLE">Disponible</option>
+              <option value="PENDING">En attente</option>
+              <option value="OCCUPIED">Occupée</option>
+              <option value="MAINTENANCE">Maintenance</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="fld mt-12">
+          <label>Description de cette chambre</label>
+          <input type="text" [(ngModel)]="cfg.unit.description" placeholder="Ex : Chambre d'angle très calme, belle vue, table d'étude..." />
+        </div>
+
+        <div class="checks-inline mt-12">
+          <label><input type="checkbox" [(ngModel)]="cfg.unit.internal_shower" /> Douche interne</label>
+          <label><input type="checkbox" [(ngModel)]="cfg.unit.internal_kitchen" /> Coin cuisine</label>
+          <label><input type="checkbox" [(ngModel)]="cfg.unit.balcony" /> Balcon</label>
+          <label><input type="checkbox" [(ngModel)]="cfg.unit.wifi" /> WiFi</label>
+          <label><input type="checkbox" [(ngModel)]="cfg.unit.tv" /> TV</label>
+          <label><input type="checkbox" [(ngModel)]="cfg.unit.fridge" /> Frigo</label>
+        </div>
+
+        <div class="ucp-sub mt-12">
+          <label class="ucp-lbl">Caractéristiques de la chambre</label>
+          <div class="chips-row">
+            <button
+              type="button"
+              class="chip-btn"
+              *ngFor="let tag of unitQuickCharPresets"
+              [class.selected]="cfg.unit.characteristics.includes(tag)"
+              (click)="toggleUnitCharacteristic(cfg.unit, tag)"
+            >
+              {{ tag }}
+            </button>
+            <button
+              type="button"
+              class="chip-btn selected"
+              *ngFor="let customTag of cfg.unit.characteristics"
+              [hidden]="unitQuickCharPresets.includes(customTag)"
+              (click)="toggleUnitCharacteristic(cfg.unit, customTag)"
+            >
+              {{ customTag }} ×
+            </button>
+          </div>
+          <div class="add-inline mt-10">
+            <input type="text" [(ngModel)]="newUnitCharText" (keyup.enter)="addUnitCharacteristic(cfg.unit)" placeholder="Ajouter une caractéristique (ex : Placard double, Carrelée...)" />
+            <button type="button" class="btn-ghost" (click)="addUnitCharacteristic(cfg.unit)">Ajouter</button>
+          </div>
+        </div>
+
+        <div class="ucp-sub mt-12">
+          <div class="row-between" style="margin-bottom: 0.45rem;">
+            <label class="ucp-lbl">Suppléments de cette chambre</label>
+            <button type="button" class="btn-outline-sm" (click)="addUnitSupplement(cfg.unit)">+ Ajouter un supplément</button>
+          </div>
+          <div class="supps-stack" *ngIf="cfg.unit.supplements.length > 0">
+            <div class="supp-line" *ngFor="let s of cfg.unit.supplements; let si = index">
+              <input type="text" [(ngModel)]="s.name" placeholder="Ex : Climatisation, Ménage..." />
+              <input type="number" [(ngModel)]="s.price" min="0" placeholder="Tarif FCFA" />
+              <label class="chk-lbl"><input type="checkbox" [(ngModel)]="s.is_paid_service" /> Payant</label>
+              <button type="button" class="btn-del-icon" (click)="removeUnitSupplement(cfg.unit, si)">
+                <lucide-icon [img]="TrashIcon" class="ico-14"></lucide-icon>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
