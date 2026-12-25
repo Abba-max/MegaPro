@@ -908,58 +908,109 @@
           </div>
 
           <div class="modal-divider"></div>
-          <div class="modal-duration-presets">
-            <span class="mdp-lbl">Durée rapide :</span>
-            <button type="button" class="mdp-btn" (click)="setBookingDuration(1)">1 mois</button>
-            <button type="button" class="mdp-btn" (click)="setBookingDuration(6)">6 mois</button>
-            <button type="button" class="mdp-btn" (click)="setBookingDuration(10)">10 mois (Année)</button>
-            <button type="button" class="mdp-btn" (click)="setBookingDuration(12)">12 mois</button>
-          </div>
-          <div class="modal-dates-row">
-            <div class="form-group flex-1">
-              <label>{{ 'filters.check_in' | translate }}</label>
-              <input type="date" [(ngModel)]="contactForm.checkIn" class="input" [disabled]="isSubmitting">
+
+          <!-- Form Inputs (hidden once submitted so confirmation fits cleanly) -->
+          <ng-container *ngIf="!submitSuccess">
+            <div class="modal-duration-presets">
+              <span class="mdp-lbl">Durée rapide :</span>
+              <button type="button" class="mdp-btn" (click)="setBookingDuration(1)">1 mois</button>
+              <button type="button" class="mdp-btn" (click)="setBookingDuration(6)">6 mois</button>
+              <button type="button" class="mdp-btn" (click)="setBookingDuration(10)">10 mois (Année)</button>
+              <button type="button" class="mdp-btn" (click)="setBookingDuration(12)">12 mois</button>
             </div>
-            <div class="form-group flex-1">
-              <label>{{ 'filters.check_out' | translate }}</label>
-              <input type="date" [(ngModel)]="contactForm.checkOut" class="input" [disabled]="isSubmitting">
+            <div class="modal-dates-row">
+              <div class="form-group flex-1">
+                <label>{{ 'filters.check_in' | translate }}</label>
+                <input type="date" [(ngModel)]="contactForm.checkIn" class="input" [disabled]="isSubmitting">
+              </div>
+              <div class="form-group flex-1">
+                <label>{{ 'filters.check_out' | translate }}</label>
+                <input type="date" [(ngModel)]="contactForm.checkOut" class="input" [disabled]="isSubmitting">
+              </div>
             </div>
-          </div>
 
-          <div class="form-group mt-3">
-            <label>{{ 'form.message_optional' | translate }}</label>
-            <textarea [(ngModel)]="contactForm.message" class="input" rows="2"
-              [placeholder]="'form.your_request' | translate" [disabled]="isSubmitting"></textarea>
-          </div>
+            <div class="modal-dates-row" style="margin-top: 0.75rem;">
+              <div class="form-group flex-1">
+                <label>Téléphone / WhatsApp</label>
+                <input type="text" [(ngModel)]="contactForm.phone" class="input" placeholder="Ex : 699 00 11 22" [disabled]="isSubmitting">
+              </div>
+              <div class="form-group flex-1">
+                <label>Mode de paiement souhaité</label>
+                <select [(ngModel)]="contactForm.paymentPreference" class="input" [disabled]="isSubmitting">
+                  <option value="annuel_10">Annuel (10 mois)</option>
+                  <option value="tranches">Par tranches</option>
+                  <option value="semestriel">Semestriel (6 mois)</option>
+                  <option value="mensuel">Mensuel</option>
+                </select>
+              </div>
+            </div>
 
-          <button *ngIf="!currentUser" type="button" class="action-btn btn-primary w-full mt-4" (click)="openLogin()">
-            Se connecter pour confirmer la réservation
-          </button>
+            <!-- Optional Paid Supplements -->
+            <div class="modal-supps-box" *ngIf="paidSupplements.length > 0">
+              <label class="msb-lbl">Suppléments optionnels</label>
+              <div class="msb-list">
+                <label class="msb-chip" *ngFor="let s of paidSupplements" [class.on]="selectedSupplementIds.includes(s.id)">
+                  <input type="checkbox" [checked]="selectedSupplementIds.includes(s.id)" (change)="toggleBookingSupplement(s.id)" hidden />
+                  <span>{{ s.name }}</span>
+                  <strong>+{{ s.price | number }} FCFA/mois</strong>
+                </label>
+              </div>
+            </div>
 
-          <button *ngIf="currentUser" class="action-btn btn-primary w-full mt-4" (click)="handleSendRequest()"
-            [disabled]="isSubmitting || submitSuccess || !contactForm.checkIn || !contactForm.checkOut">
-            <ng-container *ngIf="!isSubmitting">
-              <lucide-icon [img]="SendIcon" class="icon-sm"></lucide-icon>
-              Confirmer la réservation
-            </ng-container>
-            <ng-container *ngIf="isSubmitting">
-              <lucide-icon [img]="LoaderIcon" class="icon-sm spinning"></lucide-icon>
-              {{ 'form.sending' | translate }}
-            </ng-container>
-          </button>
-          <div class="submit-success" *ngIf="submitSuccess">
-            <lucide-icon [img]="CheckCircleIcon" class="success-icon"></lucide-icon>
-            <span>{{ 'form.request_sent' | translate }}</span>
-          </div>
-          <ng-container *ngIf="submitSuccess && whatsappUrl">
-            <a class="action-btn btn-primary w-full mt-4" [href]="whatsappUrl" target="_blank" rel="noopener">
+            <div class="form-group mt-3">
+              <label>Précisions sur votre demande (optionnel)</label>
+              <textarea [(ngModel)]="contactForm.message" class="input" rows="2"
+                placeholder="Ex : Arrivée prévue le matin, besoin d'un lit double, préférence d'étage..." [disabled]="isSubmitting"></textarea>
+            </div>
+
+            <!-- Live Estimation Summary -->
+            <div class="modal-summary-box" *ngIf="selectedRoomCategory">
+              <div class="ms-row">
+                <span>Loyer ({{ bookingMonths }} mois × {{ selectedRoomCategory.price | number }} FCFA)</span>
+                <strong>{{ (selectedRoomCategory.price * bookingMonths) | number }} FCFA</strong>
+              </div>
+              <div class="ms-row" *ngIf="bookingSupplementsMonthly > 0">
+                <span>Suppléments ({{ bookingMonths }} mois)</span>
+                <strong>+{{ (bookingSupplementsMonthly * bookingMonths) | number }} FCFA</strong>
+              </div>
+              <div class="ms-total">
+                <span>Total estimé</span>
+                <strong>{{ bookingEstimatedTotal | number }} FCFA</strong>
+              </div>
+            </div>
+
+            <button *ngIf="!currentUser" type="button" class="action-btn btn-primary w-full mt-4" (click)="openLogin()">
+              Se connecter pour confirmer la réservation
+            </button>
+
+            <button *ngIf="currentUser" class="action-btn btn-primary w-full mt-4" (click)="handleSendRequest()"
+              [disabled]="isSubmitting || !contactForm.checkIn || !contactForm.checkOut">
+              <ng-container *ngIf="!isSubmitting">
+                <lucide-icon [img]="SendIcon" class="icon-sm"></lucide-icon>
+                Confirmer la réservation
+              </ng-container>
+              <ng-container *ngIf="isSubmitting">
+                <lucide-icon [img]="LoaderIcon" class="icon-sm spinning"></lucide-icon>
+                {{ 'form.sending' | translate }}
+              </ng-container>
+            </button>
+          </ng-container>
+
+          <!-- Clean Confirmation State -->
+          <div class="booking-confirmed-box" *ngIf="submitSuccess">
+            <div class="submit-success">
+              <lucide-icon [img]="CheckCircleIcon" class="success-icon"></lucide-icon>
+              <span>{{ 'form.request_sent' | translate }}</span>
+            </div>
+            <p class="bcb-note">Votre dossier est enregistré avec tous vos détails. Vous pouvez le suivre depuis votre espace ou contacter le support sur WhatsApp.</p>
+            <a *ngIf="whatsappUrl" class="action-btn btn-primary w-full mt-3" [href]="whatsappUrl" target="_blank" rel="noopener">
               <lucide-icon [img]="SendIcon" class="icon-sm"></lucide-icon>
               {{ 'form.whatsapp_confirm' | translate }}
             </a>
-            <button type="button" #bookingDone class="action-btn w-full mt-3" (click)="goToBookings()">
+            <button type="button" #bookingDone class="action-btn btn-ghost w-full mt-2" (click)="goToBookings()">
               {{ 'form.view_bookings' | translate }}
             </button>
-          </ng-container>
+          </div>
         </div>
       </div>
 

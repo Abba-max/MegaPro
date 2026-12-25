@@ -109,7 +109,8 @@ export class HousingDetailComponent implements OnInit {
   showContactModal = false;
   showMessageModal = false;
 
-  contactForm = { name: '', phone: '', message: '', checkIn: '', checkOut: '' };
+  contactForm = { name: '', phone: '', message: '', checkIn: '', checkOut: '', paymentPreference: 'annuel_10' };
+  selectedSupplementIds: number[] = [];
   messageText = '';
   isSendingMessage = false;
   isLoadingConversation = false;
@@ -1013,6 +1014,31 @@ export class HousingDetailComponent implements OnInit {
   nextPhoto(): void { this.activePhotoIndex = (this.activePhotoIndex + 1) % this.photos.length; }
   openLightbox(i: number): void { this.activePhotoIndex = i; this.showLightbox = true; }
   closeLightbox(): void { this.showLightbox = false; }
+  toggleBookingSupplement(id: number): void {
+    const idx = this.selectedSupplementIds.indexOf(id);
+    if (idx >= 0) this.selectedSupplementIds.splice(idx, 1);
+    else this.selectedSupplementIds.push(id);
+  }
+
+  get bookingMonths(): number {
+    if (!this.contactForm.checkIn || !this.contactForm.checkOut) return 1;
+    const d1 = new Date(this.contactForm.checkIn);
+    const d2 = new Date(this.contactForm.checkOut);
+    if (isNaN(d1.getTime()) || isNaN(d2.getTime()) || d2 <= d1) return 1;
+    return Math.max(1, (d2.getFullYear() - d1.getFullYear()) * 12 + (d2.getMonth() - d1.getMonth()));
+  }
+
+  get bookingSupplementsMonthly(): number {
+    return this.paidSupplements
+      .filter(s => this.selectedSupplementIds.includes(s.id))
+      .reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+  }
+
+  get bookingEstimatedTotal(): number {
+    const base = Number(this.selectedRoomCategory?.price ?? this.housing?.price ?? 0);
+    return (base + this.bookingSupplementsMonthly) * this.bookingMonths;
+  }
+
   setBookingDuration(months: number): void {
     const start = this.contactForm.checkIn ? new Date(this.contactForm.checkIn) : new Date();
     const end = new Date(start);
@@ -1054,13 +1080,34 @@ export class HousingDetailComponent implements OnInit {
     this.isSubmitting = true;
     this.submitSuccess = false;
 
+    const prefLabels: Record<string, string> = {
+      annuel_10: 'Annuel (10 mois)',
+      tranches: 'Paiement par tranches',
+      semestriel: 'Semestriel (6 mois)',
+      mensuel: 'Mensuel'
+    };
+    const parts: string[] = [];
+    if (this.selectedRoom) {
+      parts.push(`Chambre: ${this.selectedRoom.room_number}${this.selectedRoomLocation ? ' (' + this.selectedRoomLocation + ')' : ''}`);
+    }
+    if (this.contactForm.phone.trim()) {
+      parts.push(`Tél/WhatsApp: ${this.contactForm.phone.trim()}`);
+    }
+    if (this.contactForm.paymentPreference) {
+      parts.push(`Paiement souhaité: ${prefLabels[this.contactForm.paymentPreference] || this.contactForm.paymentPreference}`);
+    }
+    if (this.contactForm.message.trim()) {
+      parts.push(`Précisions: ${this.contactForm.message.trim()}`);
+    }
+
     this.estateService.createReservation({
       room_category: this.selectedRoomCategory.id,
       room: this.selectedRoom?.id,
       check_in: this.contactForm.checkIn,
       check_out: this.contactForm.checkOut,
       num_rooms: 1,
-      selected_supplements: [] // Optional for now
+      selected_supplements: [...this.selectedSupplementIds],
+      note: parts.join(' | ')
     }).subscribe({
       next: (reservation) => {
         this.isSubmitting = false;

@@ -920,7 +920,7 @@ class ReservationSerializer(serializers.ModelSerializer):
     client_name         = serializers.CharField(source='user.get_full_name', read_only=True)
     client_phone        = serializers.CharField(source='user.contact', read_only=True)
     client_email        = serializers.EmailField(source='user.email', read_only=True)
-    note                = serializers.CharField(read_only=True, default='', allow_blank=True)
+    note                = serializers.CharField(required=False, default='', allow_blank=True)
     estate_location     = serializers.CharField(source='room_category.estate.location', read_only=True)
     estate_image        = serializers.SerializerMethodField()
     bill_url            = serializers.SerializerMethodField()
@@ -948,7 +948,7 @@ class ReservationSerializer(serializers.ModelSerializer):
         read_only_fields = [
             'status', 'user', 'created_at', 'updated_at', 'invoice',
             'total_price', 'reservation_details_json', 'bill_url', 'room_number',
-            'estate_name', 'room_category_name', 'client_name', 'client_phone', 'client_email', 'estate_image', 'estate_location', 'note',
+            'estate_name', 'room_category_name', 'client_name', 'client_phone', 'client_email', 'estate_image', 'estate_location',
         ]
 
     def get_estate_image(self, obj):

@@ -757,6 +757,7 @@ export class EstateService {
     check_out: string;
     num_rooms?: number;
     selected_supplements?: number[];
+    note?: string;
   }): Observable<Reservation> {
     return this.http.post<Reservation>(`${this.BASE}/reservations/`, data);
   }

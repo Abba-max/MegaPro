@@ -471,6 +471,38 @@
   border-radius: 6px;
 }
 
+.modal-supps-box { margin-top: 0.75rem; }
+.msb-lbl { display: block; font-size: 0.78rem; font-weight: 600; color: #374151; margin-bottom: 0.4rem; }
+.msb-list { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.msb-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 0.38rem 0.7rem; border-radius: 8px;
+  border: 1px solid #CBD5E1; background: #F8FAFC;
+  font-size: 0.76rem; color: #334155; cursor: pointer;
+}
+.msb-chip.on { border-color: #2563EB; background: #EFF6FF; color: #1D4ED8; }
+
+.modal-summary-box {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.9rem;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.ms-row { display: flex; justify-content: space-between; font-size: 0.78rem; color: #475569; }
+.ms-total {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-top: 0.4rem; margin-top: 0.25rem; border-top: 1px solid #E2E8F0;
+  font-size: 0.9rem; color: #0F172A;
+}
+.ms-total strong { color: #2563EB; font-size: 1rem; }
+
+.booking-confirmed-box { display: flex; flex-direction: column; gap: 0.5rem; }
+.bcb-note { font-size: 0.8rem; color: #475569; margin: 0.25rem 0 0; line-height: 1.45; }
+
 @media (max-width: 640px) {
   .lightbox-content {
     position: relative;
@@ -952,6 +984,38 @@
   padding: 3px 9px;
   border-radius: 6px;
 }
+
+.modal-supps-box { margin-top: 0.75rem; }
+.msb-lbl { display: block; font-size: 0.78rem; font-weight: 600; color: #374151; margin-bottom: 0.4rem; }
+.msb-list { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.msb-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 0.38rem 0.7rem; border-radius: 8px;
+  border: 1px solid #CBD5E1; background: #F8FAFC;
+  font-size: 0.76rem; color: #334155; cursor: pointer;
+}
+.msb-chip.on { border-color: #2563EB; background: #EFF6FF; color: #1D4ED8; }
+
+.modal-summary-box {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.9rem;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.ms-row { display: flex; justify-content: space-between; font-size: 0.78rem; color: #475569; }
+.ms-total {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-top: 0.4rem; margin-top: 0.25rem; border-top: 1px solid #E2E8F0;
+  font-size: 0.9rem; color: #0F172A;
+}
+.ms-total strong { color: #2563EB; font-size: 1rem; }
+
+.booking-confirmed-box { display: flex; flex-direction: column; gap: 0.5rem; }
+.bcb-note { font-size: 0.8rem; color: #475569; margin: 0.25rem 0 0; line-height: 1.45; }
 
 @media (max-width: 640px) {
   .content-area { padding: .75rem; }
@@ -2313,6 +2377,38 @@ detail-card-title {
   border-radius: 6px;
 }
 
+.modal-supps-box { margin-top: 0.75rem; }
+.msb-lbl { display: block; font-size: 0.78rem; font-weight: 600; color: #374151; margin-bottom: 0.4rem; }
+.msb-list { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.msb-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 0.38rem 0.7rem; border-radius: 8px;
+  border: 1px solid #CBD5E1; background: #F8FAFC;
+  font-size: 0.76rem; color: #334155; cursor: pointer;
+}
+.msb-chip.on { border-color: #2563EB; background: #EFF6FF; color: #1D4ED8; }
+
+.modal-summary-box {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.9rem;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.ms-row { display: flex; justify-content: space-between; font-size: 0.78rem; color: #475569; }
+.ms-total {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-top: 0.4rem; margin-top: 0.25rem; border-top: 1px solid #E2E8F0;
+  font-size: 0.9rem; color: #0F172A;
+}
+.ms-total strong { color: #2563EB; font-size: 1rem; }
+
+.booking-confirmed-box { display: flex; flex-direction: column; gap: 0.5rem; }
+.bcb-note { font-size: 0.8rem; color: #475569; margin: 0.25rem 0 0; line-height: 1.45; }
+
 @media (max-width: 640px) {
   .hd-cond-grid { grid-template-columns: 1fr; }
 }
@@ -2917,6 +3013,38 @@ detail-card-title {
   padding: 3px 9px;
   border-radius: 6px;
 }
+
+.modal-supps-box { margin-top: 0.75rem; }
+.msb-lbl { display: block; font-size: 0.78rem; font-weight: 600; color: #374151; margin-bottom: 0.4rem; }
+.msb-list { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.msb-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 0.38rem 0.7rem; border-radius: 8px;
+  border: 1px solid #CBD5E1; background: #F8FAFC;
+  font-size: 0.76rem; color: #334155; cursor: pointer;
+}
+.msb-chip.on { border-color: #2563EB; background: #EFF6FF; color: #1D4ED8; }
+
+.modal-summary-box {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.9rem;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.ms-row { display: flex; justify-content: space-between; font-size: 0.78rem; color: #475569; }
+.ms-total {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-top: 0.4rem; margin-top: 0.25rem; border-top: 1px solid #E2E8F0;
+  font-size: 0.9rem; color: #0F172A;
+}
+.ms-total strong { color: #2563EB; font-size: 1rem; }
+
+.booking-confirmed-box { display: flex; flex-direction: column; gap: 0.5rem; }
+.bcb-note { font-size: 0.8rem; color: #475569; margin: 0.25rem 0 0; line-height: 1.45; }
 
 @media (max-width: 640px) {
   .hd-top-bar {
