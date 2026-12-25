@@ -1,6 +1,7 @@
 import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import {
   LucideAngularModule, Users, Search, Loader,
   ToggleLeft, ToggleRight, CheckCircle, XCircle, Info, AlertCircle,
@@ -101,7 +102,8 @@ export class AdminUsersComponent implements OnInit {
   constructor(
     private estateService: EstateService,
     private http: HttpClient,
-    private translate:     TranslateService
+    private translate:     TranslateService,
+    private router: Router
   ) {}
 
   ngOnInit(): void { this.load(); }
@@ -192,10 +194,9 @@ export class AdminUsersComponent implements OnInit {
 
   closeModal(): void { this.showModal = false; }
 
-  // ── View modal ──────────────────────────────────────────────────────────
+  // ── View detail page ────────────────────────────────────────────────────
   openView(user: AdminUser): void {
-    this.viewUser = user;
-    this.showViewModal = true;
+    this.router.navigate(['/app-admin/users', user.id]);
   }
 
   closeViewModal(): void {

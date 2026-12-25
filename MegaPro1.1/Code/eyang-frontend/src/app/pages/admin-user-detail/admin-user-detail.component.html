@@ -1,0 +1,224 @@
+<div class="ud-page">
+
+  <div class="ud-top">
+    <button type="button" class="back-link" (click)="goBack()">
+      <lucide-icon [img]="BackIcon" class="ico-15"></lucide-icon>
+      <span>Retour aux utilisateurs</span>
+    </button>
+  </div>
+
+  <div *ngIf="notice() as n" class="notice-bar" [class.err]="n.type === 'error'">{{ n.text }}</div>
+
+  <div *ngIf="isLoading()" class="loader-box">
+    <lucide-icon [img]="LoaderIcon" class="spin"></lucide-icon>
+    <span>Chargement du profil et de l'activité...</span>
+  </div>
+
+  <div *ngIf="!isLoading() && errorMsg()" class="err-box">{{ errorMsg() }}</div>
+
+  <ng-container *ngIf="!isLoading() && !errorMsg()">
+
+    <!-- Profile Header -->
+    <div class="ud-header">
+      <div class="ud-id-block">
+        <div class="ud-avatar">{{ initials }}</div>
+        <div>
+          <div class="ud-badges">
+            <span class="ud-role">{{ roleLabel(user()?.type) }}</span>
+            <span class="ud-status" [class.off]="user()?.active === false">{{ user()?.active === false ? 'Suspendu' : 'Actif' }}</span>
+          </div>
+          <h1 class="ud-title">{{ user()?.name || journey()?.profile?.name }}</h1>
+          <p class="ud-sub">{{ user()?.email || journey()?.profile?.email }} <span *ngIf="user()?.username">· &#64;{{ user()?.username }}</span></p>
+        </div>
+      </div>
+
+      <div class="ud-actions" *ngIf="user() as u">
+        <button
+          *ngIf="u.type === 'Owner' || u.type === 'Proprietaire'"
+          type="button"
+          class="act-btn ok"
+          (click)="verifyOwner()"
+          [disabled]="isUpdating()"
+        >
+          <lucide-icon [img]="ShieldIcon" class="ico-14"></lucide-icon>
+          <span>Vérifier le bailleur</span>
+        </button>
+
+        <button
+          type="button"
+          class="act-btn"
+          [class.warn]="u.active !== false"
+          [class.ok]="u.active === false"
+          (click)="toggleStatus()"
+          [disabled]="isUpdating()"
+        >
+          <lucide-icon [img]="u.active === false ? OnIcon : OffIcon" class="ico-14"></lucide-icon>
+          <span>{{ u.active === false ? 'Réactiver le compte' : 'Suspendre le compte' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Account Info & KPI Strip -->
+    <div class="ud-grid">
+      <div class="ud-card">
+        <h2 class="sec-h2"><lucide-icon [img]="UserIcon" class="ico-16"></lucide-icon> Coordonnées &amp; Compte</h2>
+        <div class="kv-list">
+          <div class="kv-row"><span>Nom complet</span><strong>{{ user()?.name || journey()?.profile?.name || '–' }}</strong></div>
+          <div class="kv-row"><span>Email</span><strong>{{ user()?.email || journey()?.profile?.email || '–' }}</strong></div>
+          <div class="kv-row"><span>Téléphone</span><strong>{{ journey()?.profile?.phone || '–' }}</strong></div>
+          <div class="kv-row"><span>Inscrit le</span><strong>{{ user()?.joined ? exactDate(user()!.joined) : '–' }}</strong></div>
+        </div>
+      </div>
+
+      <div class="ud-card">
+        <h2 class="sec-h2"><lucide-icon [img]="ClockIcon" class="ico-16"></lucide-icon> Résumé d'activité</h2>
+        <div class="kpi-mini-grid">
+          <div class="km-box">
+            <strong>{{ journey()?.timeline?.length || 0 }}</strong>
+            <span>Actions totales</span>
+          </div>
+          <div class="km-box">
+            <strong>{{ journey()?.interested_estates?.length || 0 }}</strong>
+            <span>Cités consultées</span>
+          </div>
+          <div class="km-box">
+            <strong>{{ userBookings().length }}</strong>
+            <span>Réservations</span>
+          </div>
+          <div class="km-box">
+            <strong>{{ journey()?.sessions?.length || 0 }}</strong>
+            <span>Sessions</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity Tabs -->
+    <div class="ud-card">
+      <div class="ud-tabs">
+        <button type="button" class="ud-tab" [class.active]="activeTab() === 'timeline'" (click)="activeTab.set('timeline')">
+          Chronologie complète ({{ journey()?.timeline?.length || 0 }})
+        </button>
+        <button type="button" class="ud-tab" [class.active]="activeTab() === 'bookings'" (click)="activeTab.set('bookings')">
+          Réservations ({{ userBookings().length }})
+        </button>
+        <button type="button" class="ud-tab" [class.active]="activeTab() === 'estates'" (click)="activeTab.set('estates')">
+          Cités &amp; Recherches ({{ (journey()?.interested_estates?.length || 0) + (journey()?.searches_made?.length || 0) }})
+        </button>
+        <button type="button" class="ud-tab" [class.active]="activeTab() === 'sessions'" (click)="activeTab.set('sessions')">
+          Avis, Contacts &amp; Appareils
+        </button>
+      </div>
+
+      <!-- TAB 1: TIMELINE -->
+      <div *ngIf="activeTab() === 'timeline'">
+        <div class="tl-toolbar">
+          <input type="text" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)" placeholder="Filtrer par action, cité ou page..." class="tl-input" />
+          <select [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)" class="tl-sel">
+            <option value="all">Toutes les actions</option>
+            <option value="estate_view">Consultations de cités</option>
+            <option value="search">Recherches &amp; Carte</option>
+            <option value="booking">Réservations</option>
+            <option value="contact">Contacts &amp; Messages</option>
+            <option value="review">Avis</option>
+          </select>
+        </div>
+
+        <div class="tl-list" *ngIf="filteredTimeline().length > 0; else emptyTl">
+          <div class="tl-row" *ngFor="let ev of filteredTimeline()">
+            <span class="tl-badge" [style.background]="evStyle(ev.event_type).bg" [style.color]="evStyle(ev.event_type).color">
+              {{ evStyle(ev.event_type).tag }}
+            </span>
+            <div class="tl-main">
+              <strong>{{ ev.action_label }}</strong>
+              <small *ngIf="ev.path">{{ ev.path }} <span *ngIf="ev.ip_address">· IP {{ ev.ip_address }}</span></small>
+            </div>
+            <span class="tl-when" [title]="exactDate(ev.created_at)">{{ relTime(ev.created_at) }}</span>
+          </div>
+        </div>
+        <ng-template #emptyTl>
+          <p class="muted-p">Aucune activité enregistrée pour cet utilisateur.</p>
+        </ng-template>
+      </div>
+
+      <!-- TAB 2: BOOKINGS -->
+      <div *ngIf="activeTab() === 'bookings'">
+        <div class="tl-list" *ngIf="userBookings().length > 0; else emptyBk">
+          <div class="tl-row clickable" *ngFor="let b of userBookings()" (click)="openBooking(b)">
+            <span class="tl-badge" style="background:#EFF6FF;color:#1D4ED8;">#{{ b.id }}</span>
+            <div class="tl-main">
+              <strong>{{ b.estate_name }} <span *ngIf="b.room_category_name">· {{ b.room_category_name }}</span></strong>
+              <small>{{ b.status }} <span *ngIf="b.total_price">· {{ b.total_price | number:'1.0-0' }} FCFA</span></small>
+            </div>
+            <span class="tl-when">{{ b.created_at ? exactDate(b.created_at) : '–' }}</span>
+          </div>
+        </div>
+        <ng-template #emptyBk>
+          <p class="muted-p">Aucune réservation effectuée par cet utilisateur.</p>
+        </ng-template>
+      </div>
+
+      <!-- TAB 3: ESTATES & SEARCHES -->
+      <div *ngIf="activeTab() === 'estates'">
+        <h3 class="sub-h3" *ngIf="journey()?.interested_estates?.length">Cités consultées</h3>
+        <div class="tl-list" *ngIf="journey()?.interested_estates?.length">
+          <div class="tl-row" *ngFor="let e of journey().interested_estates">
+            <span class="tl-badge" style="background:#ECFDF5;color:#065F46;">{{ e.views }} vue(s)</span>
+            <div class="tl-main">
+              <strong>{{ e.name }}</strong>
+              <small>{{ e.location }} <span *ngIf="e.last_viewed">· Dernière vue {{ relTime(e.last_viewed) }}</span></small>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="sub-h3" style="margin-top:1rem;" *ngIf="journey()?.searches_made?.length">Recherches effectuées</h3>
+        <div class="tl-list" *ngIf="journey()?.searches_made?.length">
+          <div class="tl-row" *ngFor="let s of journey().searches_made">
+            <span class="tl-badge" style="background:#FFFBEB;color:#92400E;">Recherche</span>
+            <div class="tl-main">
+              <strong>{{ s.query || s.label }}</strong>
+              <small *ngIf="s.filters?.length">Filtres : {{ s.filters.join(', ') }}</small>
+            </div>
+            <span class="tl-when">{{ relTime(s.created_at) }}</span>
+          </div>
+        </div>
+
+        <p class="muted-p" *ngIf="!journey()?.interested_estates?.length && !journey()?.searches_made?.length">
+          Aucune cité consultée ni recherche enregistrée.
+        </p>
+      </div>
+
+      <!-- TAB 4: REVIEWS, CONTACTS & SESSIONS -->
+      <div *ngIf="activeTab() === 'sessions'">
+        <h3 class="sub-h3" *ngIf="journey()?.reviews_made?.length">Avis publiés ({{ journey().reviews_made.length }})</h3>
+        <div class="tl-list" *ngIf="journey()?.reviews_made?.length">
+          <div class="tl-row" *ngFor="let r of journey().reviews_made">
+            <span class="tl-badge" style="background:#FEF3C7;color:#92400E;">{{ r.rating }} ★</span>
+            <div class="tl-main">
+              <strong>{{ r.estate_name }}</strong>
+              <small>{{ r.comment }}</small>
+            </div>
+            <span class="tl-when">{{ exactDate(r.created_at) }}</span>
+          </div>
+        </div>
+
+        <h3 class="sub-h3" style="margin-top:1rem;" *ngIf="journey()?.sessions?.length">Sessions &amp; Appareils ({{ journey().sessions.length }})</h3>
+        <div class="tl-list" *ngIf="journey()?.sessions?.length">
+          <div class="tl-row" *ngFor="let s of journey().sessions">
+            <span class="tl-badge" style="background:#F1F5F9;color:#334155;">{{ s.device_type || 'web' }}</span>
+            <div class="tl-main">
+              <strong>{{ s.browser }} · {{ s.os }}</strong>
+              <small>IP : {{ s.ip_address || '–' }} · {{ s.actions_count }} action(s)</small>
+            </div>
+            <span class="tl-when">{{ relTime(s.last_seen) }}</span>
+          </div>
+        </div>
+
+        <p class="muted-p" *ngIf="!journey()?.reviews_made?.length && !journey()?.sessions?.length">
+          Aucune session ou avis enregistré.
+        </p>
+      </div>
+    </div>
+
+  </ng-container>
+</div>

@@ -120,6 +120,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/admin-users/admin-users.component').then(c => c.AdminUsersComponent)
       },
       {
+        path: 'users/:id',
+        loadComponent: () => import('./pages/admin-user-detail/admin-user-detail.component').then(c => c.AdminUserDetailComponent)
+      },
+      {
         path: 'verification',
         loadComponent: () => import('./pages/admin-verification/admin-verification.component').then(c => c.AdminVerificationComponent)
       },
