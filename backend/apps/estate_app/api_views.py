@@ -1587,6 +1587,25 @@ class ReservationViewSet(viewsets.ModelViewSet):
 
         reservation.reservation_details_json = details
         reservation.save(update_fields=['reservation_details_json', 'updated_at'])
+
+        if isinstance(custom_invoice, dict) or wf_status in ('ACCEPTED', 'PAID'):
+            try:
+                from .models import Invoice
+                from .bill_generator import generate_invoice_pdf
+                total_amt = custom_invoice.get('total') if isinstance(custom_invoice, dict) else None
+                inv, _ = Invoice.objects.get_or_create(
+                    reservation=reservation,
+                    defaults={'total_amount': total_amt if total_amt is not None else (reservation.total_price or 0), 'status': 'PAID' if wf_status == 'PAID' else 'UNPAID'}
+                )
+                if total_amt is not None:
+                    inv.total_amount = total_amt
+                if wf_status == 'PAID':
+                    inv.status = 'PAID'
+                inv.save()
+                generate_invoice_pdf(inv, send_email=False)
+            except Exception:
+                pass
+
         return Response(ReservationSerializer(reservation, context={'request': request}).data)
 
     @action(detail=True, methods=['post'], url_path='cancel',

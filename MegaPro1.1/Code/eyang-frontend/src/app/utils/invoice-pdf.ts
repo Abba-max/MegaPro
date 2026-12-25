@@ -2,6 +2,9 @@ import { Reservation } from '../services/estate.service';
 
 export interface ConfigurableInvoiceData {
   invoice_number: string;
+  show_logo?: boolean;
+  issuer_name?: string;
+  issuer_subtitle?: string;
   client_name: string;
   client_email: string;
   client_phone: string;
@@ -57,6 +60,9 @@ export function buildInvoiceFormFromBooking(
 
   const base: ConfigurableInvoiceData = {
     invoice_number: `FAC-${new Date().getFullYear()}-${String(booking.id).padStart(4, '0')}`,
+    show_logo: true,
+    issuer_name: 'Eyang Estate',
+    issuer_subtitle: 'Facture, Contrat & Preuve de Réservation',
     client_name: booking.client_name || 'Client',
     client_email: booking.client_email || '',
     client_phone: booking.client_phone || '',
@@ -117,6 +123,11 @@ export function openPrintableInvoicePdf(bookingId: number, f: ConfigurableInvoic
     .join('');
 
   const proofCode = `RES-${bookingId}-${new Date().getFullYear()}`;
+  const logoUrl = `${window.location.origin}/assets/images/logo.png`;
+  const showLogo = f.show_logo !== false;
+  const issuerName = esc(f.issuer_name || 'Eyang Estate');
+  const issuerSub = esc(f.issuer_subtitle || 'Facture, Contrat & Preuve de Réservation');
+
   const html = `<!doctype html>
 <html lang="fr">
 <head>
@@ -127,8 +138,10 @@ export function openPrintableInvoicePdf(bookingId: number, f: ConfigurableInvoic
     * { box-sizing: border-box; }
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0F172A; max-width: 740px; margin: 0 auto; padding: 20px; line-height: 1.45; }
     .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0F172A; padding-bottom: 14px; margin-bottom: 18px; }
+    .hdr-brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo { height: 42px; width: auto; object-fit: contain; border-radius: 6px; }
     .brand { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
-    .doc-sub { font-size: 12px; color: #475569; margin-top: 2px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .doc-sub { font-size: 11px; color: #475569; margin-top: 2px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
     .hdr-right { text-align: right; font-size: 12px; color: #475569; }
     .hdr-right strong { font-size: 14px; color: #0F172A; }
     .proof-pill { display: inline-block; margin-top: 6px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
@@ -150,9 +163,12 @@ export function openPrintableInvoicePdf(bookingId: number, f: ConfigurableInvoic
 </head>
 <body>
   <div class="hdr">
-    <div>
-      <div class="brand">Eyang Estate</div>
-      <div class="doc-sub">Facture, Contrat &amp; Preuve de Réservation</div>
+    <div class="hdr-brand">
+      ${showLogo ? `<img src="${logoUrl}" alt="Eyang Estate" class="brand-logo" onerror="this.style.display='none'" />` : ''}
+      <div>
+        <div class="brand">${issuerName}</div>
+        <div class="doc-sub">${issuerSub}</div>
+      </div>
     </div>
     <div class="hdr-right">
       <strong>${esc(f.invoice_number)}</strong><br>
@@ -212,7 +228,7 @@ export function openPrintableInvoicePdf(bookingId: number, f: ConfigurableInvoic
       <strong>Preuve officielle de réservation · Code ${proofCode}</strong><br>
       <span>Dossier #${bookingId}${f.handler_name ? ' · Validé par ' + esc(f.handler_name) : ''}</span>
     </div>
-    <div style="text-align:right;font-weight:700;color:#0F172A;">Eyang Estate</div>
+    <div style="text-align:right;font-weight:700;color:#0F172A;">${issuerName}</div>
   </div>
 
   <div class="sigs">

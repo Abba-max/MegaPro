@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map, shareReplay, forkJoin, of, catchError } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { buildInvoiceFormFromBooking, openPrintableInvoicePdf } from '../utils/invoice-pdf';
 
 
 export interface EstateImage { id: number; image: string; }
@@ -833,9 +834,24 @@ export class EstateService {
     const url = reservation.bill_url ?? reservation.invoice?.pdf_download_url;
     if (url) {
       window.open(url, '_blank');
-    } else {
-      this.getReservationBill(reservation.id).subscribe(res => {
-        if (res.bill_url) window.open(res.bill_url, '_blank');
+    } else if (reservation.id) {
+      this.getReservationBill(reservation.id).subscribe({
+        next: res => {
+          if (res.bill_url) {
+            window.open(res.bill_url, '_blank');
+          } else {
+            openPrintableInvoicePdf(
+              reservation.id,
+              buildInvoiceFormFromBooking(reservation, reservation.reservation_details_json?.custom_invoice)
+            );
+          }
+        },
+        error: () => {
+          openPrintableInvoicePdf(
+            reservation.id,
+            buildInvoiceFormFromBooking(reservation, reservation.reservation_details_json?.custom_invoice)
+          );
+        }
       });
     }
   }

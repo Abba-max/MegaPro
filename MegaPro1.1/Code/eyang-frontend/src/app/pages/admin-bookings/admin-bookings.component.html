@@ -239,44 +239,34 @@
     <p class="m-sub">Configurez les montants puis enregistrez ou imprimez la facture en PDF.</p>
 
     <div class="inv-grid">
-      <div class="m-fld">
-        <label>N° Facture</label>
-        <input type="text" [(ngModel)]="invoiceForm.invoice_number" />
+      <div class="m-fld"><label>N° Facture</label><input type="text" [(ngModel)]="invoiceForm.invoice_number" /></div>
+      <div class="m-fld"><label>Statut affiché</label><input type="text" [(ngModel)]="invoiceForm.status_label" /></div>
+      <div class="m-fld"><label>En-tête / Émetteur</label><input type="text" [(ngModel)]="invoiceForm.issuer_name" /></div>
+      <div class="m-fld"><label>Sous-titre document</label><input type="text" [(ngModel)]="invoiceForm.issuer_subtitle" /></div>
+      <div class="m-fld"><label>Validé / Traité par</label><input type="text" [(ngModel)]="invoiceForm.handler_name" /></div>
+      <div class="m-fld" style="display:flex;align-items:center;gap:0.5rem;padding-top:1.35rem;">
+        <input id="inv-logo-list" type="checkbox" [(ngModel)]="invoiceForm.show_logo" style="width:auto;" />
+        <label for="inv-logo-list" style="margin:0;cursor:pointer;">Afficher le logo Eyang Estate</label>
       </div>
-      <div class="m-fld">
-        <label>Client</label>
-        <input type="text" [(ngModel)]="invoiceForm.client_name" />
-      </div>
-      <div class="m-fld">
-        <label>Cité</label>
-        <input type="text" [(ngModel)]="invoiceForm.estate_name" />
-      </div>
-      <div class="m-fld">
-        <label>Chambre</label>
-        <input type="text" [(ngModel)]="invoiceForm.room_label" />
-      </div>
-      <div class="m-fld">
-        <label>Loyer mensuel (FCFA)</label>
-        <input type="number" [(ngModel)]="invoiceForm.monthly_rent" min="0" step="1000" />
-      </div>
-      <div class="m-fld">
-        <label>Durée (mois)</label>
-        <input type="number" [(ngModel)]="invoiceForm.months" min="1" />
-      </div>
-      <div class="m-fld">
-        <label>Caution (FCFA)</label>
-        <input type="number" [(ngModel)]="invoiceForm.deposit" min="0" step="1000" />
-      </div>
-      <div class="m-fld">
-        <label>Frais / Suppléments (FCFA)</label>
-        <input type="number" [(ngModel)]="invoiceForm.extra_fees" min="0" step="500" />
-      </div>
-      <div class="m-fld">
-        <label>Remise (FCFA)</label>
-        <input type="number" [(ngModel)]="invoiceForm.discount" min="0" step="500" />
-      </div>
+      <div class="m-fld"><label>Client</label><input type="text" [(ngModel)]="invoiceForm.client_name" /></div>
+      <div class="m-fld"><label>Email client</label><input type="text" [(ngModel)]="invoiceForm.client_email" /></div>
+      <div class="m-fld"><label>Téléphone client</label><input type="text" [(ngModel)]="invoiceForm.client_phone" /></div>
+      <div class="m-fld"><label>Cité</label><input type="text" [(ngModel)]="invoiceForm.estate_name" /></div>
+      <div class="m-fld"><label>Localisation</label><input type="text" [(ngModel)]="invoiceForm.estate_location" /></div>
+      <div class="m-fld"><label>Chambre</label><input type="text" [(ngModel)]="invoiceForm.room_label" /></div>
+      <div class="m-fld"><label>Date d'arrivée</label><input type="date" [(ngModel)]="invoiceForm.check_in" /></div>
+      <div class="m-fld"><label>Date de départ</label><input type="date" [(ngModel)]="invoiceForm.check_out" /></div>
+      <div class="m-fld"><label>Loyer mensuel (FCFA)</label><input type="number" [(ngModel)]="invoiceForm.monthly_rent" min="0" step="1000" /></div>
+      <div class="m-fld"><label>Durée (mois)</label><input type="number" [(ngModel)]="invoiceForm.months" min="1" /></div>
+      <div class="m-fld"><label>Caution (FCFA)</label><input type="number" [(ngModel)]="invoiceForm.deposit" min="0" step="1000" /></div>
+      <div class="m-fld"><label>Frais / Suppléments (FCFA)</label><input type="number" [(ngModel)]="invoiceForm.extra_fees" min="0" step="500" /></div>
+      <div class="m-fld"><label>Remise (FCFA)</label><input type="number" [(ngModel)]="invoiceForm.discount" min="0" step="500" /></div>
     </div>
 
+    <div class="m-fld" style="margin-top: 0.75rem;">
+      <label>Détails de la chambre</label>
+      <input type="text" [(ngModel)]="invoiceForm.room_description" />
+    </div>
     <div class="m-fld" style="margin-top: 0.75rem;">
       <label>Modalités de paiement</label>
       <input type="text" [(ngModel)]="invoiceForm.payment_terms" />
