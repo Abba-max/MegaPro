@@ -7,14 +7,18 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import {
   LucideAngularModule, X, RotateCw, ZoomIn, ZoomOut, Box, Eye, Bed,
   CheckCircle, ChevronLeft, ChevronRight, ChevronUp, ChevronDown,
-  ChevronsLeft, ChevronsRight, List, Navigation
+  ChevronsLeft, ChevronsRight, List, Navigation, Flag
 } from 'lucide-angular';
+
+export type CubeFaceKey = 'front' | 'back' | 'left' | 'right' | 'up' | 'down';
 
 export interface Tour3dViewsInput {
   front?: string;
   back?: string;
   left?: string;
   right?: string;
+  up?: string;
+  down?: string;
   interior?: string;
   panorama?: string;
 }
@@ -24,14 +28,17 @@ export interface TourHotspot {
   targetSceneId: string;
   label: string;
   yaw: number;   // -180 .. 180 deg
-  pitch: number; // -60 .. 60 deg
+  pitch: number; // -80 .. 80 deg
 }
 
 export interface TourScene {
   id: string;
   name: string;
-  category: 'exterior' | 'corridor' | 'room' | 'bathroom' | 'common' | 'other';
+  category: 'hall' | 'corridor' | 'room' | 'bathroom' | 'exterior' | 'common' | 'other';
+  isStart?: boolean;
+  mode?: 'cubemap' | 'equirectangular';
   image: string;
+  faces?: Partial<Record<CubeFaceKey, string>>;
   hotspots: TourHotspot[];
 }
 
@@ -79,13 +86,15 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
   readonly NextSceneIcon = ChevronsRight;
   readonly ListIcon = List;
   readonly NavIcon = Navigation;
+  readonly FlagIcon = Flag;
 
   mode: '360' | '3d' = '360';
   activeSceneIdx = 0;
   activePhotoIdx = 0;
   showSceneDrawer = false;
+  visitedHistory: number[] = [];
 
-  // 360 Spherical camera state (degrees)
+  // 360 Spherical / Cubemap camera state (degrees)
   yaw = 0;
   pitch = 0;
   fov = 75; // 40..100
@@ -98,9 +107,11 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
   private lastY = 0;
   private animId: number | null = null;
   private gl: WebGLRenderingContext | null = null;
-  private glProgram: WebGLProgram | null = null;
-  private glTexture: WebGLTexture | null = null;
-  private loadedTexUrl = '';
+  private equirectProgram: WebGLProgram | null = null;
+  private cubeProgram: WebGLProgram | null = null;
+  private equirectTexture: WebGLTexture | null = null;
+  private cubeTexture: WebGLTexture | null = null;
+  private loadedSceneKey = '';
 
   // 3D Isometric Building & Directional Cube state
   activeBuildingIdx = 0;
@@ -119,6 +130,7 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
       id: `photo-${idx}`,
       name: `Vue ${idx + 1}`,
       category: 'other' as const,
+      mode: 'equirectangular' as const,
       image: url,
       hotspots: []
     }));
@@ -131,13 +143,24 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     return list[idx];
   }
 
+  get isCubemapScene(): boolean {
+    const sc = this.currentScene;
+    if (!sc) return false;
+    const f = sc.faces || {};
+    const hasFaces = !!(f.front || f.back || f.left || f.right || f.up || f.down);
+    return (sc.mode === 'cubemap' || (!sc.image && hasFaces)) && hasFaces;
+  }
+
   get currentImageUrl(): string {
-    return this.currentScene?.image || this.photos[this.activePhotoIdx] || '';
+    const sc = this.currentScene;
+    if (sc?.image) return sc.image;
+    const f = sc?.faces || {};
+    return f.front || f.back || f.left || f.right || this.photos[this.activePhotoIdx] || '';
   }
 
   get hasDirectionalViews(): boolean {
     const v = this.tourViews || {};
-    return !!(v.front || v.back || v.left || v.right);
+    return !!(v.front || v.back || v.left || v.right || v.up || v.down);
   }
 
   get safeExternalUrl(): SafeResourceUrl | null {
@@ -163,18 +186,15 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
       const hYaw = (hs.yaw * Math.PI) / 180;
       const hPitch = (hs.pitch * Math.PI) / 180;
 
-      // World direction vector for hotspot
       const wx = Math.cos(hPitch) * Math.sin(hYaw);
       const wy = Math.sin(hPitch);
       const wz = Math.cos(hPitch) * Math.cos(hYaw);
 
-      // Rotate by -camYaw around Y
       const cosY = Math.cos(-camYaw);
       const sinY = Math.sin(-camYaw);
       const rx = wx * cosY + wz * sinY;
       const rz1 = -wx * sinY + wz * cosY;
 
-      // Rotate by -camPitch around X
       const cosP = Math.cos(-camPitch);
       const sinP = Math.sin(-camPitch);
       const ry = wy * cosP - rz1 * sinP;
@@ -209,10 +229,13 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
         this.mode = '360';
       }
       this.sub3dView = this.hasDirectionalViews ? 'cube' : 'floors';
-      this.activeSceneIdx = 0;
+      const startIdx = this.activeScenes.findIndex(s => s.isStart);
+      this.activeSceneIdx = startIdx >= 0 ? startIdx : 0;
+      this.visitedHistory = [this.activeSceneIdx];
       this.yaw = 0;
       this.pitch = 0;
       this.fov = 75;
+      this.loadedSceneKey = '';
       setTimeout(() => this.initLoop(), 30);
     } else {
       this.stopLoop();
@@ -232,19 +255,30 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     }
   }
 
-  selectScene(index: number): void {
+  selectScene(index: number, pushHistory = true): void {
     if (!this.activeScenes.length) return;
-    this.activeSceneIdx = (index + this.activeScenes.length) % this.activeScenes.length;
-    this.activePhotoIdx = this.activeSceneIdx;
+    const nextIdx = (index + this.activeScenes.length) % this.activeScenes.length;
+    this.activeSceneIdx = nextIdx;
+    this.activePhotoIdx = nextIdx;
+    if (pushHistory && this.visitedHistory[this.visitedHistory.length - 1] !== nextIdx) {
+      this.visitedHistory.push(nextIdx);
+    }
     this.yaw = 0;
     this.pitch = 0;
-    this.loadedTexUrl = '';
-    this.loadSceneTexture();
+    this.loadedSceneKey = '';
+    this.loadSceneTextures();
   }
 
   goToSceneById(sceneId: string): void {
     const idx = this.activeScenes.findIndex(s => s.id === sceneId);
-    if (idx >= 0) this.selectScene(idx);
+    if (idx >= 0) this.selectScene(idx, true);
+  }
+
+  goBackScene(): void {
+    if (this.visitedHistory.length <= 1) return;
+    this.visitedHistory.pop();
+    const prevIdx = this.visitedHistory[this.visitedHistory.length - 1];
+    this.selectScene(prevIdx, false);
   }
 
   prevScene(): void {
@@ -259,9 +293,14 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     this.autoRotate = !this.autoRotate;
   }
 
+  lookDirection(yaw: number, pitch: number): void {
+    this.yaw = yaw;
+    this.pitch = pitch;
+  }
+
   nudgeCamera(dYaw: number, dPitch: number): void {
     this.yaw = (this.yaw + dYaw) % 360;
-    this.pitch = Math.max(-75, Math.min(75, this.pitch + dPitch));
+    this.pitch = Math.max(-85, Math.min(85, this.pitch + dPitch));
   }
 
   zoomIn(): void {
@@ -292,7 +331,7 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
 
     if (this.mode === '360') {
       this.yaw = (this.yaw - dx * 0.25) % 360;
-      this.pitch = Math.max(-75, Math.min(75, this.pitch + dy * 0.2));
+      this.pitch = Math.max(-85, Math.min(85, this.pitch + dy * 0.2));
     } else if (this.sub3dView === 'cube' && this.hasDirectionalViews) {
       this.cubeRotY = this.cubeRotY + dx * 0.45;
       this.cubeRotX = Math.max(-45, Math.min(25, this.cubeRotX - dy * 0.3));
@@ -313,7 +352,7 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     else this.zoomOut();
   }
 
-  // ── WebGL 360° Equirectangular Sphere Renderer ──────────────────────────────
+  // ── WebGL 360° Equirectangular + 6-Face Cubemap Renderer ──────────────────
   private initLoop(): void {
     if (!this.isOpen || this.mode !== '360' || this.safeExternalUrl) return;
     const canvas = this.glCanvasRef?.nativeElement;
@@ -329,7 +368,7 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
       this.setupWebGL(ctx);
     }
 
-    this.loadSceneTexture();
+    this.loadSceneTextures();
 
     if (this.animId === null) {
       const tick = () => {
@@ -354,6 +393,20 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     }
   }
 
+  private compileShaderProgram(gl: WebGLRenderingContext, vsSrc: string, fsSrc: string): WebGLProgram {
+    const compile = (type: number, src: string) => {
+      const s = gl.createShader(type)!;
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return s;
+    };
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(prog);
+    return prog;
+  }
+
   private setupWebGL(gl: WebGLRenderingContext): void {
     const vsSrc = `
       attribute vec2 aPos;
@@ -363,7 +416,7 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
         gl_Position = vec4(aPos, 0.0, 1.0);
       }
     `;
-    const fsSrc = `
+    const eqFsSrc = `
       precision mediump float;
       varying vec2 vUv;
       uniform sampler2D uTex;
@@ -376,40 +429,48 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
         float halfH = tan(uFov * 0.5);
         float halfW = halfH * uAspect;
         vec3 dir = normalize(vec3(vUv.x * halfW, vUv.y * halfH, 1.0));
-        // Rotate by pitch around X
-        float cp = cos(uPitch);
-        float sp = sin(uPitch);
+        float cp = cos(uPitch); float sp = sin(uPitch);
         vec3 pDir = vec3(dir.x, dir.y * cp - dir.z * sp, dir.y * sp + dir.z * cp);
-        // Rotate by yaw around Y
-        float cy = cos(uYaw);
-        float sy = sin(uYaw);
+        float cy = cos(uYaw); float sy = sin(uYaw);
         vec3 wDir = vec3(pDir.x * cy + pDir.z * sy, pDir.y, -pDir.x * sy + pDir.z * cy);
         float lon = atan(wDir.x, wDir.z);
         float lat = asin(clamp(wDir.y, -1.0, 1.0));
-        float u = lon / (2.0 * PI) + 0.5;
-        float v = 0.5 - lat / PI;
-        gl_FragColor = texture2D(uTex, vec2(u, v));
+        gl_FragColor = texture2D(uTex, vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI));
       }
     `;
-    const compile = (type: number, src: string) => {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      return s;
-    };
-    const prog = gl.createProgram()!;
-    gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
-    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
-    gl.linkProgram(prog);
-    gl.useProgram(prog);
-    this.glProgram = prog;
+    const cubeFsSrc = `
+      precision mediump float;
+      varying vec2 vUv;
+      uniform samplerCube uCube;
+      uniform float uYaw;
+      uniform float uPitch;
+      uniform float uFov;
+      uniform float uAspect;
+      void main() {
+        float halfH = tan(uFov * 0.5);
+        float halfW = halfH * uAspect;
+        vec3 dir = normalize(vec3(vUv.x * halfW, vUv.y * halfH, 1.0));
+        float cp = cos(uPitch); float sp = sin(uPitch);
+        vec3 pDir = vec3(dir.x, dir.y * cp - dir.z * sp, dir.y * sp + dir.z * cp);
+        float cy = cos(uYaw); float sy = sin(uYaw);
+        vec3 wDir = vec3(pDir.x * cy + pDir.z * sy, pDir.y, -pDir.x * sy + pDir.z * cy);
+        gl_FragColor = textureCube(uCube, wDir);
+      }
+    `;
+
+    this.equirectProgram = this.compileShaderProgram(gl, vsSrc, eqFsSrc);
+    this.cubeProgram = this.compileShaderProgram(gl, vsSrc, cubeFsSrc);
 
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(prog, 'aPos');
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+    for (const prog of [this.equirectProgram, this.cubeProgram]) {
+      gl.useProgram(prog);
+      const loc = gl.getAttribLocation(prog, 'aPos');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    }
 
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -417,21 +478,40 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    this.glTexture = tex;
+    this.equirectTexture = tex;
+
+    const cTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, cTex);
+    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    this.cubeTexture = cTex;
   }
 
-  private loadSceneTexture(): void {
-    const url = this.currentImageUrl;
-    if (!url || !this.gl || !this.glTexture || url === this.loadedTexUrl) return;
-    this.loadedTexUrl = url;
+  private loadSceneTextures(): void {
+    const sc = this.currentScene;
+    if (!sc || !this.gl) return;
+    const key = JSON.stringify({ id: sc.id, mode: sc.mode, image: sc.image, faces: sc.faces });
+    if (key === this.loadedSceneKey) return;
+    this.loadedSceneKey = key;
     this.webglReady = false;
 
+    if (this.isCubemapScene) {
+      this.loadCubemapFaces(sc.faces || {});
+    } else {
+      this.loadEquirectTexture(this.currentImageUrl);
+    }
+  }
+
+  private loadEquirectTexture(url: string): void {
+    if (!url || !this.gl || !this.equirectTexture) return;
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      if (!this.gl || !this.glTexture) return;
+      if (!this.gl || !this.equirectTexture) return;
       try {
-        this.gl.bindTexture(this.gl.TEXTURE_2D, this.glTexture);
+        this.gl.bindTexture(this.gl.TEXTURE_2D, this.equirectTexture);
         this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA, this.gl.RGBA, this.gl.UNSIGNED_BYTE, img);
         this.webglReady = true;
       } catch {
@@ -444,11 +524,50 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     img.src = url;
   }
 
+  private loadCubemapFaces(faces: Partial<Record<CubeFaceKey, string>>): void {
+    const gl = this.gl;
+    if (!gl || !this.cubeTexture) return;
+    const fallbackUrl = faces.front || faces.back || faces.left || faces.right || faces.up || faces.down || '';
+    const faceMap: { target: number; url: string; color: [number, number, number, number] }[] = [
+      { target: gl.TEXTURE_CUBE_MAP_POSITIVE_Z, url: faces.front || fallbackUrl, color: [30, 41, 59, 255] },
+      { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, url: faces.back || fallbackUrl,  color: [30, 41, 59, 255] },
+      { target: gl.TEXTURE_CUBE_MAP_POSITIVE_X, url: faces.right || fallbackUrl, color: [30, 41, 59, 255] },
+      { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_X, url: faces.left || fallbackUrl,  color: [30, 41, 59, 255] },
+      { target: gl.TEXTURE_CUBE_MAP_POSITIVE_Y, url: faces.up || '',             color: [226, 232, 240, 255] },
+      { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Y, url: faces.down || '',           color: [51, 65, 85, 255] }
+    ];
+
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.cubeTexture);
+    for (const fm of faceMap) {
+      gl.texImage2D(fm.target, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(fm.color));
+    }
+    this.webglReady = true;
+
+    for (const fm of faceMap) {
+      if (!fm.url) continue;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (!this.gl || !this.cubeTexture) return;
+        try {
+          this.gl.bindTexture(this.gl.TEXTURE_CUBE_MAP, this.cubeTexture);
+          this.gl.texImage2D(fm.target, 0, this.gl.RGBA, this.gl.RGBA, this.gl.UNSIGNED_BYTE, img);
+        } catch {
+          // Keep solid fallback for this face
+        }
+      };
+      img.src = fm.url;
+    }
+  }
+
   private renderWebGL(): void {
     const gl = this.gl;
-    const prog = this.glProgram;
     const canvas = this.glCanvasRef?.nativeElement;
-    if (!gl || !prog || !canvas || !this.webglReady) return;
+    if (!gl || !canvas || !this.webglReady) return;
+
+    const useCube = this.isCubemapScene;
+    const prog = useCube ? this.cubeProgram : this.equirectProgram;
+    if (!prog) return;
 
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -458,6 +577,11 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     }
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.useProgram(prog);
+    if (useCube) {
+      gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.cubeTexture);
+    } else {
+      gl.bindTexture(gl.TEXTURE_2D, this.equirectTexture);
+    }
     gl.uniform1f(gl.getUniformLocation(prog, 'uYaw'), (this.yaw * Math.PI) / 180);
     gl.uniform1f(gl.getUniformLocation(prog, 'uPitch'), (this.pitch * Math.PI) / 180);
     gl.uniform1f(gl.getUniformLocation(prog, 'uFov'), (this.fov * Math.PI) / 180);

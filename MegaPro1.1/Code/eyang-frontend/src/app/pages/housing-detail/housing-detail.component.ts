@@ -796,15 +796,31 @@ export class HousingDetailComponent implements OnInit {
   get tour3dScenes(): TourScene[] {
     const cfg = this.housing?.custom_characteristics?.['tour_3d'];
     const rawScenes = Array.isArray(cfg?.scenes) ? cfg.scenes : [];
+    const resolve = (u: any) => (typeof u === 'string' && u.trim() ? getAbsoluteUrl(u.trim(), 1600) : '');
     return rawScenes
-      .filter((s: any) => s && typeof s.image === 'string' && s.image.trim().length > 0)
-      .map((s: any) => ({
-        id: s.id || `sc-${Math.random().toString(36).slice(2, 7)}`,
-        name: s.name || 'Espace',
-        category: s.category || 'other',
-        image: getAbsoluteUrl(s.image.trim(), 1600),
-        hotspots: Array.isArray(s.hotspots) ? s.hotspots : []
-      }));
+      .map((s: any) => {
+        const rf = s?.faces || {};
+        const faces = {
+          front: resolve(rf.front),
+          back: resolve(rf.back),
+          left: resolve(rf.left),
+          right: resolve(rf.right),
+          up: resolve(rf.up),
+          down: resolve(rf.down)
+        };
+        const img = resolve(s?.image);
+        return {
+          id: s?.id || `sc-${Math.random().toString(36).slice(2, 7)}`,
+          name: s?.name || 'Espace',
+          category: s?.category || 'other',
+          isStart: !!s?.isStart,
+          mode: s?.mode || (faces.front || faces.back || faces.left || faces.right || faces.up || faces.down ? 'cubemap' : 'equirectangular'),
+          image: img,
+          faces,
+          hotspots: Array.isArray(s?.hotspots) ? s.hotspots : []
+        } as TourScene;
+      })
+      .filter((s: TourScene) => !!(s.image || s.faces?.front || s.faces?.back || s.faces?.left || s.faces?.right || s.faces?.up || s.faces?.down));
   }
 
   get canShow360(): boolean {

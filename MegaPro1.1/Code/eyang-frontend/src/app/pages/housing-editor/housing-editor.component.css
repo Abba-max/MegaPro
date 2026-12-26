@@ -1082,3 +1082,57 @@
   font-weight: 800;
   cursor: pointer;
 }
+
+.sb-start-pill {
+  display: inline-block;
+  padding: 1px 6px;
+  margin-right: 4px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #10B981;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.sb-start-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-start-on {
+  border-color: #10B981 !important;
+  color: #10B981 !important;
+  background: rgba(16, 185, 129, 0.1) !important;
+}
+
+.sb-hotspots-box {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.sb-hs-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sb-hs-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #062E56;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sb-hs-chip button {
+  background: transparent;
+  border: none;
+  color: #F07C10;
+  font-weight: 800;
+  cursor: pointer;
+}

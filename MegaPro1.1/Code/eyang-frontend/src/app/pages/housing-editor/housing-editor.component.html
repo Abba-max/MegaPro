@@ -1198,13 +1198,14 @@
         <div class="scenes-builder" *ngIf="tour3dConfig.show_360">
           <div class="sb-head">
             <div>
-              <strong>Scènes 360° &amp; points de passage (Couloir, Chambre, Extérieur...)</strong>
-              <p class="sec-p">Ajoutez chaque espace, importez sa photo 360°, puis cliquez sur l’image pour placer les flèches permettant d’entrer dans une chambre, aller au couloir ou sortir.</p>
+              <strong>Scènes 360° &amp; points de passage (Hall, Couloir, Chambre, Extérieur...)</strong>
+              <p class="sec-p">Créez chaque espace, définissez le point de départ, importez les 6 faces (Avant, Arrière, Gauche, Droite, Haut, Bas) ou une photo 360°, puis reliez les espaces entre eux.</p>
             </div>
             <div class="sb-quick-adds">
-              <button type="button" class="btn-outline-sm" (click)="addTourScene('exterior', 'Extérieur / Façade')">+ Extérieur</button>
+              <button type="button" class="btn-outline-sm" (click)="addTourScene('hall', 'Hall d’entrée')">+ Hall</button>
               <button type="button" class="btn-outline-sm" (click)="addTourScene('corridor', 'Couloir')">+ Couloir</button>
               <button type="button" class="btn-outline-sm" (click)="addTourScene('room', 'Chambre')">+ Chambre</button>
+              <button type="button" class="btn-outline-sm" (click)="addTourScene('exterior', 'Extérieur')">+ Extérieur</button>
               <button type="button" class="btn-outline-sm" (click)="addTourScene('bathroom', 'Salle de bain')">+ Salle de bain</button>
               <button type="button" class="btn-outline-sm" (click)="addTourScene('common', 'Espace commun')">+ Espace commun</button>
             </div>
@@ -1212,45 +1213,73 @@
 
           <div class="sb-tabs" *ngIf="tour3dConfig.scenes.length > 0">
             <div class="sb-tab" *ngFor="let sc of tour3dConfig.scenes; let si = index" [class.active]="activeEditorScene?.id === sc.id">
-              <button type="button" class="sb-tab-btn" (click)="activeEditorSceneId = sc.id">{{ sc.name }}</button>
+              <button type="button" class="sb-tab-btn" (click)="activeEditorSceneId = sc.id">
+                <span class="sb-start-pill" *ngIf="sc.isStart">Départ</span>
+                {{ sc.name }}
+              </button>
               <button type="button" class="sb-tab-del" (click)="removeTourScene(si)" title="Supprimer cette scène">×</button>
             </div>
           </div>
 
           <div class="sb-editor" *ngIf="activeEditorScene as asc">
-            <div class="grid-2">
+            <div class="grid-3">
               <div class="fld">
-                <label>Nom de la scène</label>
-                <input type="text" [(ngModel)]="asc.name" placeholder="Ex : Couloir R+1, Chambre 102, Cour..." />
+                <label>Nom de l’espace</label>
+                <input type="text" [(ngModel)]="asc.name" placeholder="Ex : Hall d’entrée, Couloir R+1, Chambre 102..." />
               </div>
               <div class="fld">
                 <label>Type d’espace</label>
                 <select [(ngModel)]="asc.category">
-                  <option value="exterior">Extérieur / Façade</option>
-                  <option value="corridor">Couloir / Hall</option>
+                  <option value="hall">Hall / Réception</option>
+                  <option value="corridor">Couloir</option>
                   <option value="room">Chambre / Studio</option>
                   <option value="bathroom">Salle de bain</option>
+                  <option value="exterior">Extérieur / Façade</option>
                   <option value="common">Espace commun / Cour</option>
                   <option value="other">Autre</option>
                 </select>
               </div>
+              <div class="fld">
+                <label>Format des vues 360°</label>
+                <select [(ngModel)]="asc.mode">
+                  <option value="cubemap">6 faces (Avant, Arrière, Gauche, Droite, Haut, Bas)</option>
+                  <option value="equirectangular">Photo 360° unique (Équirectangulaire)</option>
+                </select>
+              </div>
             </div>
 
-            <div class="sb-stage-wrap mt-10">
-              <div *ngIf="getScenePreviewUrl(asc) as scImg; else uploadSceneTpl">
-                <div class="sb-hs-controls">
-                  <select [(ngModel)]="newHotspotTargetId">
-                    <option value="">Destination du point de passage...</option>
-                    <option *ngFor="let opt of tour3dConfig.scenes" [value]="opt.id" [disabled]="opt.id === asc.id">{{ opt.name }}</option>
-                  </select>
-                  <input type="text" [(ngModel)]="newHotspotLabel" placeholder="Libellé (ex : Entrer dans la chambre)" />
-                  <label class="btn-outline-sm">
-                    <lucide-icon [img]="UploadIcon" class="ico-14"></lucide-icon>
-                    <span>Changer photo</span>
-                    <input type="file" accept="image/*" hidden (change)="onSceneImageSelected(asc.id, $event)" />
-                  </label>
+            <div class="sb-start-row mt-8">
+              <button type="button" class="btn-outline-sm" [class.btn-start-on]="asc.isStart" (click)="setStartScene(asc.id)">
+                {{ asc.isStart ? '✓ Point de départ de la visite' : 'Définir comme point de départ' }}
+              </button>
+            </div>
+
+            <!-- Mode A: 6-Face Cubemap Uploads (Front, Right, Back, Left, Up, Down) -->
+            <div *ngIf="asc.mode !== 'equirectangular'" class="mt-12">
+              <p class="sec-p mb-8">Importez les 6 directions de « {{ asc.name }} » (ou cliquez sur une face après avoir choisi une destination ci-dessous pour y placer un passage) :</p>
+              <div class="tour-views-grid">
+                <div class="tv-slot" *ngFor="let cf of cubeFaceSlots">
+                  <div class="tv-slot-head">
+                    <strong>{{ cf.label }}</strong>
+                  </div>
+                  <div class="tv-slot-preview" *ngIf="getSceneFacePreview(asc, cf.key) as faceImg; else faceUploadTpl" (click)="placeHotspotOnFace(asc, cf.key, $event)" title="Cliquer pour placer un point de passage sur cette face">
+                    <img [src]="faceImg" [alt]="cf.label" />
+                    <button type="button" class="tv-remove" (click)="$event.stopPropagation(); clearSceneFace(asc.id, cf.key)" title="Supprimer">×</button>
+                  </div>
+                  <ng-template #faceUploadTpl>
+                    <label class="tv-upload-btn">
+                      <lucide-icon [img]="UploadIcon" class="ico-16"></lucide-icon>
+                      <span>Importer</span>
+                      <input type="file" accept="image/*" hidden (change)="onSceneFaceSelected(asc.id, cf.key, $event)" />
+                    </label>
+                  </ng-template>
                 </div>
-                <p class="sec-p mt-6">Cliquez sur la photo ci-dessous pour placer la flèche de passage vers la destination choisie :</p>
+              </div>
+            </div>
+
+            <!-- Mode B: Single Equirectangular 360° Photo -->
+            <div *ngIf="asc.mode === 'equirectangular'" class="sb-stage-wrap mt-10">
+              <div *ngIf="getScenePreviewUrl(asc) as scImg; else uploadSceneTpl">
                 <div class="sb-canvas" (click)="placeHotspotOnScene(asc, $event)">
                   <img [src]="scImg" [alt]="asc.name" />
                   <div
@@ -1268,11 +1297,33 @@
               <ng-template #uploadSceneTpl>
                 <label class="upload-zone">
                   <lucide-icon [img]="UploadIcon" class="ico-22"></lucide-icon>
-                  <strong>Importer la photo 360° / panoramique pour « {{ asc.name }} »</strong>
-                  <span>Image équirectangulaire 360° ou photo grand angle</span>
+                  <strong>Importer la photo 360° équirectangulaire pour « {{ asc.name }} »</strong>
+                  <span>Image panoramique 360°</span>
                   <input type="file" accept="image/*" hidden (change)="onSceneImageSelected(asc.id, $event)" />
                 </label>
               </ng-template>
+            </div>
+
+            <!-- Navigation Hotspots Configurator (Works for both Cubemap & Equirectangular) -->
+            <div class="sb-hotspots-box mt-12">
+              <strong>Points de passage depuis « {{ asc.name }} »</strong>
+              <div class="sb-hs-controls mt-8">
+                <select [(ngModel)]="newHotspotTargetId">
+                  <option value="">Aller vers quel espace ?...</option>
+                  <option *ngFor="let opt of tour3dConfig.scenes" [value]="opt.id" [disabled]="opt.id === asc.id">{{ opt.name }}</option>
+                </select>
+                <select [(ngModel)]="newHotspotFace">
+                  <option *ngFor="let cf of cubeFaceSlots" [value]="cf.key">Direction : {{ cf.label }}</option>
+                </select>
+                <input type="text" [(ngModel)]="newHotspotLabel" placeholder="Libellé (ex : Entrer dans le couloir)" />
+                <button type="button" class="btn-outline-sm" (click)="addDirectionalHotspot(asc)">+ Ajouter passage</button>
+              </div>
+              <div class="sb-hs-list mt-8" *ngIf="asc.hotspots.length > 0">
+                <span class="sb-hs-chip" *ngFor="let hs of asc.hotspots; let hi = index">
+                  <span>{{ hs.label }} ({{ hs.yaw }}°, {{ hs.pitch }}°)</span>
+                  <button type="button" (click)="removeSceneHotspot(asc, hi)">×</button>
+                </span>
+              </div>
             </div>
           </div>
         </div>

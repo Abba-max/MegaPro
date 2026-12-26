@@ -6,6 +6,9 @@
         <span class="vt-badge">360° &amp; 3D</span>
         <h2>{{ estateName }}</h2>
         <span class="vt-scene-pill" *ngIf="mode === '360' && currentScene">{{ currentScene.name }}</span>
+        <button type="button" class="vt-back-btn" *ngIf="mode === '360' && visitedHistory.length > 1" (click)="goBackScene()">
+          ← Retour
+        </button>
       </div>
 
       <div class="vt-tabs">
@@ -100,13 +103,23 @@
                 [class.active]="si === activeSceneIdx"
                 (click)="selectScene(si); showSceneDrawer = false"
               >
-                <img [src]="sc.image" [alt]="sc.name" />
+                <img [src]="sc.image || sc.faces?.front || sc.faces?.back || sc.faces?.left || sc.faces?.right" [alt]="sc.name" />
                 <div>
-                  <strong>{{ sc.name }}</strong>
+                  <strong>{{ sc.name }} <em *ngIf="sc.isStart" class="vt-start-tag">Départ</em></strong>
                   <span *ngIf="sc.hotspots.length">{{ sc.hotspots.length }} passage(s)</span>
                 </div>
               </button>
             </div>
+          </div>
+
+          <!-- Quick 6-Direction Compass (Front, Right, Back, Left, Up, Down) -->
+          <div class="vt-compass" (pointerdown)="$event.stopPropagation()">
+            <button type="button" (click)="lookDirection(0, 0)">Avant</button>
+            <button type="button" (click)="lookDirection(90, 0)">Droite</button>
+            <button type="button" (click)="lookDirection(180, 0)">Arrière</button>
+            <button type="button" (click)="lookDirection(-90, 0)">Gauche</button>
+            <button type="button" (click)="lookDirection(yaw, 70)">Haut</button>
+            <button type="button" (click)="lookDirection(yaw, -70)">Bas</button>
           </div>
 
           <!-- Studapart-style Bottom Circular Control Bar -->
@@ -156,7 +169,7 @@
             [class.active]="i === activeSceneIdx"
             (click)="selectScene(i)"
           >
-            <img [src]="sc.image" [alt]="sc.name" />
+            <img [src]="sc.image || sc.faces?.front || sc.faces?.back || sc.faces?.left || sc.faces?.right" [alt]="sc.name" />
             <span>{{ sc.name }}</span>
           </button>
         </div>

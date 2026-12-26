@@ -10,7 +10,7 @@ import {
   ArrowLeft, Save, Plus, Trash2, Home, Building2, Upload,
   LocateFixed, UserPlus, CheckCircle, AlertCircle, ChevronRight, Copy, Check, Sparkles, Box, Eye
 } from 'lucide-angular';
-import { VirtualTour3dComponent, TourScene, TourHotspot } from '../../components/virtual-tour-3d/virtual-tour-3d.component';
+import { VirtualTour3dComponent, TourScene, TourHotspot, CubeFaceKey } from '../../components/virtual-tour-3d/virtual-tour-3d.component';
 import {
   EstateService, EstateImage, AdminUser, Equipment, getAbsoluteUrl
 } from '../../services/estate.service';
@@ -73,9 +73,20 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     };
   tourSceneFiles: Record<string, File> = {};
   tourScenePreviews: Record<string, string> = {};
+  tourSceneFaceFiles: Record<string, Partial<Record<CubeFaceKey, File>>> = {};
+  tourSceneFacePreviews: Record<string, Partial<Record<CubeFaceKey, string>>> = {};
+  readonly cubeFaceSlots: { key: CubeFaceKey; label: string; yaw: number; pitch: number }[] = [
+    { key: 'front', label: 'Avant (Front)', yaw: 0, pitch: 0 },
+    { key: 'right', label: 'Droite (Right)', yaw: 90, pitch: 0 },
+    { key: 'back', label: 'Arrière (Back)', yaw: 180, pitch: 0 },
+    { key: 'left', label: 'Gauche (Left)', yaw: -90, pitch: 0 },
+    { key: 'up', label: 'Haut (Up)', yaw: 0, pitch: 65 },
+    { key: 'down', label: 'Bas (Down)', yaw: 0, pitch: -65 }
+  ];
   activeEditorSceneId: string | null = null;
   newHotspotTargetId = '';
   newHotspotLabel = '';
+  newHotspotFace: CubeFaceKey = 'front';
   readonly tourViewSlots: { key: 'front' | 'back' | 'left' | 'right' | 'interior' | 'panorama'; label: string; hint: string }[] = [
     { key: 'front', label: 'Façade avant (Front)', hint: 'Entrée principale' },
     { key: 'back', label: 'Façade arrière (Back)', hint: 'Vue arrière du bâtiment' },
@@ -348,13 +359,26 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
         show_360: cc.tour_3d.show_360 === true,
         show_3d: cc.tour_3d.show_3d === true,
         external_tour_url: cc.tour_3d.external_tour_url || '',
-        scenes: Array.isArray(cc.tour_3d.scenes) ? cc.tour_3d.scenes.map((s: any) => ({
-          id: s.id || `sc-${Math.random().toString(36).slice(2, 7)}`,
-          name: s.name || 'Espace',
-          category: s.category || 'other',
-          image: s.image || '',
-          hotspots: Array.isArray(s.hotspots) ? [...s.hotspots] : []
-        })) : [],
+        scenes: Array.isArray(cc.tour_3d.scenes) ? cc.tour_3d.scenes.map((s: any, idx: number) => {
+          const rf = s.faces || {};
+          return {
+            id: s.id || `sc-${Math.random().toString(36).slice(2, 7)}`,
+            name: s.name || 'Espace',
+            category: s.category || 'other',
+            isStart: s.isStart === true || (idx === 0 && !cc.tour_3d.scenes.some((x: any) => x.isStart)),
+            mode: s.mode || (rf.front || rf.back || rf.left || rf.right || rf.up || rf.down ? 'cubemap' : 'equirectangular'),
+            image: s.image || '',
+            faces: {
+              front: rf.front || '',
+              back: rf.back || '',
+              left: rf.left || '',
+              right: rf.right || '',
+              up: rf.up || '',
+              down: rf.down || ''
+            },
+            hotspots: Array.isArray(s.hotspots) ? [...s.hotspots] : []
+          };
+        }) : [],
         views: {
           front: rv.front || '',
           back: rv.back || '',
@@ -496,8 +520,24 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     const id = `sc-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
     const count = this.tour3dConfig.scenes.filter(s => s.category === category).length + 1;
     const name = count > 1 ? `${defaultName} ${count}` : defaultName;
-    this.tour3dConfig.scenes.push({ id, name, category, image: '', hotspots: [] });
+    const isStart = this.tour3dConfig.scenes.length === 0;
+    this.tour3dConfig.scenes.push({
+      id,
+      name,
+      category,
+      isStart,
+      mode: 'cubemap',
+      image: '',
+      faces: { front: '', back: '', left: '', right: '', up: '', down: '' },
+      hotspots: []
+    });
     this.activeEditorSceneId = id;
+  }
+
+  setStartScene(sceneId: string): void {
+    for (const sc of this.tour3dConfig.scenes) {
+      sc.isStart = sc.id === sceneId;
+    }
   }
 
   removeTourScene(idx: number): void {
@@ -505,13 +545,90 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     if (removed) {
       delete this.tourSceneFiles[removed.id];
       delete this.tourScenePreviews[removed.id];
+      delete this.tourSceneFaceFiles[removed.id];
+      delete this.tourSceneFacePreviews[removed.id];
       for (const sc of this.tour3dConfig.scenes) {
         sc.hotspots = sc.hotspots.filter(h => h.targetSceneId !== removed.id);
+      }
+      if (removed.isStart && this.tour3dConfig.scenes.length > 0) {
+        this.tour3dConfig.scenes[0].isStart = true;
       }
       if (this.activeEditorSceneId === removed.id) {
         this.activeEditorSceneId = this.tour3dConfig.scenes[0]?.id || null;
       }
     }
+  }
+
+  onSceneFaceSelected(sceneId: string, face: CubeFaceKey, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!this.tourSceneFaceFiles[sceneId]) this.tourSceneFaceFiles[sceneId] = {};
+    if (!this.tourSceneFacePreviews[sceneId]) this.tourSceneFacePreviews[sceneId] = {};
+    this.tourSceneFaceFiles[sceneId][face] = file;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        this.tourSceneFacePreviews[sceneId][face] = reader.result;
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  clearSceneFace(sceneId: string, face: CubeFaceKey): void {
+    delete this.tourSceneFaceFiles[sceneId]?.[face];
+    delete this.tourSceneFacePreviews[sceneId]?.[face];
+    const sc = this.tour3dConfig.scenes.find(s => s.id === sceneId);
+    if (sc?.faces) sc.faces[face] = '';
+  }
+
+  getSceneFacePreview(sc: TourScene, face: CubeFaceKey): string {
+    const local = this.tourSceneFacePreviews[sc.id]?.[face];
+    if (local) return local;
+    const raw = sc.faces?.[face];
+    return raw ? getAbsoluteUrl(raw, 600) : '';
+  }
+
+  addDirectionalHotspot(sc: TourScene): void {
+    if (!this.newHotspotTargetId) {
+      this.showNotice('error', 'Sélectionnez d’abord la destination (Hall, Couloir, Chambre...).');
+      return;
+    }
+    const slot = this.cubeFaceSlots.find(f => f.key === this.newHotspotFace) || this.cubeFaceSlots[0];
+    const targetScene = this.tour3dConfig.scenes.find(s => s.id === this.newHotspotTargetId);
+    const label = this.newHotspotLabel.trim() || (targetScene ? `Aller à : ${targetScene.name}` : 'Continuer');
+    sc.hotspots.push({
+      id: `hs-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      targetSceneId: this.newHotspotTargetId,
+      label,
+      yaw: slot.yaw,
+      pitch: slot.pitch
+    });
+    this.newHotspotLabel = '';
+  }
+
+  placeHotspotOnFace(sc: TourScene, face: CubeFaceKey, event: MouseEvent): void {
+    if (!this.newHotspotTargetId) {
+      this.showNotice('error', 'Sélectionnez d’abord la destination (Hall, Couloir, Chambre...).');
+      return;
+    }
+    const slot = this.cubeFaceSlots.find(f => f.key === face) || this.cubeFaceSlots[0];
+    const target = event.currentTarget as HTMLElement;
+    const rect = target.getBoundingClientRect();
+    const xRatio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const yRatio = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+    const yaw = Math.round(slot.yaw + (xRatio - 0.5) * 70);
+    const pitch = Math.round(Math.max(-80, Math.min(80, slot.pitch + (0.5 - yRatio) * 60)));
+    const targetScene = this.tour3dConfig.scenes.find(s => s.id === this.newHotspotTargetId);
+    const label = this.newHotspotLabel.trim() || (targetScene ? `Aller à : ${targetScene.name}` : 'Continuer');
+    sc.hotspots.push({
+      id: `hs-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      targetSceneId: this.newHotspotTargetId,
+      label,
+      yaw,
+      pitch
+    });
+    this.newHotspotLabel = '';
   }
 
   get activeEditorScene(): TourScene | null {
@@ -568,8 +685,19 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
 
   get previewTourScenes(): TourScene[] {
     return this.tour3dConfig.scenes
-      .map(s => ({ ...s, image: this.getScenePreviewUrl(s) }))
-      .filter(s => !!s.image);
+      .map(s => {
+        const faces: Partial<Record<CubeFaceKey, string>> = {
+          front: this.getSceneFacePreview(s, 'front'),
+          back: this.getSceneFacePreview(s, 'back'),
+          left: this.getSceneFacePreview(s, 'left'),
+          right: this.getSceneFacePreview(s, 'right'),
+          up: this.getSceneFacePreview(s, 'up'),
+          down: this.getSceneFacePreview(s, 'down')
+        };
+        const img = this.getScenePreviewUrl(s);
+        return { ...s, image: img, faces };
+      })
+      .filter(s => !!(s.image || s.faces?.front || s.faces?.back || s.faces?.left || s.faces?.right || s.faces?.up || s.faces?.down));
   }
 
   openTourPreview(mode: '360' | '3d' = '3d'): void {
@@ -1568,30 +1696,50 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
           k => !!this.tourViewFiles[k]
         );
         const pendingSceneIds = Object.keys(this.tourSceneFiles).filter(id => !!this.tourSceneFiles[id]);
+        const pendingFaceEntries: { sceneId: string; face: CubeFaceKey; file: File }[] = [];
+        for (const sid of Object.keys(this.tourSceneFaceFiles)) {
+          const mapFaces = this.tourSceneFaceFiles[sid] || {};
+          for (const fk of Object.keys(mapFaces) as CubeFaceKey[]) {
+            const f = mapFaces[fk];
+            if (f) pendingFaceEntries.push({ sceneId: sid, face: fk, file: f });
+          }
+        }
 
-        if (pendingTourSides.length > 0 || pendingSceneIds.length > 0) {
+        if (pendingTourSides.length > 0 || pendingSceneIds.length > 0 || pendingFaceEntries.length > 0) {
           const viewUploads$ = pendingTourSides.map(side =>
             this.estateService.uploadEstateImages(eid, [this.tourViewFiles[side]!]).pipe(
-              map(res => ({ kind: 'view' as const, key: side, url: res?.[0]?.image || '' })),
-              catchError(() => of({ kind: 'view' as const, key: side, url: '' }))
+              map(res => ({ kind: 'view' as const, key: side, face: 'front' as CubeFaceKey, url: res?.[0]?.image || '' })),
+              catchError(() => of({ kind: 'view' as const, key: side, face: 'front' as CubeFaceKey, url: '' }))
             )
           );
           const sceneUploads$ = pendingSceneIds.map(sceneId =>
             this.estateService.uploadEstateImages(eid, [this.tourSceneFiles[sceneId]]).pipe(
-              map(res => ({ kind: 'scene' as const, key: sceneId, url: res?.[0]?.image || '' })),
-              catchError(() => of({ kind: 'scene' as const, key: sceneId, url: '' }))
+              map(res => ({ kind: 'scene' as const, key: sceneId, face: 'front' as CubeFaceKey, url: res?.[0]?.image || '' })),
+              catchError(() => of({ kind: 'scene' as const, key: sceneId, face: 'front' as CubeFaceKey, url: '' }))
+            )
+          );
+          const faceUploads$ = pendingFaceEntries.map(entry =>
+            this.estateService.uploadEstateImages(eid, [entry.file]).pipe(
+              map(res => ({ kind: 'face' as const, key: entry.sceneId, face: entry.face, url: res?.[0]?.image || '' })),
+              catchError(() => of({ kind: 'face' as const, key: entry.sceneId, face: entry.face, url: '' }))
             )
           );
 
-          const uploadTour$ = forkJoin([...viewUploads$, ...sceneUploads$]).pipe(
+          const uploadTour$ = forkJoin([...viewUploads$, ...sceneUploads$, ...faceUploads$]).pipe(
             switchMap(results => {
               for (const r of results) {
                 if (!r.url) continue;
                 if (r.kind === 'view') {
                   this.tour3dConfig.views[r.key] = r.url;
-                } else {
+                } else if (r.kind === 'scene') {
                   const sc = this.tour3dConfig.scenes.find(s => s.id === r.key);
                   if (sc) sc.image = r.url;
+                } else {
+                  const sc = this.tour3dConfig.scenes.find(s => s.id === r.key);
+                  if (sc) {
+                    if (!sc.faces) sc.faces = {};
+                    sc.faces[r.face] = r.url;
+                  }
                 }
               }
               return this.estateService.updateEstate(eid, {
