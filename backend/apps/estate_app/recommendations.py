@@ -476,44 +476,100 @@ def _fallback_assistant_reply(
     recs: List[Dict[str, Any]],
     wants_recs: bool = True,
 ) -> str:
-    """Deterministic, concise helper when Gemini API is unreachable."""
+    """Comprehensive local assistant when Gemini API credits/network are unavailable."""
     low = (message or '').lower()
+    is_en = any(w in low.split() for w in ['how', 'what', 'which', 'where', 'can', 'is', 'do', 'contact', 'price', 'book', 'reserve'])
+
+    if any(k in low for k in ['pwa', 'application', 'app', 'installer', 'install', 'mobile', 'téléphone', 'telephone']):
+        return (
+            "Eyang Estate is a responsive web platform (accessible from any mobile, tablet, or desktop browser without downloading an app). "
+            "You can add it to your phone's home screen from your browser menu (\"Add to Home Screen\" / \"Ajouter à l'écran d'accueil\") for quick access."
+            if is_en else
+            "Eyang Estate est une plateforme web responsive accessible directement depuis n'importe quel navigateur (mobile, tablette ou ordinateur) sans installation obligatoire. "
+            "Vous pouvez aussi l'ajouter à l'écran d'accueil de votre téléphone depuis le menu de votre navigateur (« Ajouter à l'écran d'accueil ») pour y accéder comme une application."
+        )
+
+    if any(k in low for k in ['contact', 'bailleur', 'propriétaire', 'proprietaire', 'owner', 'message', 'chat', 'discuter', 'joindre', 'téléphone', 'whatsapp']):
+        return (
+            "To contact a landlord/owner on Eyang Estate:\n"
+            "1. Open the estate's page and click \"Contact owner\" to start a direct real-time conversation.\n"
+            "2. You can also view all your conversations anytime under \"Messages\" in your menu or dashboard."
+            if is_en else
+            "Pour contacter un bailleur sur Eyang Estate :\n"
+            "1. Ouvrez la fiche de la cité qui vous intéresse et cliquez sur « Contacter le bailleur » pour démarrer une discussion directe.\n"
+            "2. Retrouvez tous vos échanges en temps réel dans l'onglet « Messages » de votre espace ou du menu."
+        )
 
     if any(k in low for k in ['réserv', 'reserv', 'book']):
         return (
+            "To reserve a room on Eyang Estate:\n"
+            "1. Open an estate page and pick an available room on the building/floor layout.\n"
+            "2. Choose your check-in/check-out dates and optional supplements, then submit.\n"
+            "3. Once accepted by the owner/admin, your official PDF invoice & reservation proof is ready in your dashboard."
+            if is_en else
             "Pour réserver sur Eyang Estate :\n"
             "1. Ouvrez la fiche d'une cité et choisissez votre chambre libre sur le plan par bâtiment et étage.\n"
             "2. Sélectionnez vos dates d'arrivée/départ et vos suppléments éventuels, puis envoyez la demande.\n"
             "3. Dès que le bailleur ou l'administration accepte, votre facture et preuve de réservation PDF est disponible."
         )
 
+    if any(k in low for k in ['facture', 'invoice', 'reçu', 'recu', 'payer', 'paiement', 'payment', 'caution', 'tranche']):
+        return (
+            "After your reservation is accepted, an official PDF invoice (with contract clauses and reservation proof) is generated. "
+            "Payment terms (Mobile Money, cash, tranches/installments) are agreed directly with the administration/owner and shown on your invoice."
+            if is_en else
+            "Après validation de votre réservation, une facture officielle en PDF (incluant le contrat et la preuve de réservation) est générée dans votre tableau de bord. "
+            "Les modalités de paiement (Mobile Money, espèces, paiement par tranches) sont précisées lors de la réservation et sur votre facture."
+        )
+
+    if any(k in low for k in ['carte', 'map', 'localisation', 'où', 'ou ', 'eyang', 'campus', 'distance']):
+        return (
+            "Use the \"Explore map\" page to view every verified estate around Eyang / UYI campus on an interactive map, "
+            "with real-time filters for price, walking distance, and amenities."
+            if is_en else
+            "Cliquez sur « Explorer la carte » pour visualiser toutes les cités vérifiées autour du campus à Eyang sur une carte interactive, "
+            "avec filtres en temps réel (prix, distance, Wi-Fi, forage, groupe électrogène...)."
+        )
+
+    if any(k in low for k in ['compte', 'inscri', 'connex', 'login', 'signup', 'register', 'profil', 'profile']):
+        return (
+            "Create a free Student, Parent, or Owner account via \"Sign up\". "
+            "Students/parents can book rooms, message owners, leave reviews, and download PDF invoices; owners can publish and manage their estates."
+            if is_en else
+            "Vous pouvez créer un compte Étudiant, Parent ou Bailleur depuis « Inscription ». "
+            "Les étudiants/parents peuvent réserver, discuter avec les bailleurs, laisser des avis et télécharger leurs factures PDF ; les bailleurs gèrent leurs cités et chambres."
+        )
+
     if any(k in low for k in ['utilis', 'utlis', 'use', 'fonctionn', 'marche', 'work', 'aide', 'help', 'plateforme', 'site']):
         return (
+            "How Eyang Estate works:\n"
+            "• Search & Map: Browse verified student residences near campus and filter by budget, distance, and amenities.\n"
+            "• Floor Plan: Inspect available, pending, or occupied rooms floor by floor.\n"
+            "• Book & Track: Submit your booking in 1 click, chat with the owner, and download your official PDF invoice/contract."
+            if is_en else
             "Voici comment fonctionne Eyang Estate :\n"
             "• Explorer : Parcourez les cités sur l'accueil ou la carte interactive, et filtrez par prix, distance et équipements (Wi-Fi, forage, groupe...).\n"
             "• Choisir une chambre : Sur chaque fiche, consultez le plan par étage pour voir les chambres libres, en attente ou occupées.\n"
             "• Réserver & suivre : Envoyez votre demande en 1 clic, suivez son avancement dans votre tableau de bord et téléchargez votre facture/contrat PDF."
         )
 
-    if any(k in low for k in ['facture', 'invoice', 'reçu', 'recu', 'payer', 'paiement', 'payment']):
-        return (
-            "Après validation de votre réservation par l'administration ou le bailleur, "
-            "votre facture officielle (avec contrat et preuve de réservation en PDF) est générée et accessible depuis votre tableau de bord."
-        )
-
     if wants_recs and recs:
-        intro = "Voici les meilleures cités disponibles adaptées à votre demande"
-        if habit.get('viewed_estate_names'):
-            intro += f" (et à vos consultations comme {', '.join(habit['viewed_estate_names'][:2])})"
-        intro += " :"
+        intro = (
+            "Here are the best available estates matching your request:"
+            if is_en else
+            "Voici les meilleures cités disponibles adaptées à votre demande :"
+        )
         lines = [
-            f"• {r['name']} ({r['location']}) — dès {int(r['min_price']):,} FCFA/mois · {r['available_rooms']} chambre(s) libre(s)".replace(',', ' ')
+            f"• {r['name']} ({r['location']}) — {int(r['min_price']):,} FCFA/mois · {r['available_rooms']} libre(s)".replace(',', ' ')
             for r in recs
         ]
         return intro + "\n" + "\n".join(lines)
 
     return (
-        "Je peux vous aider à utiliser Eyang Estate (recherche, réservation, suivi de facture) "
+        "I can help you with any question about Eyang Estate (how to reserve, contact owners, payments/invoices, map search) "
+        "or recommend estates matching your budget, distance, and amenities. What would you like to know?"
+        if is_en else
+        "Je peux répondre à vos questions sur Eyang Estate (réservation, contact bailleur, paiement/facture PDF, carte interactive) "
         "ou vous recommander une cité selon votre budget, distance du campus et équipements. Que souhaitez-vous savoir ?"
     )
 
