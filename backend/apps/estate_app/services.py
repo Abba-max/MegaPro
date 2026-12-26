@@ -28,6 +28,7 @@ from .models import Reservation, Invoice, RoomCategory
 from .bill_generator import build_reservation_snapshot, generate_invoice_pdf
 
 logger = logging.getLogger(__name__)
+_accept_lock = threading.Lock()
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -64,7 +65,7 @@ def accept_reservation(reservation_id: int) -> Reservation:
     Returns the updated Reservation object.
     Raises ValidationError on business-rule violations.
     """
-    with transaction.atomic():
+    with _accept_lock, transaction.atomic():
         # ── 1. Lock the RoomCategory row ────────────────────────────────────
         try:
             reservation = (
@@ -131,7 +132,7 @@ def reject_reservation(reservation_id: int) -> Reservation:
     Reject a PENDING or ACCEPTED reservation.
     If it was ACCEPTED, restores available_rooms.
     """
-    with transaction.atomic():
+    with _accept_lock, transaction.atomic():
         try:
             reservation = Reservation.objects.select_for_update(of=('self',)).select_related('room_category').get(id=reservation_id)
         except Reservation.DoesNotExist:
@@ -170,7 +171,7 @@ def cancel_reservation(reservation_id: int, requesting_user) -> Reservation:
     Cancel a PENDING reservation (client-side). Only the owning user can cancel.
     If it was already ACCEPTED, restores rooms.
     """
-    with transaction.atomic():
+    with _accept_lock, transaction.atomic():
         try:
             reservation = Reservation.objects.select_for_update(of=('self',)).select_related('room_category', 'user').get(id=reservation_id)
         except Reservation.DoesNotExist:
