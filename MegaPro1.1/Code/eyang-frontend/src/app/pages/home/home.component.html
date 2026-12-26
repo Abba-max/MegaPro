@@ -831,8 +831,7 @@
         </button>
         <button class="adv-btn-apply" (click)="applyFiltersAndClose()">
             <lucide-icon [img]="SearchIcon" class="btn-icon-sm"></lucide-icon>
-            {{ 'filters.apply' | translate }} ({{ activeFilterCount }} {{ 'filters.filters' | translate | lowercase }}{{
-            activeFilterCount !== 1 ? 's' : '' }})
+            {{ 'filters.apply' | translate }} ({{ activeFilterCount }} {{ 'filters.filters' | translate | lowercase }})
         </button>
     </div>
 </div>
