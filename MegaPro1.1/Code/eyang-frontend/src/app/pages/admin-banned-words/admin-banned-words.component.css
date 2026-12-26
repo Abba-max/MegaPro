@@ -21,7 +21,7 @@
   align-items: center;
   gap: 12px;
   margin: 0 0 0.25rem 0;
-  color: #0f172a;
+  color: var(--dark);
   letter-spacing: -0.5px;
 }
 
@@ -32,7 +32,7 @@
 }
 
 .page-subtitle {
-  color: #64748b;
+  color: var(--text-soft);
   margin: 0;
   font-size: 0.95rem;
 }
@@ -41,9 +41,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #f1f5f9;
-  color: #334155;
-  border: 1px solid #e2e8f0;
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
   padding: 10px 18px;
   border-radius: 10px;
   font-weight: 600;
@@ -54,7 +54,7 @@
 
 .refresh-btn:hover:not(:disabled) {
   background: #e2e8f0;
-  color: #0f172a;
+  color: var(--dark);
 }
 
 .refresh-btn:disabled {
@@ -77,8 +77,8 @@
 
 /* ── Add Card ─────────────────────────────────────────── */
 .add-card {
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
   border-radius: 20px;
   padding: 1.75rem;
   box-shadow: 0 4px 12px rgba(0,0,0,0.02);
@@ -88,7 +88,7 @@
 .card-section-title {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #334155;
+  color: var(--text-muted);
   margin: 0 0 1rem 0;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -97,7 +97,7 @@
 .list-header-title {
   margin-top: 2rem;
   margin-bottom: 1.25rem;
-  color: #64748b;
+  color: var(--text-soft);
 }
 
 .add-form {
@@ -113,10 +113,10 @@
 .word-input {
   width: 100%;
   padding: 12px 16px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  color: #0f172a;
+  color: var(--dark);
   font-size: 0.95rem;
   outline: none;
   transition: all 0.2s;
@@ -124,12 +124,12 @@
 
 .word-input:focus {
   border-color: #ef4444;
-  background: #fff;
+  background: var(--card-bg);
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
 }
 
 .word-input:disabled {
-  background: #f1f5f9;
+  background: var(--bg-elevated);
   cursor: not-allowed;
 }
 
@@ -198,7 +198,7 @@
 }
 
 .word-card {
-  background: #fff;
+  background: var(--card-bg);
   border: 1px solid #fecaca;
   border-radius: 14px;
   padding: 1.25rem;
@@ -296,7 +296,7 @@
   flex-direction: column;
   align-items: center;
   padding: 4rem 2rem;
-  color: #64748b;
+  color: var(--text-soft);
   text-align: center;
 }
 
@@ -314,8 +314,8 @@
   text-align: center;
   padding: 4rem 2rem;
   color: #94a3b8;
-  background: #f8fafc;
-  border: 1px dashed #e2e8f0;
+  background: var(--bg-main);
+  border: 1px dashed var(--border);
   border-radius: 20px;
 }
 
@@ -329,13 +329,13 @@
 .empty-state h4 {
   font-size: 1rem;
   font-weight: 700;
-  color: #475569;
+  color: var(--text-muted);
   margin: 0 0 6px 0;
 }
 
 .empty-state p {
   font-size: 0.82rem;
-  color: #64748b;
+  color: var(--text-soft);
   margin: 0;
   max-width: 340px;
   margin: 0 auto;

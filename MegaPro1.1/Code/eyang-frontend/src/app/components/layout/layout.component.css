@@ -85,7 +85,7 @@
   position: fixed;
   top: 0; left: 0; right: 0;
   height: 64px;
-  background: #fff;
+  background: var(--card-bg);
   border-bottom: 1px solid #E5E7EB;
   z-index: 1400;
   align-items: center;

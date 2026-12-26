@@ -7,12 +7,17 @@
   --accent-hover: #d36a08;
   --primary-light: #EFF6FF;
   --dark: #0F172A;
+  --heading: #062E56;
   --sidebar-bg: #0F172A;
   --bg-main: #F8FAFC;
+  --bg-subtle: #F4F7FB;
+  --bg-elevated: #F1F5F9;
   --card-bg: #FFFFFF;
   --text-main: #1E293B;
   --text-muted: #475569;
+  --text-soft: #64748B;
   --border: #E2E8F0;
+  --border-strong: #CBD5E1;
   --success: #10B981;
   --danger: #EF4444;
   --warning: #F59E0B;
@@ -904,11 +909,16 @@ lucide-icon svg {
 /* ── System-Wide Dark Mode Theme ───────────────────────────────────────────── */
 :root[data-theme="dark"] {
   --bg-main: #0B1120;
+  --bg-subtle: #0F172A;
+  --bg-elevated: #1E293B;
   --card-bg: #111827;
   --text-main: #E2E8F0;
   --text-muted: #94A3B8;
+  --text-soft: #94A3B8;
+  --heading: #F8FAFC;
   --dark: #F8FAFC;
   --border: #1E293B;
+  --border-strong: #334155;
   --primary-light: #1E293B;
 }
 

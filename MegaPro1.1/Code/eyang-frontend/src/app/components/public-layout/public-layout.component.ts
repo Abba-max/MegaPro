@@ -158,7 +158,7 @@ import {
       min-height:     100vh;
       display:        flex;
       flex-direction: column;
-      background:     white;
+      background:     var(--bg-main);
     }
     /* Offset for fixed header (72px desktop → 64px tablet → 60px mobile) */
     .public-content {

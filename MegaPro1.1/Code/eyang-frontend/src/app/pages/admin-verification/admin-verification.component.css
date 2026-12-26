@@ -17,7 +17,7 @@
 }
 
 .page-subtitle {
-    color: #475569;
+    color: var(--text-muted);
     font-size: 1rem;
     font-weight: 500;
 }
@@ -30,7 +30,7 @@
 }
 
 .verification-card {
-    background: #fff;
+    background: var(--card-bg);
     border-radius: 12px;
     border: 1px solid #e5e7eb;
     padding: 1.5rem;
@@ -102,7 +102,7 @@
 }
 
 .id-preview-box {
-    background: #f9fafb;
+    background: var(--bg-main);
     border: 1px dashed #d1d5db;
     border-radius: 8px;
     padding: 0.75rem;
@@ -148,7 +148,7 @@
 
 .btn-reject {
     flex: 1;
-    background: #fff;
+    background: var(--card-bg);
     color: #ef4444;
     border: 1px solid #ef4444;
     padding: 0.625rem;
@@ -178,7 +178,7 @@
 }
 
 .modal-content {
-    background: #fff;
+    background: var(--card-bg);
     border-radius: 16px;
     max-width: 900px;
     width: 100%;
@@ -234,7 +234,7 @@
 .empty-state {
     text-align: center;
     padding: 4rem 2rem;
-    background: #f9fafb;
+    background: var(--bg-main);
     border: 2px dashed #e5e7eb;
     border-radius: 16px;
     color: #6b7280;

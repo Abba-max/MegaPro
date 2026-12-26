@@ -298,7 +298,7 @@
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 700;
-  background: #F1F5F9;
+  background: var(--bg-elevated);
   color: var(--prof-ink-secondary);
   border: 1px solid var(--prof-border-soft);
 }
@@ -310,7 +310,7 @@
 }
 
 .role-badge.role-parent {
-  background: #EFF6FF;
+  background: var(--primary-light);
   color: #1D4ED8;
   border-color: #BFDBFE;
 }

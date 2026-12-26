@@ -157,7 +157,8 @@ import { LucideAngularModule, ShieldCheck, Lock, Eye, FileText, Globe } from 'lu
     .nav-card a:hover { color: var(--accent); }
 
     .legal-content {
-      background: white;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
       padding: 3rem;
       border-radius: 20px;
       box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
@@ -171,7 +172,7 @@ import { LucideAngularModule, ShieldCheck, Lock, Eye, FileText, Globe } from 'lu
     section h2 {
       font-size: 1.5rem;
       margin-bottom: 1.25rem;
-      color: var(--primary);
+      color: var(--heading);
     }
     section p {
       color: var(--text-muted);

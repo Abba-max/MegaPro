@@ -106,7 +106,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.9px;
-  color: #475569;
+  color: var(--text-muted);
   padding: 0.55rem 0.75rem 0.2rem;
   pointer-events: none;
 }

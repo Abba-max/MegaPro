@@ -30,12 +30,12 @@
 .search-input-group { position: relative; flex: 1; min-width: 250px; max-width: 450px; margin-right: auto; }
 .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; color: var(--text-muted); pointer-events: none; }
 .search-input {
-    width: 100%; padding: 10px 14px 10px 40px; border: 1px solid #CBD5E1; border-radius: 10px;
-    font-size: 14px; background: white; color: var(--text-main); transition: all 0.2s;
+    width: 100%; padding: 10px 14px 10px 40px; border: 1px solid var(--border-strong); border-radius: 10px;
+    font-size: 14px; background: var(--card-bg); color: var(--text-main); transition: all 0.2s;
 }
 .search-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); outline: none; }
 .total-counter {
-    font-size: 13px; font-weight: 700; color: var(--primary); background: #EFF6FF;
+    font-size: 13px; font-weight: 700; color: var(--primary); background: var(--primary-light);
     padding: 6px 14px; border-radius: 20px; border: 1px solid #BFDBFE;
 }
 
@@ -44,9 +44,9 @@
 .table { width: 100%; border-collapse: collapse; min-width: 1000px; }
 .table thead { background: #FAFAF9; border-bottom: 2px solid var(--border-color); }
 .table th { padding: 1rem 1.5rem; text-align: left; font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-.table td { padding: 1rem 1.5rem; border-bottom: 1px solid #F1F5F9; font-size: 14px; vertical-align: middle; }
+.table td { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: middle; }
 .table tbody tr { transition: background-color 0.2s ease; }
-.table tbody tr:hover { background-color: #F8FAFC; }
+.table tbody tr:hover { background-color: var(--bg-main); }
 .text-right { text-align: right; }
 .text-sm { font-size: 14px; color: var(--text-muted); font-weight: 500; }
 .empty-row { text-align: center; padding: 2.5rem; color: #94A3B8; font-size: 14px; }
@@ -58,16 +58,16 @@
 /* ── Action Buttons ────────────────────────────────────────── */
 .action-buttons { display: flex; align-items: center; gap: 0.5rem; justify-content: flex-end; }
 .icon-btn {
-    width: 36px; height: 36px; border-radius: 10px; border: 1px solid #E2E8F0; background: white;
+    width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-bg);
     color: var(--text-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.icon-btn:hover { background: #F1F5F9; color: var(--text-main); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+.icon-btn:hover { background: var(--bg-elevated); color: var(--text-main); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
 .icon-btn.danger:hover { background: #FEF2F2; border-color: #FECACA; color: #EF4444; }
 .icon-xs { width: 16px; height: 16px; }
 
 /* ── Toasts & Loaders ──────────────────────────────────────── */
 .toast-container { position: fixed; top: 2rem; right: 2rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.75rem; }
-.toast { display: flex; align-items: center; gap: 12px; padding: 1rem 1.25rem; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; animation: toastIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); background: white; }
+.toast { display: flex; align-items: center; gap: 12px; padding: 1rem 1.25rem; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; animation: toastIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); background: var(--card-bg); }
 .toast-success { border-left: 4px solid #10B981; color: #065F46; }
 .toast-error { border-left: 4px solid #EF4444; color: #991B1B; }
 .toast-info { border-left: 4px solid #3B82F6; color: #1E40AF; }
@@ -95,12 +95,12 @@
     .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
     .table thead { display: none; }
     .table tr {
-        margin-bottom: 1rem; background: white; border: 1px solid var(--border-color);
+        margin-bottom: 1rem; background: var(--card-bg); border: 1px solid var(--border-color);
         border-radius: var(--radius-md); box-shadow: var(--shadow-sm); padding: 0.5rem;
     }
     .table td {
         display: flex; justify-content: space-between; align-items: center;
-        padding: 0.75rem 1rem; border-bottom: 1px solid #F1F5F9; text-align: right;
+        padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); text-align: right;
     }
     .table td:last-child { border-bottom: none; justify-content: flex-end; }
     .table td::before {
@@ -113,16 +113,16 @@
 /* ── View Modal Specifics ─────────────────────────────────── */
 .view-modal { max-width: 500px; }
 .view-section label { display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.05em; margin-bottom: 0.5rem; }
-.view-value-box { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 1rem; }
+.view-value-box { background: var(--bg-main); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
 .note-full { background: #FFFBEB; border: 1px solid #FEF3C7; border-radius: 12px; padding: 1rem; font-size: 14px; color: #92400E; font-style: italic; line-height: 1.5; }
 
 /* ── Global Modal styles ──────────────────────────────────── */
 .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(4px); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 1rem; animation: fadeIn 0.25s ease; }
-.modal-card { background: white; border-radius: 24px; padding: 2rem; width: 100%; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.15); }
-.close-btn { position: absolute; top: 1.25rem; right: 1.25rem; background: #F1F5F9; border: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-muted); font-size: 20px; }
+.modal-card { background: var(--card-bg); border-radius: 24px; padding: 2rem; width: 100%; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.15); }
+.close-btn { position: absolute; top: 1.25rem; right: 1.25rem; background: var(--bg-elevated); border: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-muted); font-size: 20px; }
 .btn-primary { background: var(--primary); color: white; border: none; padding: 12px 24px; border-radius: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
-.btn-secondary { background: #F1F5F9; color: var(--text-main); border: none; padding: 12px 24px; border-radius: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+.btn-secondary { background: var(--bg-elevated); color: var(--text-main); border: none; padding: 12px 24px; border-radius: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
 .btn-secondary:hover { background: #E2E8F0; }
 .mt-4 { margin-top: 1rem; }
 .mt-8 { margin-top: 2rem; }

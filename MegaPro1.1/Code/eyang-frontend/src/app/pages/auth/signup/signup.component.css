@@ -132,8 +132,8 @@
     align-items: center;
     gap: 0.25rem; /* Further reduced */
     padding: 0.4rem 0.2rem; /* Further reduced */
-    background: white;
-    border: 1.5px solid #E2E8F0;
+    background: var(--card-bg);
+    border: 1.5px solid var(--border);
     border-radius: 10px;
     cursor: pointer;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -141,12 +141,12 @@
 
 .role-btn:hover {
     border-color: var(--auth-primary);
-    background: #F8FAFC;
+    background: var(--bg-main);
 }
 
 .role-btn.active {
     border-color: var(--auth-primary);
-    background: #EFF6FF; /* Light Blue */
+    background: var(--primary-light); /* Light Blue */
 }
 
 .role-icon {
@@ -192,11 +192,11 @@
 .modern-input {
     width: 100%;
     padding: 0.875rem 3rem 0.875rem 3rem;
-    border: 1.5px solid #E2E8F0;
+    border: 1.5px solid var(--border);
     border-radius: 14px;
     font-size: 0.9375rem;
-    color: #1e293b;
-    background: #F8FAFC;
+    color: var(--text-main);
+    background: var(--bg-main);
     transition: all 0.2s;
 }
 
@@ -229,7 +229,7 @@
 
 .pw-toggle:hover {
     color: var(--auth-text);
-    background: #F1F5F9;
+    background: var(--bg-elevated);
 }
 
 
@@ -261,7 +261,7 @@
 }
 
 .upload-zone {
-    border: 2px dashed #CBD5E1;
+    border: 2px dashed var(--border-strong);
     border-radius: 20px;
     padding: 2.5rem;
     text-align: center;
@@ -437,7 +437,7 @@
 
 .btn-auth-secondary {
     padding: 1rem 1.5rem;
-    background: #F1F5F9;
+    background: var(--bg-elevated);
     color: var(--auth-text);
     border: none;
     border-radius: 16px;

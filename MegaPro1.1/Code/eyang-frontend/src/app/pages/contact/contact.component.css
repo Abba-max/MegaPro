@@ -1,6 +1,6 @@
 .contact-container {
     min-height: 100vh;
-    background: #F8FAFC;
+    background: var(--bg-main);
     padding-bottom: 5rem;
 }
 
@@ -18,8 +18,8 @@
     align-items: center;
     gap: 8px;
     background: rgba(255, 255, 255, 0.7);
-    border: 1px solid #E2E8F0;
-    color: #0F172A;
+    border: 1px solid var(--border);
+    color: var(--dark);
     padding: 0.75rem 1.25rem;
     border-radius: 10px;
     font-weight: 600;
@@ -31,7 +31,7 @@
 }
 
 .contact-back-btn:hover {
-    background: #FFFFFF;
+    background: var(--card-bg);
     border-color: #1D4ED8;
     color: #1D4ED8;
     transform: translateX(-3px);
@@ -124,8 +124,8 @@
 }
 
 .contact-quick-card {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
     border-radius: 14px;
     padding: 1.25rem;
     display: flex;
@@ -150,7 +150,7 @@
     flex-shrink: 0;
 }
 
-.email-icon { background: #EFF6FF; color: #1D4ED8; }
+.email-icon { background: var(--primary-light); color: #1D4ED8; }
 .phone-icon { background: #ECFDF5; color: #059669; }
 .location-icon { background: #FFF7ED; color: #EA580C; }
 .clock-icon { background: #F5F3FF; color: #7C3AED; }
@@ -169,7 +169,7 @@
 .qcard-value {
     font-size: 13px;
     font-weight: 700;
-    color: #0F172A;
+    color: var(--dark);
 }
 
 /* ===== MAIN LAYOUT ===== */
@@ -185,8 +185,8 @@
 
 /* ===== FORM SIDE ===== */
 .contact-form-side {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
     border-radius: 20px;
     padding: 2.5rem;
     min-height: 400px;
@@ -196,13 +196,13 @@
 .form-title {
     font-size: 1.5rem;
     font-weight: 900;
-    color: #0F172A;
+    color: var(--dark);
     letter-spacing: -0.02em;
 }
 
 .form-subtitle {
     font-size: 14px;
-    color: #64748B;
+    color: var(--text-soft);
     margin-top: 6px;
     margin-bottom: 1.75rem;
     line-height: 1.6;
@@ -221,10 +221,10 @@
     align-items: center;
     gap: 8px;
     padding: 0.75rem 1rem;
-    border: 1.5px solid #E2E8F0;
+    border: 1.5px solid var(--border);
     border-radius: 12px;
-    background: #F8FAFC;
-    color: #475569;
+    background: var(--bg-main);
+    color: var(--text-muted);
     font-weight: 600;
     font-size: 13px;
     cursor: pointer;
@@ -242,7 +242,7 @@
 
 .reason-btn.active {
     border-color: #1D4ED8;
-    background: #EFF6FF;
+    background: var(--primary-light);
     color: #1D4ED8;
     box-shadow: 0 2px 10px rgba(29,78,216,0.12);
 }
@@ -295,11 +295,11 @@
 .input {
     width: 100%;
     padding: 0.75rem 1rem;
-    border: 1.5px solid #E2E8F0;
+    border: 1.5px solid var(--border);
     border-radius: 10px;
     font-size: 14px;
     font-family: inherit;
-    color: #0F172A;
+    color: var(--dark);
     background: #FAFAFA;
     outline: none;
     transition: all 0.2s ease;
@@ -311,7 +311,7 @@
 
 .input:focus {
     border-color: #1D4ED8;
-    background: #FFFFFF;
+    background: var(--card-bg);
     box-shadow: 0 0 0 3px rgba(29,78,216,0.08);
 }
 
@@ -436,8 +436,8 @@
 }
 
 .info-panel, .social-panel {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
     border-radius: 16px;
     padding: 1.75rem;
     box-sizing: border-box;
@@ -447,7 +447,7 @@
 .info-panel-title {
     font-size: 1rem;
     font-weight: 800;
-    color: #0F172A;
+    color: var(--dark);
     margin-bottom: 1.25rem;
 }
 
@@ -485,13 +485,13 @@
 .profile-title {
     font-size: 13px;
     font-weight: 800;
-    color: #0F172A;
+    color: var(--dark);
     margin-bottom: 3px;
 }
 
 .profile-desc {
     font-size: 12px;
-    color: #64748B;
+    color: var(--text-soft);
     line-height: 1.5;
 }
 
@@ -506,20 +506,20 @@
     align-items: center;
     gap: 8px;
     padding: 0.75rem;
-    border: 1px solid #E2E8F0;
+    border: 1px solid var(--border);
     border-radius: 10px;
     text-decoration: none;
     color: #374151;
     font-weight: 600;
     font-size: 13px;
     transition: all 0.2s ease;
-    background: #F8FAFC;
+    background: var(--bg-main);
 }
 
 .social-link:hover { transform: translateY(-2px); }
 .fb:hover { background: #EEF2FF; border-color: #A5B4FC; color: #4338CA; }
 .ig:hover { background: #FDF4FF; border-color: #E879F9; color: #A21CAF; }
-.li:hover { background: #EFF6FF; border-color: #93C5FD; color: #1D4ED8; }
+.li:hover { background: var(--primary-light); border-color: #93C5FD; color: #1D4ED8; }
 .tw:hover { background: #F0F9FF; border-color: #7DD3FC; color: #0284C7; }
 
 .social-icon { font-size: 16px; }

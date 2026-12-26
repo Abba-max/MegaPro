@@ -3,7 +3,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #F8FAFC;
+    background: var(--bg-main);
     position: relative;
     padding: 2rem;
 }
@@ -21,8 +21,8 @@
 }
 
 .verify-card {
-    background: white;
-    border: 1px solid #E2E8F0;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
     border-radius: 24px;
     box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05);
     padding: 3rem 2rem;
@@ -38,12 +38,12 @@
 .state-content h2 {
     font-size: 1.5rem;
     font-weight: 800;
-    color: #0F172A;
+    color: var(--dark);
     margin-bottom: 1rem;
 }
 
 .state-content p {
-    color: #64748B;
+    color: var(--text-soft);
     font-size: 0.9375rem;
     line-height: 1.6;
 }
@@ -103,18 +103,18 @@
 .btn-outline-verify {
     width: 100%;
     padding: 1rem;
-    background: white;
-    border: 1px solid #E2E8F0;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
     border-radius: 12px;
-    color: #0F172A;
+    color: var(--dark);
     font-weight: 700;
     cursor: pointer;
     transition: all 0.2s;
 }
 
 .btn-outline-verify:hover {
-    background: #F8FAFC;
-    border-color: #CBD5E1;
+    background: var(--bg-main);
+    border-color: var(--border-strong);
 }
 
 .mt-8 { margin-top: 2rem; }

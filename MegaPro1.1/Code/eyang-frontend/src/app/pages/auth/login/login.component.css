@@ -116,17 +116,17 @@
 .modern-input {
     width: 100%;
     padding: 0.875rem 2.75rem 0.875rem 2.875rem;
-    border: 1.5px solid #E2E8F0;
+    border: 1.5px solid var(--border);
     border-radius: 14px;
     font-size: 0.9375rem;
     color: var(--auth-text);
-    background: #F8FAFC;
+    background: var(--bg-main);
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .modern-input:focus {
     border-color: var(--auth-primary);
-    background: #FFFFFF;
+    background: var(--card-bg);
     outline: none;
     box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
 }
@@ -157,7 +157,7 @@
 
 .pw-toggle:hover {
     color: var(--auth-text);
-    background: #F1F5F9;
+    background: var(--bg-elevated);
 }
 
 .icon-xs { width: 18px; height: 18px; }
@@ -309,7 +309,7 @@
     text-align: center;
     margin-top: 1.75rem;
     padding-top: 1.25rem;
-    border-top: 1px solid #F1F5F9;
+    border-top: 1px solid var(--border);
     font-size: 0.9375rem;
     color: var(--auth-text-muted);
 }

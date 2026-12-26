@@ -181,7 +181,7 @@
   transition: background .14s;
 }
 .snav__ico lucide-icon { width: 15px; height: 15px; }
-.snav--on .snav__ico { background: #fff; color: var(--indigo); }
+.snav--on .snav__ico { background: var(--card-bg); color: var(--indigo); }
 .snav__lbl { flex: 1; }
 .snav__count {
   background: var(--bg); color: var(--tx-3);
@@ -798,7 +798,7 @@
 .rv-hero__name { font-size:17px; font-weight:800; color:#fff; letter-spacing:-.3px; }
 .rv-hero__loc  { font-size:12px; color:rgba(255,255,255,.8); }
 .rv-hero__change { position:absolute; top:10px; right:10px; padding:5px 12px; background:rgba(255,255,255,.92); border:none; border-radius:20px; font-size:12px; font-weight:700; color:var(--indigo); cursor:pointer; transition:background .13s; }
-.rv-hero__change:hover { background:#fff; }
+.rv-hero__change:hover { background:var(--card-bg); }
 
 .rv-picker { display:grid; grid-template-columns:repeat(2,1fr); gap:9px; max-height:280px; overflow-y:auto; padding:2px; scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
 .rv-picker-card { border:2px solid var(--border); border-radius:var(--r2); overflow:hidden; background:var(--surf); cursor:pointer; display:flex; flex-direction:column; transition:border-color .13s, box-shadow .13s, transform .12s; }

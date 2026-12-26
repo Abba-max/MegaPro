@@ -158,7 +158,8 @@ import { LucideAngularModule, FileText, CheckCircle, AlertTriangle, Scale } from
     .nav-card a:hover { color: var(--accent); }
 
     .legal-content {
-      background: white;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
       padding: 3rem;
       border-radius: 20px;
       box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
@@ -183,7 +184,7 @@ import { LucideAngularModule, FileText, CheckCircle, AlertTriangle, Scale } from
       display: flex;
       gap: 1rem;
       padding: 1.25rem;
-      background: #FFFBEB;
+      background: var(--bg-elevated);
       border-left: 4px solid var(--accent);
       border-radius: 8px;
       margin-top: 1rem;
@@ -197,7 +198,7 @@ import { LucideAngularModule, FileText, CheckCircle, AlertTriangle, Scale } from
     .alert-box p {
       margin-bottom: 0;
       font-size: 0.95rem;
-      color: #92400E;
+      color: var(--text-main);
     }
     .check-list {
       list-style: none;
