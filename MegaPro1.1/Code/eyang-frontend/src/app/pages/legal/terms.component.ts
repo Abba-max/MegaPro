@@ -1,29 +1,24 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
-import { LucideAngularModule, FileText, CheckCircle, AlertTriangle, Scale } from 'lucide-angular';
+import { LucideAngularModule, CheckCircle, AlertTriangle } from 'lucide-angular';
 
 @Component({
   selector: 'app-terms',
   standalone: true,
   imports: [CommonModule, TranslateModule, LucideAngularModule],
   template: `
-    <div class="legal-page">
-      <div class="legal-header">
-        <div class="container">
-          <div class="legal-badge">
-            <lucide-icon [img]="ScaleIcon" class="icon-sm"></lucide-icon>
-            {{ 'terms.title' | translate }}
-          </div>
-          <h1>{{ 'terms.title' | translate }}</h1>
-          <p class="last-updated">{{ 'terms.last_updated' | translate }}</p>
-        </div>
-      </div>
+    <main class="legal-page fade-in">
+      <div class="legal-inner">
+        <div class="legal-split">
+          <!-- Left Column: Title + Sticky Summary Nav -->
+          <aside class="legal-aside">
+            <div class="legal-intro">
+              <h1 class="legal-title">{{ 'terms.title' | translate }}</h1>
+              <p class="legal-updated">{{ 'terms.last_updated' | translate }}</p>
+            </div>
 
-      <div class="container legal-container">
-        <div class="legal-grid">
-          <aside class="legal-nav">
-            <div class="nav-card">
+            <nav class="nav-card" aria-label="Summary">
               <h3>{{ 'terms.summary_title' | translate }}</h3>
               <ul>
                 <li><a (click)="scrollTo('acceptance')">{{ 'terms.nav.acceptance' | translate }}</a></li>
@@ -31,10 +26,11 @@ import { LucideAngularModule, FileText, CheckCircle, AlertTriangle, Scale } from
                 <li><a (click)="scrollTo('liability')">{{ 'terms.nav.liability' | translate }}</a></li>
                 <li><a (click)="scrollTo('termination')">{{ 'terms.nav.termination' | translate }}</a></li>
               </ul>
-            </div>
+            </nav>
           </aside>
 
-          <div class="legal-content">
+          <!-- Right Column: Document Content -->
+          <article class="legal-content">
             <section id="acceptance">
               <h2>{{ 'terms.sections.acceptance.title' | translate }}</h2>
               <p>{{ 'terms.sections.acceptance.text' | translate }}</p>
@@ -50,15 +46,15 @@ import { LucideAngularModule, FileText, CheckCircle, AlertTriangle, Scale } from
               <ul class="check-list">
                 <li>
                   <lucide-icon [img]="CheckIcon" class="check-ico"></lucide-icon>
-                  {{ 'terms.sections.use.item1' | translate }}
+                  <span>{{ 'terms.sections.use.item1' | translate }}</span>
                 </li>
                 <li>
                   <lucide-icon [img]="CheckIcon" class="check-ico"></lucide-icon>
-                  {{ 'terms.sections.use.item2' | translate }}
+                  <span>{{ 'terms.sections.use.item2' | translate }}</span>
                 </li>
                 <li>
                   <lucide-icon [img]="CheckIcon" class="check-ico"></lucide-icon>
-                  {{ 'terms.sections.use.item3' | translate }}
+                  <span>{{ 'terms.sections.use.item3' | translate }}</span>
                 </li>
               </ul>
             </section>
@@ -72,155 +68,173 @@ import { LucideAngularModule, FileText, CheckCircle, AlertTriangle, Scale } from
               <h2>{{ 'terms.sections.termination.title' | translate }}</h2>
               <p>{{ 'terms.sections.termination.text' | translate }}</p>
             </section>
-          </div>
+          </article>
         </div>
       </div>
-    </div>
+    </main>
   `,
   styles: [`
     .legal-page {
       background: var(--bg-main);
-      min-height: 100vh;
-      padding-bottom: 5rem;
+      min-height: calc(100vh - 64px);
+      padding: 40px 24px 80px;
     }
-    .legal-header {
-      background: linear-gradient(135deg, var(--accent) 0%, #d97706 100%);
-      color: white;
-      padding: 5rem 0 4rem;
-      text-align: center;
-    }
-    .container {
-      max-width: 1000px;
+    .legal-inner {
+      max-width: 1100px;
       margin: 0 auto;
-      padding: 0 1.5rem;
     }
-    .legal-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      background: rgba(255, 255, 255, 0.1);
-      padding: 0.5rem 1rem;
-      border-radius: 99px;
-      font-size: 0.875rem;
-      font-weight: 600;
-      margin-bottom: 1.5rem;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-    }
-    .legal-header h1 {
-      font-size: 3rem;
-      margin-bottom: 1rem;
-      color: white;
-    }
-    .last-updated {
-      opacity: 0.7;
-      font-size: 0.9rem;
-    }
-    .legal-container {
-      margin-top: -3rem;
-    }
-    .legal-grid {
+    .legal-split {
       display: grid;
-      grid-template-columns: 250px 1fr;
-      gap: 3rem;
+      grid-template-columns: 300px 1fr;
+      gap: 44px;
+      align-items: start;
     }
-    @media (max-width: 768px) {
-      .legal-grid { grid-template-columns: 1fr; }
-      .legal-nav { display: none; }
+    .legal-aside {
+      position: sticky;
+      top: 96px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .legal-title {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--heading);
+      letter-spacing: -0.02em;
+      margin: 0 0 8px;
+      line-height: 1.2;
+    }
+    .legal-updated {
+      font-size: 13.5px;
+      color: var(--text-soft);
+      margin: 0;
     }
     .nav-card {
-      background: white;
-      padding: 1.5rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
       border-radius: 16px;
-      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
-      position: sticky;
-      top: 100px;
+      padding: 20px;
     }
     .nav-card h3 {
-      font-size: 1rem;
-      margin-bottom: 1rem;
-      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
+      color: var(--heading);
+      margin: 0 0 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
     }
     .nav-card ul {
       list-style: none;
       padding: 0;
-    }
-    .nav-card li {
-      margin-bottom: 0.75rem;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
     .nav-card a {
+      display: block;
       color: var(--text-main);
+      font-size: 14px;
       font-weight: 500;
-      transition: color 0.2s;
       cursor: pointer;
+      transition: color 0.2s;
     }
-    .nav-card a:hover { color: var(--accent); }
-
+    .nav-card a:hover {
+      color: #F07C10;
+    }
     .legal-content {
       background: var(--card-bg);
       border: 1px solid var(--border);
-      padding: 3rem;
-      border-radius: 20px;
-      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
-    }
-    @media (max-width: 480px) {
-      .legal-content { padding: 1.5rem; }
+      border-radius: 16px;
+      padding: 32px;
     }
     section {
-      margin-bottom: 3rem;
+      padding-bottom: 28px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+    section:last-child {
+      padding-bottom: 0;
+      margin-bottom: 0;
+      border-bottom: none;
     }
     section h2 {
-      font-size: 1.5rem;
-      margin-bottom: 1.25rem;
-      color: var(--accent);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--heading);
+      margin: 0 0 12px;
     }
     section p {
       color: var(--text-muted);
+      font-size: 15px;
       line-height: 1.7;
-      margin-bottom: 1rem;
+      margin: 0 0 12px;
+    }
+    section p:last-child {
+      margin-bottom: 0;
     }
     .alert-box {
       display: flex;
-      gap: 1rem;
-      padding: 1.25rem;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
       background: var(--bg-elevated);
-      border-left: 4px solid var(--accent);
-      border-radius: 8px;
-      margin-top: 1rem;
+      border-left: 4px solid #F07C10;
+      border-radius: 10px;
+      margin-top: 12px;
     }
     .alert-ico {
-      color: var(--accent);
+      color: #F07C10;
       flex-shrink: 0;
       width: 20px;
       height: 20px;
+      margin-top: 2px;
     }
     .alert-box p {
-      margin-bottom: 0;
-      font-size: 0.95rem;
+      margin: 0;
+      font-size: 14px;
       color: var(--text-main);
     }
     .check-list {
       list-style: none;
       padding: 0;
+      margin: 12px 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
     .check-list li {
       display: flex;
-      align-items: center;
-      gap: 0.75rem;
+      align-items: flex-start;
+      gap: 10px;
       color: var(--text-muted);
-      margin-bottom: 0.75rem;
+      font-size: 14.5px;
+      line-height: 1.6;
     }
     .check-ico {
       color: #10B981;
       width: 18px;
       height: 18px;
       flex-shrink: 0;
+      margin-top: 3px;
+    }
+    @media (max-width: 860px) {
+      .legal-split {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      .legal-aside {
+        position: static;
+      }
+      .legal-content {
+        padding: 22px;
+      }
     }
   `]
 })
 export class TermsComponent {
-  readonly ScaleIcon = Scale;
   readonly AlertIcon = AlertTriangle;
   readonly CheckIcon = CheckCircle;
 
@@ -230,13 +244,8 @@ export class TermsComponent {
       const offset = 100;
       const bodyRect = document.body.getBoundingClientRect().top;
       const elementRect = el.getBoundingClientRect().top;
-      const elementPosition = elementRect - bodyRect;
-      const offsetPosition = elementPosition - offset;
-
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: 'smooth'
-      });
+      const offsetPosition = elementRect - bodyRect - offset;
+      window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
     }
   }
 }
