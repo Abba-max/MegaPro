@@ -566,16 +566,14 @@ def _fallback_assistant_reply(
         return intro + "\n" + "\n".join(lines)
 
     return (
-        "I can help you with any question about Eyang Estate (how to reserve, contact owners, payments/invoices, map search) "
-        "or recommend estates matching your budget, distance, and amenities. What would you like to know?"
+        "No answer found in the available Eyang Estate information. I can help with housing search, reservations, contacting owners, payments/invoices, or estate recommendations."
         if is_en else
-        "Je peux répondre à vos questions sur Eyang Estate (réservation, contact bailleur, paiement/facture PDF, carte interactive) "
-        "ou vous recommander une cité selon votre budget, distance du campus et équipements. Que souhaitez-vous savoir ?"
+        "Aucune réponse trouvée dans les informations disponibles d'Eyang Estate. Je peux vous aider pour la recherche de logement, les réservations, le contact bailleur, les factures ou des recommandations de cités."
     )
 
 
 def _call_gemini_rest(api_key: str, system_instruction: str, message: str, history: Optional[List[Dict[str, str]]] = None) -> Optional[str]:
-    """Zero-dependency REST fallback if google-genai SDK is not installed in the container."""
+    """Fast REST call to Gemini (8s timeout so the chat never hangs)."""
     import requests
     contents = []
     for turn in (history or [])[-6:]:
@@ -588,28 +586,27 @@ def _call_gemini_rest(api_key: str, system_instruction: str, message: str, histo
     payload = {
         'system_instruction': {'parts': [{'text': system_instruction}]},
         'contents': contents,
-        'generationConfig': {'temperature': 0.5, 'maxOutputTokens': 500},
+        'generationConfig': {'temperature': 0.2, 'maxOutputTokens': 450},
     }
-    for model_name in ('gemini-helium', 'gemini-3.5-flash-lite'):
-        try:
-            resp = requests.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
-                params={'key': api_key},
-                json=payload,
-                timeout=15,
-            )
-            if resp.ok:
-                data = resp.json()
-                candidates = data.get('candidates') or []
-                if candidates:
-                    parts = (candidates[0].get('content') or {}).get('parts') or []
-                    text = ''.join(p.get('text', '') for p in parts).strip()
-                    if text:
-                        return text
-            else:
-                logger.warning("Gemini REST %s HTTP %s: %s", model_name, resp.status_code, resp.text[:200])
-        except Exception as exc:
-            logger.warning("Gemini REST %s failed: %s", model_name, exc)
+    try:
+        resp = requests.post(
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent",
+            params={'key': api_key},
+            json=payload,
+            timeout=8,
+        )
+        if resp.ok:
+            data = resp.json()
+            candidates = data.get('candidates') or []
+            if candidates:
+                parts = (candidates[0].get('content') or {}).get('parts') or []
+                text = ''.join(p.get('text', '') for p in parts).strip()
+                if text:
+                    return text
+        else:
+            logger.warning("Gemini REST HTTP %s: %s", resp.status_code, resp.text[:200])
+    except Exception as exc:
+        logger.warning("Gemini REST failed: %s", exc)
     return None
 
 
@@ -661,11 +658,13 @@ def ask_gemini_assistant(
         ) or 'Aucune recommandation demandée pour cette question.'
 
         system_instruction = (
-            "Tu es l'assistant intelligent et adaptable d'Eyang Estate (plateforme de logements étudiants à Eyang / Yaoundé, Cameroun). "
-            "Réponds précisément et directement à TOUTE question posée par l'utilisateur (fonctionnement du site, réservation, paiement, factures PDF, recherche, carte interactive, conseils étudiants, ou recommandations de cités), "
-            "dans la langue de l'utilisateur (français ou anglais). "
-            "Si l'utilisateur pose une question générale (ex: comment fonctionne le site, comment réserver), réponds d'abord à sa question clairement sans forcer de recommandation inutile. "
-            "S'il demande une recommandation ou décrit des critères (budget, distance en minutes, Wi-Fi, groupe électrogène, forage, studio...), recommande uniquement des cités réelles du catalogue ci-dessous en tenant compte de ses préférences et de son activité.\n\n"
+            "Tu es l'assistant officiel d'Eyang Estate (plateforme de logements étudiants à Eyang / Yaoundé, Cameroun). "
+            "RÈGLE STRICTE ANTI-HALLUCINATION : N'invente JAMAIS aucune information, nom de développeur, personne, prix, équipement, numéro ou cité qui n'est pas explicitement fourni dans ce prompt. "
+            "Si tu ne connais pas la réponse ou si l'information n'est pas dans les données ci-dessous, réponds exactement : "
+            "\"Aucune réponse trouvée dans les informations disponibles.\" (ou en anglais : \"No answer found in the available information.\"). "
+            "Réponds de façon concise et directe dans la langue de l'utilisateur (français ou anglais). "
+            "Fonctionnement connu de la plateforme : recherche sur l'accueil et la carte interactive, plan des chambres par bâtiment/étage (libre, en attente, occupée), "
+            "réservation en ligne avec choix de dates et suppléments, messagerie directe avec le bailleur (« Contacter le bailleur »), et facture/contrat/preuve de réservation en PDF après validation.\n\n"
             f"{habit_ctx}\n\n"
             f"Meilleures recommandations calculées :\n{recs_ctx}\n\n"
             f"Catalogue en direct des cités publiées :\n{catalog_ctx}"

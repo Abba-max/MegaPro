@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { LucideAngularModule, MessageCircle, X, Send, MapPin, ArrowRight, Sparkles } from 'lucide-angular';
+import { LucideAngularModule, MessageCircle, X, Send, Square, MapPin, ArrowRight, Sparkles } from 'lucide-angular';
+import { Subscription, timeout } from 'rxjs';
 import { EstateService, RecommendedEstate } from '../../services/estate.service';
 
 interface ChatTurn {
@@ -23,6 +24,7 @@ export class AssistantChatComponent {
   readonly ChatIcon = MessageCircle;
   readonly CloseIcon = X;
   readonly SendIcon = Send;
+  readonly StopIcon = Square;
   readonly PinIcon = MapPin;
   readonly ArrowIcon = ArrowRight;
   readonly SparkIcon = Sparkles;
@@ -33,6 +35,7 @@ export class AssistantChatComponent {
   isSending = signal(false);
   inputText = '';
   interactionId: string | null = null;
+  private activeSub: Subscription | null = null;
 
   readonly quickPrompts = ['chat.p1', 'chat.p2', 'chat.p3', 'chat.p4'];
 
@@ -71,14 +74,16 @@ export class AssistantChatComponent {
 
     const sessionKey = localStorage.getItem('eyang_session_key') || undefined;
     const history = this.messages().slice(-6).map(m => ({ role: m.role, text: m.text }));
-    this.estateService.askChatbot({
+    this.activeSub?.unsubscribe();
+    this.activeSub = this.estateService.askChatbot({
       message: msg,
       session_key: sessionKey,
       previous_interaction_id: this.interactionId,
       history,
-    }).subscribe({
+    }).pipe(timeout(15000)).subscribe({
       next: (res) => {
         this.isSending.set(false);
+        this.activeSub = null;
         if (res.interaction_id) {
           this.interactionId = res.interaction_id;
         }
@@ -94,6 +99,7 @@ export class AssistantChatComponent {
       },
       error: () => {
         this.isSending.set(false);
+        this.activeSub = null;
         this.messages.update(list => [
           ...list,
           {
@@ -104,6 +110,18 @@ export class AssistantChatComponent {
         this.scrollToBottom();
       }
     });
+  }
+
+  cancelRequest(): void {
+    if (!this.isSending()) return;
+    this.activeSub?.unsubscribe();
+    this.activeSub = null;
+    this.isSending.set(false);
+    this.messages.update(list => [
+      ...list,
+      { role: 'assistant', text: this.translate.instant('chat.cancelled') }
+    ]);
+    this.scrollToBottom();
   }
 
   openEstate(id: number): void {

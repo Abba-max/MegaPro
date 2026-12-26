@@ -45,7 +45,12 @@
       </div>
 
       <div class="ac-turn" *ngIf="isSending()">
-        <div class="ac-bubble typing">{{ 'chat.thinking' | translate }}</div>
+        <div class="ac-bubble typing" style="display:flex;align-items:center;gap:0.6rem;">
+          <span>{{ 'chat.thinking' | translate }}</span>
+          <button type="button" (click)="cancelRequest()" style="border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;border-radius:6px;padding:0.15rem 0.45rem;font-size:0.72rem;cursor:pointer;">
+            {{ 'chat.cancel' | translate }}
+          </button>
+        </div>
       </div>
     </div>
 
@@ -63,8 +68,11 @@
         [placeholder]="'chat.placeholder' | translate"
         autocomplete="off"
       />
-      <button type="submit" class="ac-send" [disabled]="!inputText.trim() || isSending()" aria-label="Envoyer">
+      <button *ngIf="!isSending()" type="submit" class="ac-send" [disabled]="!inputText.trim()" aria-label="Envoyer">
         <lucide-icon [img]="SendIcon" class="ico-15"></lucide-icon>
+      </button>
+      <button *ngIf="isSending()" type="button" class="ac-send" (click)="cancelRequest()" [title]="'chat.cancel' | translate" aria-label="Annuler" style="background:#DC2626;">
+        <lucide-icon [img]="StopIcon" class="ico-14"></lucide-icon>
       </button>
     </form>
   </div>
