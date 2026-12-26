@@ -611,7 +611,9 @@
             <p class="why-subtitle">{{ 'testimonials.subtitle' | translate }}</p>
             <div class="testimonials-grid">
                 <div class="testimonial-card">
-                    <div class="testimonial-stars"><span *ngFor="let s of [1,2,3,4,5]">⭐</span></div>
+                    <div class="testimonial-stars">
+                        <lucide-icon *ngFor="let s of [1,2,3,4,5]" [img]="StarIcon" class="t-star-ico"></lucide-icon>
+                    </div>
                     <p class="testimonial-text">{{ 'testimonials.t1_text' | translate }}</p>
                     <div class="testimonial-author">
                         <div class="author-avatar">AK</div>
@@ -621,11 +623,13 @@
                         </div>
                     </div>
                 </div>
-                <div class="testimonial-card featured">
-                    <div class="testimonial-stars"><span *ngFor="let s of [1,2,3,4,5]">⭐</span></div>
+                <div class="testimonial-card">
+                    <div class="testimonial-stars">
+                        <lucide-icon *ngFor="let s of [1,2,3,4,5]" [img]="StarIcon" class="t-star-ico"></lucide-icon>
+                    </div>
                     <p class="testimonial-text">{{ 'testimonials.t2_text' | translate }}</p>
                     <div class="testimonial-author">
-                        <div class="author-avatar green-av">CM</div>
+                        <div class="author-avatar">CM</div>
                         <div>
                             <div class="author-name">{{ 'testimonials.t2_name' | translate }}</div>
                             <div class="author-role">{{ 'testimonials.t2_role' | translate }}</div>
@@ -633,10 +637,12 @@
                     </div>
                 </div>
                 <div class="testimonial-card">
-                    <div class="testimonial-stars"><span *ngFor="let s of [1,2,3,4,5]">⭐</span></div>
+                    <div class="testimonial-stars">
+                        <lucide-icon *ngFor="let s of [1,2,3,4,5]" [img]="StarIcon" class="t-star-ico"></lucide-icon>
+                    </div>
                     <p class="testimonial-text">{{ 'testimonials.t3_text' | translate }}</p>
                     <div class="testimonial-author">
-                        <div class="author-avatar orange-av">BN</div>
+                        <div class="author-avatar">BN</div>
                         <div>
                             <div class="author-name">{{ 'testimonials.t3_name' | translate }}</div>
                             <div class="author-role">{{ 'testimonials.t3_role' | translate }}</div>
@@ -657,7 +663,6 @@
                     [class.open]="faq.open" role="button" tabindex="0"
                     (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
                     <div class="faq-card-header">
-                        <div class="faq-card-icon"><span>?</span></div>
                         <span class="faq-card-question">{{ faq.question }}</span>
                         <span class="faq-toggle-icon" [class.open]="faq.open">+</span>
                     </div>
