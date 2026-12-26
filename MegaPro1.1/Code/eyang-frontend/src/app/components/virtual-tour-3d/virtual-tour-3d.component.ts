@@ -7,7 +7,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import {
   LucideAngularModule, X, RotateCw, ZoomIn, ZoomOut, Box, Eye, Bed,
   CheckCircle, ChevronLeft, ChevronRight, ChevronUp, ChevronDown,
-  ChevronsLeft, ChevronsRight, List, Navigation, Flag
+  ChevronsLeft, ChevronsRight, List, Navigation, Flag, Maximize2
 } from 'lucide-angular';
 
 export type CubeFaceKey = 'front' | 'back' | 'left' | 'right' | 'up' | 'down';
@@ -69,6 +69,7 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
   @Output() reserveSlot = new EventEmitter<any>();
 
   @ViewChild('glCanvas') glCanvasRef?: ElementRef<HTMLCanvasElement>;
+  @ViewChild('vtModal') vtModalRef?: ElementRef<HTMLElement>;
 
   readonly XIcon = X;
   readonly RotateIcon = RotateCw;
@@ -87,17 +88,24 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
   readonly ListIcon = List;
   readonly NavIcon = Navigation;
   readonly FlagIcon = Flag;
+  readonly FullscreenIcon = Maximize2;
 
   mode: '360' | '3d' = '360';
   activeSceneIdx = 0;
   activePhotoIdx = 0;
   showSceneDrawer = false;
   visitedHistory: number[] = [];
+  isTransitioning = false;
 
-  // 360 Spherical / Cubemap camera state (degrees)
+  // 360 Spherical / Cubemap camera state (degrees) with Kuula/Matterport smooth inertia
   yaw = 0;
   pitch = 0;
   fov = 75; // 40..100
+  private targetYaw = 0;
+  private targetPitch = 0;
+  private targetFov = 75;
+  private velYaw = 0;
+  private velPitch = 0;
   autoRotate = false;
   webglSupported = true;
   webglReady = false;
@@ -235,6 +243,12 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
       this.yaw = 0;
       this.pitch = 0;
       this.fov = 75;
+      this.targetYaw = 0;
+      this.targetPitch = 0;
+      this.targetFov = 75;
+      this.velYaw = 0;
+      this.velPitch = 0;
+      this.isTransitioning = false;
       this.loadedSceneKey = '';
       setTimeout(() => this.initLoop(), 30);
     } else {
@@ -265,13 +279,42 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     }
     this.yaw = 0;
     this.pitch = 0;
+    this.targetYaw = 0;
+    this.targetPitch = 0;
+    this.fov = 88;
+    this.targetFov = 75;
+    this.velYaw = 0;
+    this.velPitch = 0;
     this.loadedSceneKey = '';
     this.loadSceneTextures();
   }
 
-  goToSceneById(sceneId: string): void {
+  goToSceneById(sceneId: string, hotspot?: TourHotspot): void {
     const idx = this.activeScenes.findIndex(s => s.id === sceneId);
-    if (idx >= 0) this.selectScene(idx, true);
+    if (idx < 0) return;
+    if (hotspot) {
+      // Matterport-style dolly-zoom walk toward the doorway before crossfading
+      this.targetYaw = hotspot.yaw;
+      this.targetPitch = hotspot.pitch;
+      this.targetFov = 38;
+      this.isTransitioning = true;
+      setTimeout(() => {
+        this.selectScene(idx, true);
+        setTimeout(() => { this.isTransitioning = false; }, 180);
+      }, 280);
+    } else {
+      this.selectScene(idx, true);
+    }
+  }
+
+  toggleFullscreen(): void {
+    const el = this.vtModalRef?.nativeElement;
+    if (!el) return;
+    if (!document.fullscreenElement) {
+      el.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
   }
 
   goBackScene(): void {
@@ -294,21 +337,23 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
   }
 
   lookDirection(yaw: number, pitch: number): void {
-    this.yaw = yaw;
-    this.pitch = pitch;
+    this.targetYaw = yaw;
+    this.targetPitch = pitch;
+    this.velYaw = 0;
+    this.velPitch = 0;
   }
 
   nudgeCamera(dYaw: number, dPitch: number): void {
-    this.yaw = (this.yaw + dYaw) % 360;
-    this.pitch = Math.max(-85, Math.min(85, this.pitch + dPitch));
+    this.targetYaw = this.targetYaw + dYaw;
+    this.targetPitch = Math.max(-85, Math.min(85, this.targetPitch + dPitch));
   }
 
   zoomIn(): void {
-    this.fov = Math.max(40, this.fov - 8);
+    this.targetFov = Math.max(38, this.targetFov - 9);
   }
 
   zoomOut(): void {
-    this.fov = Math.min(100, this.fov + 8);
+    this.targetFov = Math.min(100, this.targetFov + 9);
   }
 
   setCubeAngle(rx: number, ry: number): void {
@@ -318,6 +363,8 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
 
   onPointerDown(e: PointerEvent): void {
     this.isDragging = true;
+    this.velYaw = 0;
+    this.velPitch = 0;
     this.lastX = e.clientX;
     this.lastY = e.clientY;
   }
@@ -330,8 +377,14 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     this.lastY = e.clientY;
 
     if (this.mode === '360') {
-      this.yaw = (this.yaw - dx * 0.25) % 360;
-      this.pitch = Math.max(-85, Math.min(85, this.pitch + dy * 0.2));
+      const stepY = -dx * 0.24;
+      const stepP = dy * 0.18;
+      this.yaw += stepY;
+      this.pitch = Math.max(-85, Math.min(85, this.pitch + stepP));
+      this.targetYaw = this.yaw;
+      this.targetPitch = this.pitch;
+      this.velYaw = stepY * 0.65;
+      this.velPitch = stepP * 0.65;
     } else if (this.sub3dView === 'cube' && this.hasDirectionalViews) {
       this.cubeRotY = this.cubeRotY + dx * 0.45;
       this.cubeRotX = Math.max(-45, Math.min(25, this.cubeRotX - dy * 0.3));
@@ -377,8 +430,20 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
           return;
         }
         if (this.autoRotate && !this.isDragging) {
-          this.yaw = (this.yaw + 0.16) % 360;
+          this.targetYaw += 0.14;
         }
+        if (!this.isDragging) {
+          if (Math.abs(this.velYaw) > 0.01 || Math.abs(this.velPitch) > 0.01) {
+            this.targetYaw += this.velYaw;
+            this.targetPitch = Math.max(-85, Math.min(85, this.targetPitch + this.velPitch));
+            this.velYaw *= 0.9;
+            this.velPitch *= 0.9;
+          }
+          // Smooth camera glide (Kuula / Matterport feel)
+          this.yaw += (this.targetYaw - this.yaw) * 0.16;
+          this.pitch += (this.targetPitch - this.pitch) * 0.16;
+        }
+        this.fov += (this.targetFov - this.fov) * 0.18;
         this.renderWebGL();
         this.animId = requestAnimationFrame(tick);
       };

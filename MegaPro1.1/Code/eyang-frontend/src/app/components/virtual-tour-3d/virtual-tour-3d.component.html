@@ -1,5 +1,5 @@
 <div class="vt-overlay" *ngIf="isOpen" (click)="close.emit()">
-  <div class="vt-modal" (click)="$event.stopPropagation()">
+  <div class="vt-modal" #vtModal (click)="$event.stopPropagation()">
     <!-- Header -->
     <div class="vt-head">
       <div class="vt-title-wrap">
@@ -22,9 +22,14 @@
         </button>
       </div>
 
-      <button type="button" class="vt-close" (click)="close.emit()" aria-label="Fermer">
-        <lucide-icon [img]="XIcon" class="w-5 h-5"></lucide-icon>
-      </button>
+      <div class="vt-head-right">
+        <button type="button" class="vt-close" (click)="toggleFullscreen()" title="Plein écran" aria-label="Plein écran">
+          <lucide-icon [img]="FullscreenIcon" class="w-4 h-4"></lucide-icon>
+        </button>
+        <button type="button" class="vt-close" (click)="close.emit()" aria-label="Fermer">
+          <lucide-icon [img]="XIcon" class="w-5 h-5"></lucide-icon>
+        </button>
+      </div>
     </div>
 
     <!-- MODE 1: STUDAPART-STYLE INTERACTIVE 360° WALKTHROUGH -->
@@ -59,7 +64,10 @@
             [style.transform]="'scale(' + (1 + (100 - fov) / 60) + ')'"
           ></div>
 
-          <!-- Interactive Scene-to-Scene Navigation Hotspots -->
+          <!-- Matterport Dolly-Zoom Transition Veil -->
+          <div class="vt-transition-veil" [class.active]="isTransitioning"></div>
+
+          <!-- Interactive Scene-to-Scene Navigation Hotspots (Matterport Floor Ring Style) -->
           <ng-container *ngFor="let ph of projectedHotspots">
             <button
               *ngIf="ph.visible"
@@ -68,10 +76,10 @@
               [style.left.%]="ph.xPercent"
               [style.top.%]="ph.yPercent"
               (pointerdown)="$event.stopPropagation()"
-              (click)="goToSceneById(ph.hotspot.targetSceneId)"
+              (click)="goToSceneById(ph.hotspot.targetSceneId, ph.hotspot)"
             >
-              <span class="vt-hs-chev">
-                <lucide-icon [img]="UpIcon" class="w-4 h-4"></lucide-icon>
+              <span class="vt-hs-ring">
+                <span class="vt-hs-dot"></span>
               </span>
               <span class="vt-hs-label">{{ ph.hotspot.label }}</span>
             </button>
