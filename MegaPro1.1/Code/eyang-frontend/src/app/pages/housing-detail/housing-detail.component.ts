@@ -9,12 +9,13 @@ import {
   LayoutDashboard, Wifi, Zap, Droplets, Utensils, Calendar,
   MessageSquare, Send, X, Images, Loader, CheckCircle, XCircle, AlertCircle,
   Heart, Tv, Thermometer, Phone, Info, Tag, Gift, Package, CheckSquare,
-  ParkingCircle, ShieldCheck, Video, Sparkles, Dribbble, Droplet
+  ParkingCircle, ShieldCheck, Video, Sparkles, Dribbble, Droplet, Box
 } from 'lucide-angular';
 import { EstateService, Estate, Review, Conversation, RoomCategory, PhysicalRoom, AverageRating, getAbsoluteUrl, Supplement, EstateCharacteristic, RecommendedEstate } from '../../services/estate.service';
 import { AuthService, User } from '../../services/auth.service';
 import { ActivityTrackerService } from '../../services/activity-tracker.service';
 import { RoomGalleryComponent } from '../../components/room-gallery/room-gallery.component';
+import { VirtualTour3dComponent } from '../../components/virtual-tour-3d/virtual-tour-3d.component';
 export interface Toast {
   id: number;
   type: 'success' | 'error' | 'warning' | 'info';
@@ -24,7 +25,7 @@ export interface Toast {
 @Component({
   selector: 'app-housing-detail',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, RouterModule, FormsModule, TranslateModule, RoomGalleryComponent],
+  imports: [CommonModule, LucideAngularModule, RouterModule, FormsModule, TranslateModule, RoomGalleryComponent, VirtualTour3dComponent],
   templateUrl: './housing-detail.component.html',
   styleUrl: './housing-detail.component.css'
 })
@@ -68,6 +69,10 @@ export class HousingDetailComponent implements OnInit {
   readonly SparklesIcon = Sparkles;
   readonly DribbbleIcon = Dribbble;
   readonly DropletIcon = Droplet;
+  readonly BoxIcon = Box;
+
+  showVirtualTour = false;
+  virtualTourMode: '360' | '3d' = '360';
 
   housing: Estate | null = null;
   recommendedEstates: RecommendedEstate[] = [];
@@ -729,6 +734,22 @@ export class HousingDetailComponent implements OnInit {
     const desc = this.housing?.description || '';
     if (this.descriptionExpanded || desc.length <= this.DESC_LIMIT) return desc;
     return desc.substring(0, this.DESC_LIMIT) + '...';
+  }
+
+  get allTourPhotos(): string[] {
+    const list = [...this.photos];
+    for (const rc of (this.housing?.room_categories || [])) {
+      for (const img of (rc.images || [])) {
+        const url = getAbsoluteUrl(img.image, 1200);
+        if (url && !list.includes(url)) list.push(url);
+      }
+    }
+    return list;
+  }
+
+  openVirtualTour(mode: '360' | '3d' = '360'): void {
+    this.virtualTourMode = mode;
+    this.showVirtualTour = true;
   }
 
   get savedBuildings(): any[] {

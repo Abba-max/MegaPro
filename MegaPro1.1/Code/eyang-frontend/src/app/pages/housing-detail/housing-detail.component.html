@@ -95,6 +95,19 @@
           <div class="gallery-place-badge" *ngIf="housing!.free > 0">
             {{ housing!.free }} {{ housing!.free > 1 ? ('detail.places_available' | translate) : ('detail.place_available' | translate) }}
           </div>
+
+          <!-- Studapart-style 360° & 3D Virtual Tour Overlay -->
+          <div class="gallery-3d-actions" (click)="$event.stopPropagation()">
+            <button type="button" class="tour-360-circle" *ngIf="allTourPhotos.length > 0" (click)="openVirtualTour('360')">
+              <span class="tour-360-sub">Visite</span>
+              <span class="tour-360-pill">360°</span>
+              <span class="tour-360-sub">cliquez ici</span>
+            </button>
+            <button type="button" class="tour-3d-btn" *ngIf="savedBuildings.length > 0" (click)="openVirtualTour('3d')">
+              <lucide-icon [img]="BoxIcon" class="w-4 h-4"></lucide-icon>
+              <span>Vue 3D Bâtiment</span>
+            </button>
+          </div>
         </div>
         <div class="gallery-thumbs" *ngIf="photos.length > 1">
           <div class="gallery-thumb" *ngFor="let photo of photos; let i = index"
@@ -103,6 +116,20 @@
           </div>
         </div>
       </div>
+
+      <!-- ══ STUDAPART STICKY SECTION TABS ══ -->
+      <nav class="sp-detail-tabs" aria-label="Sections du logement">
+        <div class="sp-tabs-left">
+          <button type="button" class="sp-tab" (click)="scrollToSection('sec-overview')">Description</button>
+          <button type="button" class="sp-tab" (click)="scrollToSection('section-room-categories')">Logements</button>
+          <button type="button" class="sp-tab" (click)="scrollToSection('section-disposition')">Plan des chambres</button>
+          <button type="button" class="sp-tab" (click)="scrollToSection('section-amenities')">Équipements</button>
+          <button type="button" class="sp-tab" (click)="scrollToSection('section-reviews')">Avis</button>
+        </div>
+        <button type="button" class="sp-tabs-cta" (click)="scrollToSection('section-disposition')">
+          Voir les chambres
+        </button>
+      </nav>
 
       <!-- ══ MAIN CONTENT LAYOUT ══ -->
       <div class="detail-layout">
@@ -785,8 +812,32 @@
           </div>
         </div>
 
+        <!-- Protection des locataires (Studapart-style trust card) -->
+        <div class="sp-trust-card">
+          <h4>Protection des locataires</h4>
+          <ul>
+            <li>
+              <lucide-icon [img]="SecurityIcon" class="w-4 h-4 sp-trust-ico"></lucide-icon>
+              <span>Cité &amp; bailleur vérifiés</span>
+            </li>
+            <li>
+              <lucide-icon [img]="CheckCircleIcon" class="w-4 h-4 sp-trust-ico"></lucide-icon>
+              <span>Aucun montant débité avant validation</span>
+            </li>
+          </ul>
+        </div>
       </div>
       <!-- end detail-layout -->
+
+      <!-- ══ 360° & 3D VIRTUAL TOUR MODAL ══ -->
+      <app-virtual-tour-3d
+        [isOpen]="showVirtualTour"
+        [estateName]="housing!.name"
+        [photos]="allTourPhotos"
+        [buildingDispositions]="savedBuildings"
+        (close)="showVirtualTour = false"
+        (reserveSlot)="inspectRoomSlot($event)"
+      ></app-virtual-tour-3d>
 
       <!-- ══ LIGHTBOX ══ -->
       <div class="lightbox-overlay fade-in" *ngIf="showLightbox" (click)="closeLightbox()">
