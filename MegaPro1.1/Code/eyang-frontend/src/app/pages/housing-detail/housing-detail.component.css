@@ -3077,3 +3077,55 @@ detail-card-title {
     margin-top: auto;
   }
 }
+
+/* ── Minimalistic alternatives when full ── */
+.rec-alt-box {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid #E2E8F0;
+}
+.rec-alt-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #475569;
+  margin-bottom: 0.55rem;
+}
+.rec-alt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.rec-alt-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  background: #F8FAFC;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.rec-alt-item:hover {
+  border-color: #0F172A;
+  background: #FFFFFF;
+}
+.rec-alt-item strong {
+  display: block;
+  font-size: 0.84rem;
+  color: #0F172A;
+}
+.rec-alt-meta {
+  font-size: 0.74rem;
+  color: #475569;
+  margin-top: 0.12rem;
+}
+.rec-alt-reason {
+  display: block;
+  font-size: 0.7rem;
+  color: #059669;
+  margin-top: 0.12rem;
+}

@@ -1995,3 +1995,71 @@ def admin_banned_words_view(request):
         except BannedWord.DoesNotExist:
             return Response({'error': 'Mot introuvable.'}, status=404)
 
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def recommendations_view(request):
+    """
+    Recommend available estates/rooms based on a target estate (when full)
+    and/or the customer's learned ActivityEvent habit profile.
+    """
+    from .recommendations import extract_user_habit_profile, score_and_recommend_estates
+
+    estate_id = request.query_params.get('estate_id')
+    room_cat_id = request.query_params.get('room_category_id')
+    session_key = request.query_params.get('session_key') or request.headers.get('X-Session-Key')
+    try:
+        limit = max(1, min(6, int(request.query_params.get('limit', 3))))
+    except (TypeError, ValueError):
+        limit = 3
+
+    target_estate = Estate.objects.filter(pk=estate_id).first() if estate_id else None
+    target_rc = RoomCategory.objects.filter(pk=room_cat_id).first() if room_cat_id else None
+    habit = extract_user_habit_profile(user=request.user, session_key=session_key)
+
+    recs = score_and_recommend_estates(
+        target_estate=target_estate,
+        target_room_category=target_rc,
+        exclude_estate_id=target_estate.id if target_estate else None,
+        habit_profile=habit,
+        limit=limit,
+        request=request,
+    )
+    return Response({
+        'recommendations': recs,
+        'learned_preferences': {
+            'locations': habit.get('preferred_locations', []),
+            'avg_budget': habit.get('avg_budget'),
+            'amenities': habit.get('preferred_amenities', []),
+            'room_types': habit.get('preferred_room_types', []),
+        },
+    })
+
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def chatbot_view(request):
+    """
+    Gemini-powered assistant that learns from customer activity, answers
+    platform/reservation questions, and recommends matching estates/rooms.
+    """
+    from .recommendations import ask_gemini_assistant
+
+    message = (request.data.get('message') or '').strip()
+    if not message:
+        return Response({'error': 'Le message est requis.'}, status=400)
+
+    session_key = request.data.get('session_key') or request.headers.get('X-Session-Key')
+    previous_interaction_id = request.data.get('previous_interaction_id') or None
+    history = request.data.get('history') or None
+
+    result = ask_gemini_assistant(
+        message=message,
+        user=request.user,
+        session_key=session_key,
+        previous_interaction_id=previous_interaction_id,
+        history=history,
+        request=request,
+    )
+    return Response(result)
+

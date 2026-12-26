@@ -1,0 +1,70 @@
+<div class="ac-wrap">
+  <button
+    *ngIf="!isOpen()"
+    type="button"
+    class="ac-fab"
+    (click)="toggle()"
+    aria-label="Ouvrir l'assistant"
+  >
+    <lucide-icon [img]="ChatIcon" class="ico-18"></lucide-icon>
+    <span>Assistant</span>
+  </button>
+
+  <div class="ac-panel" *ngIf="isOpen()">
+    <div class="ac-head">
+      <div class="ac-head-title">
+        <lucide-icon [img]="SparkIcon" class="ico-15"></lucide-icon>
+        <div>
+          <strong>Assistant Eyang Estate</strong>
+          <small>Conseils &amp; recommandations personnalisées</small>
+        </div>
+      </div>
+      <button type="button" class="ac-close" (click)="toggle()" aria-label="Fermer">
+        <lucide-icon [img]="CloseIcon" class="ico-16"></lucide-icon>
+      </button>
+    </div>
+
+    <div class="ac-body">
+      <div class="ac-turn" *ngFor="let m of messages()" [class.user]="m.role === 'user'">
+        <div class="ac-bubble">{{ m.text }}</div>
+
+        <div class="ac-recs" *ngIf="m.recommendations?.length">
+          <div class="ac-rec-card" *ngFor="let r of m.recommendations" (click)="openEstate(r.id)">
+            <div class="ac-rec-info">
+              <strong>{{ r.name }}</strong>
+              <span class="ac-rec-meta">
+                <lucide-icon [img]="PinIcon" class="ico-12"></lucide-icon>
+                {{ r.location }} · {{ r.min_price | number:'1.0-0' }} FCFA/mois · {{ r.available_rooms }} libre(s)
+              </span>
+              <small class="ac-rec-reason" *ngIf="r.reason">{{ r.reason }}</small>
+            </div>
+            <lucide-icon [img]="ArrowIcon" class="ico-14 ac-rec-arrow"></lucide-icon>
+          </div>
+        </div>
+      </div>
+
+      <div class="ac-turn" *ngIf="isSending()">
+        <div class="ac-bubble typing">Réflexion en cours...</div>
+      </div>
+    </div>
+
+    <div class="ac-prompts" *ngIf="messages().length <= 2">
+      <button type="button" class="ac-chip" *ngFor="let p of quickPrompts" (click)="sendQuick(p)">
+        {{ p }}
+      </button>
+    </div>
+
+    <form class="ac-foot" (ngSubmit)="send()">
+      <input
+        type="text"
+        name="chatInput"
+        [(ngModel)]="inputText"
+        placeholder="Budget, Wi-Fi, comment réserver..."
+        autocomplete="off"
+      />
+      <button type="submit" class="ac-send" [disabled]="!inputText.trim() || isSending()" aria-label="Envoyer">
+        <lucide-icon [img]="SendIcon" class="ico-15"></lucide-icon>
+      </button>
+    </form>
+  </div>
+</div>

@@ -9,6 +9,32 @@ export interface EstateImage { id: number; image: string; }
 
 export interface RoomImage { id: number; image: string; caption: string; room_category: number; }
 
+export interface RecommendedEstate {
+  id: number;
+  name: string;
+  location: string;
+  distance: number;
+  rating: string;
+  image: string | null;
+  min_price: number;
+  available_rooms: number;
+  matching_room_category?: { id: number; name: string; price: number; available_rooms: number } | null;
+  amenities?: string[];
+  reason: string;
+}
+
+export interface ChatbotResponse {
+  reply: string;
+  recommendations: RecommendedEstate[];
+  interaction_id?: string | null;
+  learned_preferences?: {
+    locations?: string[];
+    avg_budget?: number | null;
+    amenities?: string[];
+    room_types?: string[];
+  };
+}
+
 // ── Equipment & Supplement interfaces ─────────────────────────────────────────
 
 export interface Equipment {
@@ -1056,6 +1082,32 @@ export class EstateService {
 
   deleteEstateCharacteristic(estateId: number, characteristicId: number): Observable<void> {
     return this.http.delete<void>(`${this.BASE}/estates/${estateId}/characteristics/${characteristicId}/`);
+  }
+
+  // ── Recommendations & Gemini Chatbot ────────────────────────────────
+  getRecommendations(params?: {
+    estate_id?: number;
+    room_category_id?: number;
+    session_key?: string;
+    limit?: number;
+  }): Observable<{ recommendations: RecommendedEstate[]; learned_preferences?: any }> {
+    let p = new HttpParams();
+    if (params?.estate_id) p = p.set('estate_id', String(params.estate_id));
+    if (params?.room_category_id) p = p.set('room_category_id', String(params.room_category_id));
+    if (params?.session_key) p = p.set('session_key', params.session_key);
+    if (params?.limit) p = p.set('limit', String(params.limit));
+    return this.http.get<{ recommendations: RecommendedEstate[]; learned_preferences?: any }>(
+      `${this.BASE}/recommendations/`,
+      { params: p }
+    );
+  }
+
+  askChatbot(payload: {
+    message: string;
+    session_key?: string;
+    previous_interaction_id?: string | null;
+  }): Observable<ChatbotResponse> {
+    return this.http.post<ChatbotResponse>(`${this.BASE}/chatbot/`, payload);
   }
 
   // ── Static helpers ───────────────────────────────────────────────────

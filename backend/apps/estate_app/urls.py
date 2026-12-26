@@ -34,6 +34,8 @@ from .api_views import (
     admin_system_logs_view,
     admin_audit_logs_view,
     admin_banned_words_view,
+    recommendations_view,
+    chatbot_view,
     # Payment APIs import (Temporarily disabled)
     # initiate_payment_view,
     # cinetpay_notify_view,
@@ -115,6 +117,10 @@ urlpatterns = [
     # path('api/payments/initiate/<int:order_id>/',  initiate_payment_view, name='payment-initiate'),
     # path('api/payments/notify/',                   cinetpay_notify_view,  name='payment-notify'),
     # path('api/payments/status/<str:transaction_id>/', payment_status_view, name='payment-status'),
+
+    # ── Recommendations & Gemini Chatbot ──────────────────────────────────
+    path('api/recommendations/',        recommendations_view,       name='recommendations'),
+    path('api/chatbot/',                chatbot_view,               name='chatbot'),
 
     # ── Health Check ──────────────────────────────────────────────────────
     path('api/health/', health_check, name='health-check'),

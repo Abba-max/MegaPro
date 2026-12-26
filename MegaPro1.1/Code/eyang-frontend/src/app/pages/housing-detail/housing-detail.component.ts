@@ -11,7 +11,7 @@ import {
   Heart, Tv, Thermometer, Phone, Info, Tag, Gift, Package, CheckSquare,
   ParkingCircle, ShieldCheck, Video, Sparkles, Dribbble, Droplet
 } from 'lucide-angular';
-import { EstateService, Estate, Review, Conversation, RoomCategory, PhysicalRoom, AverageRating, getAbsoluteUrl, Supplement, EstateCharacteristic } from '../../services/estate.service';
+import { EstateService, Estate, Review, Conversation, RoomCategory, PhysicalRoom, AverageRating, getAbsoluteUrl, Supplement, EstateCharacteristic, RecommendedEstate } from '../../services/estate.service';
 import { AuthService, User } from '../../services/auth.service';
 import { ActivityTrackerService } from '../../services/activity-tracker.service';
 import { RoomGalleryComponent } from '../../components/room-gallery/room-gallery.component';
@@ -70,6 +70,7 @@ export class HousingDetailComponent implements OnInit {
   readonly DropletIcon = Droplet;
 
   housing: Estate | null = null;
+  recommendedEstates: RecommendedEstate[] = [];
   hosingEquipmentsWithIcons: { name: string; icon: any; color: string; colorKey: string }[] = [];
   photos: string[] = [];
   reviews: Review[] = [];
@@ -193,13 +194,18 @@ export class HousingDetailComponent implements OnInit {
         this.contactForm.name = u.name || '';
       }
     });
-    const id = this.route.snapshot.paramMap.get('id');
-    if (id) {
-      this.loadEstate(Number(id));
-      this.loadReviews(Number(id));
-      this.loadSupplementsAndCharacteristics(Number(id));
-      this.initDates();
-    }
+    this.route.paramMap.subscribe(params => {
+      const id = params.get('id');
+      if (id) {
+        this.recommendedEstates = [];
+        this.selectedRoom = null;
+        this.selectedRoomCategory = null;
+        this.loadEstate(Number(id));
+        this.loadReviews(Number(id));
+        this.loadSupplementsAndCharacteristics(Number(id));
+        this.initDates();
+      }
+    });
   }
 
   // ── Toast helpers ─────────────────────────────────────────
@@ -228,6 +234,9 @@ export class HousingDetailComponent implements OnInit {
         if (available.length === 1) {
           this.selectedRoomCategory = available[0];
         }
+        if (data.free === 0 || available.length === 0) {
+          this.loadRecommendations(data.id, this.selectedRoomCategory?.id);
+        }
       },
       error: () => {
         this.errorMessage = this.translate.instant('admin.error_load');
@@ -236,6 +245,25 @@ export class HousingDetailComponent implements OnInit {
       }
     });
   }
+  loadRecommendations(estateId: number, roomCategoryId?: number): void {
+    const sessionKey = localStorage.getItem('eyang_session_key') || undefined;
+    this.estateService.getRecommendations({
+      estate_id: estateId,
+      room_category_id: roomCategoryId,
+      session_key: sessionKey,
+      limit: 3,
+    }).subscribe({
+      next: (res) => {
+        this.recommendedEstates = res.recommendations || [];
+      }
+    });
+  }
+
+  openRecommendedEstate(id: number): void {
+    this.router.navigate(['/housing', id]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   toggleRoomEquipment(roomCategoryId: number): void {
     if (this.expandedRoomEquipmentIds.has(roomCategoryId)) {
       this.expandedRoomEquipmentIds.delete(roomCategoryId);
@@ -1120,6 +1148,9 @@ export class HousingDetailComponent implements OnInit {
       },
       error: (err) => {
         this.isSubmitting = false;
+        if (err.error?.error === 'FULL' && this.housing) {
+          this.loadRecommendations(this.housing.id, this.selectedRoomCategory?.id);
+        }
         const first = Object.values(err.error ?? {}).flat()[0];
         const msg = typeof first === 'string' ? first : 'Erreur lors de la réservation. Veuillez réessayer.';
         this.showToast(msg, 'error');

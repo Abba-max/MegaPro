@@ -742,6 +742,21 @@
                 <lucide-icon [img]="MessageIcon" class="icon-sm"></lucide-icon>
                 Contacter le bailleur
               </button>
+
+              <!-- Minimalistic recommendations when estate/rooms are full -->
+              <div class="rec-alt-box" *ngIf="(housing!.free === 0 || recommendedEstates.length > 0) && recommendedEstates.length > 0">
+                <div class="rec-alt-title">Cité complète — Alternatives disponibles</div>
+                <div class="rec-alt-list">
+                  <div class="rec-alt-item" *ngFor="let rec of recommendedEstates" (click)="openRecommendedEstate(rec.id)">
+                    <div>
+                      <strong>{{ rec.name }}</strong>
+                      <div class="rec-alt-meta">{{ rec.location }} · {{ rec.min_price | number:'1.0-0' }} FCFA/mois · {{ rec.available_rooms }} libre(s)</div>
+                      <small class="rec-alt-reason" *ngIf="rec.reason">{{ rec.reason }}</small>
+                    </div>
+                    <lucide-icon [img]="ChevronRightIcon" class="icon-sm"></lucide-icon>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
