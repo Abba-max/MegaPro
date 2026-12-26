@@ -2360,3 +2360,18 @@
   background: #F07C10 !important;
   color: #FFFFFF !important;
 }
+
+:host-context([data-theme="dark"]) .hero-search-bar {
+  background: #111827 !important;
+  border: 1px solid #334155 !important;
+}
+
+:host-context([data-theme="dark"]) .hero-search-bar input {
+  background: transparent !important;
+  color: #F8FAFC !important;
+}
+
+:host-context([data-theme="dark"]) .hero-search-btn {
+  background: #F07C10 !important;
+  color: #FFFFFF !important;
+}

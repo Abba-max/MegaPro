@@ -982,17 +982,10 @@ lucide-icon svg {
 
 :root[data-theme="dark"] .search-box,
 :root[data-theme="dark"] .hero-search-box,
+:root[data-theme="dark"] .hero-search-bar,
 :root[data-theme="dark"] .search-bar {
   background: #111827 !important;
   border: 1px solid #334155 !important;
-}
-
-:root[data-theme="dark"] .search-box input,
-:root[data-theme="dark"] .hero-search-box input,
-:root[data-theme="dark"] .search-bar input {
-  background: transparent !important;
-  border: none !important;
-  color: #F8FAFC !important;
 }
 
 :root[data-theme="dark"] .card,
@@ -1076,6 +1069,16 @@ lucide-icon svg {
   background-color: #0F172A !important;
   border-color: #334155 !important;
   color: #F1F5F9 !important;
+}
+
+:root[data-theme="dark"] .search-box input,
+:root[data-theme="dark"] .hero-search-box input,
+:root[data-theme="dark"] .hero-search-bar input,
+:root[data-theme="dark"] .search-bar input {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  color: #F8FAFC !important;
 }
 
 :root[data-theme="dark"] input::placeholder,

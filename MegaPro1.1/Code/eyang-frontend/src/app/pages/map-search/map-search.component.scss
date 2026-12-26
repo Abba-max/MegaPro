@@ -36,6 +36,21 @@
   color: var(--ms-ink);
 }
 
+:host-context([data-theme="dark"]) {
+  --ms-bg:        #0B1120;
+  --ms-surface:   #111827;
+  --ms-border:    #1E293B;
+  --ms-forest:    #34D399;
+  --ms-forest-m:  #10B981;
+  --ms-forest-l:  #1E293B;
+  --ms-terra:     #F07C10;
+  --ms-terra-l:   rgba(240, 124, 16, 0.16);
+  --ms-ink:       #F8FAFC;
+  --ms-ink-m:     #CBD5E1;
+  --ms-ink-l:     #94A3B8;
+  --ms-white:     #0F172A;
+}
+
 /* ── Root shell ──────────────────────────────────────────────────────────── */
 .ms {
   display:        flex;
