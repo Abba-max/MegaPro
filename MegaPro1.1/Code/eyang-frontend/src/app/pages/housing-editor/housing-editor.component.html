@@ -1304,33 +1304,57 @@
               </ng-template>
             </div>
 
-            <!-- Navigation Hotspots Configurator (Works for both Cubemap & Equirectangular) -->
-            <div class="sb-hotspots-box mt-12">
-              <strong>Points de passage depuis « {{ asc.name }} »</strong>
-              <div class="sb-hs-controls mt-8">
-                <select [(ngModel)]="newHotspotTargetId">
-                  <option value="">Aller vers quel espace ?...</option>
-                  <option *ngFor="let opt of tour3dConfig.scenes" [value]="opt.id" [disabled]="opt.id === asc.id">{{ opt.name }}</option>
-                </select>
-                <select [(ngModel)]="newHotspotFace">
-                  <option *ngFor="let cf of cubeFaceSlots" [value]="cf.key">Direction : {{ cf.label }}</option>
-                </select>
-                <input type="text" [(ngModel)]="newHotspotLabel" placeholder="Libellé (ex : Entrer dans le couloir)" />
-                <button type="button" class="btn-outline-sm" (click)="addDirectionalHotspot(asc)">+ Ajouter passage</button>
+            <!-- Navigation Hotspots Configurator (Simple From -> Direction -> To -> Label) -->
+            <div class="sb-hotspots-box mt-14">
+              <strong>Parcours &amp; Directions (De où → Direction → Vers où → Libellé)</strong>
+              <p class="sec-p">Configurez facilement comment le visiteur se déplace d’un espace à l’autre.</p>
+              <div class="sb-route-form mt-8">
+                <div class="fld">
+                  <label>De où</label>
+                  <select [(ngModel)]="newHotspotFromId">
+                    <option value="">{{ asc.name }} (actuel)</option>
+                    <option *ngFor="let opt of tour3dConfig.scenes" [value]="opt.id">{{ opt.name }}</option>
+                  </select>
+                </div>
+                <div class="fld">
+                  <label>Direction</label>
+                  <select [(ngModel)]="newHotspotFace">
+                    <option *ngFor="let cf of cubeFaceSlots" [value]="cf.key">{{ cf.label }}</option>
+                  </select>
+                </div>
+                <div class="fld">
+                  <label>Vers où</label>
+                  <select [(ngModel)]="newHotspotTargetId">
+                    <option value="">Choisir destination...</option>
+                    <option *ngFor="let opt of tour3dConfig.scenes" [value]="opt.id">{{ opt.name }}</option>
+                  </select>
+                </div>
+                <div class="fld">
+                  <label>Libellé affiché</label>
+                  <input type="text" [(ngModel)]="newHotspotLabel" placeholder="Ex : Entrer dans le couloir" />
+                </div>
+                <button type="button" class="btn-primary btn-route-add" (click)="addDirectionalHotspot(asc)">+ Ajouter</button>
               </div>
-              <div class="sb-hs-list mt-8" *ngIf="asc.hotspots.length > 0">
-                <span class="sb-hs-chip" *ngFor="let hs of asc.hotspots; let hi = index">
-                  <span>{{ hs.label }} ({{ hs.yaw }}°, {{ hs.pitch }}°)</span>
-                  <button type="button" (click)="removeSceneHotspot(asc, hi)">×</button>
-                </span>
+
+              <div class="sb-routes-list mt-10" *ngIf="allTourRoutes.length > 0">
+                <div class="sb-route-row" *ngFor="let rt of allTourRoutes">
+                  <span class="sbr-from">{{ rt.fromScene.name }}</span>
+                  <span class="sbr-arrow">→</span>
+                  <span class="sbr-dir">{{ rt.dirLabel }}</span>
+                  <span class="sbr-arrow">→</span>
+                  <span class="sbr-to">{{ rt.targetName }}</span>
+                  <span class="sbr-lbl">« {{ rt.hs.label }} »</span>
+                  <button type="button" class="sbr-del" (click)="removeSceneHotspot(rt.fromScene, rt.hsIndex)" title="Supprimer">×</button>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 2. Directional 3D Building Facades -->
-        <p class="sec-p mb-10 mt-14">Façades du bâtiment pour la maquette 3D (avant, arrière, côtés) :</p>
-        <div class="tour-views-grid">
+        <!-- 2. Optional Exterior Building Facades -->
+        <details class="mt-14 ext-facades-details" *ngIf="tour3dConfig.show_3d">
+          <summary>Optionnel : Façades extérieures du bâtiment (Vue maquette 3D)</summary>
+          <div class="tour-views-grid mt-10">
           <div class="tv-slot" *ngFor="let slot of tourViewSlots">
             <div class="tv-slot-head">
               <strong>{{ slot.label }}</strong>
@@ -1349,6 +1373,7 @@
             </ng-template>
           </div>
         </div>
+        </details>
 
         <div class="fld mt-12">
           <label>Lien visite virtuelle externe 360° (optionnel — Matterport, Kuula, etc.)</label>

@@ -84,6 +84,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     { key: 'down', label: 'Bas (Down)', yaw: 0, pitch: -65 }
   ];
   activeEditorSceneId: string | null = null;
+  newHotspotFromId = '';
   newHotspotTargetId = '';
   newHotspotLabel = '';
   newHotspotFace: CubeFaceKey = 'front';
@@ -590,14 +591,20 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
   }
 
   addDirectionalHotspot(sc: TourScene): void {
-    if (!this.newHotspotTargetId) {
-      this.showNotice('error', 'Sélectionnez d’abord la destination (Hall, Couloir, Chambre...).');
+    const fromId = this.newHotspotFromId || sc?.id;
+    const fromScene = this.tour3dConfig.scenes.find(s => s.id === fromId) || sc;
+    if (!fromScene || !this.newHotspotTargetId) {
+      this.showNotice('error', 'Choisissez la position de départ et la destination.');
+      return;
+    }
+    if (fromScene.id === this.newHotspotTargetId) {
+      this.showNotice('error', 'La destination doit être différente de la position de départ.');
       return;
     }
     const slot = this.cubeFaceSlots.find(f => f.key === this.newHotspotFace) || this.cubeFaceSlots[0];
     const targetScene = this.tour3dConfig.scenes.find(s => s.id === this.newHotspotTargetId);
-    const label = this.newHotspotLabel.trim() || (targetScene ? `Aller à : ${targetScene.name}` : 'Continuer');
-    sc.hotspots.push({
+    const label = this.newHotspotLabel.trim() || (targetScene ? `Aller vers : ${targetScene.name}` : 'Continuer');
+    fromScene.hotspots.push({
       id: `hs-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       targetSceneId: this.newHotspotTargetId,
       label,
@@ -605,6 +612,33 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       pitch: slot.pitch
     });
     this.newHotspotLabel = '';
+  }
+
+  directionLabelFromYawPitch(yaw: number, pitch: number): string {
+    if (pitch >= 45) return 'Haut (Up)';
+    if (pitch <= -45) return 'Bas (Down)';
+    const norm = ((yaw % 360) + 360) % 360;
+    if (norm >= 45 && norm < 135) return 'Droite (Right)';
+    if (norm >= 135 && norm < 225) return 'Arrière (Back)';
+    if (norm >= 225 && norm < 315) return 'Gauche (Left)';
+    return 'Avant (Front)';
+  }
+
+  get allTourRoutes(): { fromScene: TourScene; hs: TourHotspot; hsIndex: number; targetName: string; dirLabel: string }[] {
+    const out: { fromScene: TourScene; hs: TourHotspot; hsIndex: number; targetName: string; dirLabel: string }[] = [];
+    for (const sc of this.tour3dConfig.scenes) {
+      sc.hotspots.forEach((hs, idx) => {
+        const tgt = this.tour3dConfig.scenes.find(x => x.id === hs.targetSceneId);
+        out.push({
+          fromScene: sc,
+          hs,
+          hsIndex: idx,
+          targetName: tgt?.name || 'Espace supprimé',
+          dirLabel: this.directionLabelFromYawPitch(hs.yaw, hs.pitch)
+        });
+      });
+    }
+    return out;
   }
 
   placeHotspotOnFace(sc: TourScene, face: CubeFaceKey, event: MouseEvent): void {
