@@ -9,6 +9,12 @@
     --radius-md: 12px;
 }
 
+:host-context([data-theme="dark"]) {
+    --border-color: #1E293B;
+    --text-main: #F8FAFC;
+    --text-muted: #94A3B8;
+}
+
 /* ── Page Header ───────────────────────────────────────────── */
 .page-header { margin-bottom: 2rem; }
 .page-title { font-size: 2rem; font-weight: 800; color: var(--primary); letter-spacing: -0.02em; }
@@ -22,7 +28,7 @@
     background: var(--card-bg); border: 1px solid var(--border-color);
     border-radius: 20px; box-shadow: var(--shadow-sm); overflow: hidden;
 }
-.card-header { padding: 1.5rem 2rem; border-bottom: 1px solid var(--border-color); background: #FAFAF9; }
+.card-header { padding: 1.5rem 2rem; border-bottom: 1px solid var(--border-color); background: var(--bg-subtle); }
 .card-title { font-size: 1.125rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.25rem; }
 .card-subtitle { font-size: 0.875rem; color: var(--text-muted); }
 .card-body { padding: 2rem; }

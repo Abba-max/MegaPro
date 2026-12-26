@@ -12,6 +12,15 @@
     overflow: hidden;
 }
 
+:host-context([data-theme="dark"]) {
+    --auth-bg-gradient: linear-gradient(135deg, #0B1120 0%, #0F172A 50%, #111827 100%);
+    --auth-card-bg: #111827;
+    --auth-border: #1E293B;
+    --auth-text: #F8FAFC;
+    --auth-text-muted: #94A3B8;
+    --auth-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
+}
+
 .auth-page-wrapper {
     min-height: 100vh;
     display: flex;

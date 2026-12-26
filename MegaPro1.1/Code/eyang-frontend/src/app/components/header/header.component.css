@@ -278,6 +278,41 @@
     color: #111827;
 }
 
+:host-context([data-theme="dark"]) .connexion-link { color: #E2E8F0; }
+:host-context([data-theme="dark"]) .connexion-link:hover { background: #1E293B; color: #F8FAFC; }
+:host-context([data-theme="dark"]) .user-dropdown,
+:host-context([data-theme="dark"]) .notif-panel,
+:host-context([data-theme="dark"]) .mobile-drawer,
+:host-context([data-theme="dark"]) .modal-card {
+    background: #111827 !important;
+    border-color: #1E293B !important;
+    color: #E2E8F0 !important;
+}
+:host-context([data-theme="dark"]) .dropdown-item,
+:host-context([data-theme="dark"]) .mobile-nav-link,
+:host-context([data-theme="dark"]) .notif-title,
+:host-context([data-theme="dark"]) .modal-title,
+:host-context([data-theme="dark"]) .form-label {
+    color: #E2E8F0 !important;
+}
+:host-context([data-theme="dark"]) .dropdown-item:hover,
+:host-context([data-theme="dark"]) .mobile-nav-link:hover,
+:host-context([data-theme="dark"]) .notif-item:hover {
+    background: #1E293B !important;
+    color: #F8FAFC !important;
+}
+:host-context([data-theme="dark"]) .dropdown-email,
+:host-context([data-theme="dark"]) .notif-empty,
+:host-context([data-theme="dark"]) .modal-subtitle {
+    color: #94A3B8 !important;
+}
+:host-context([data-theme="dark"]) .dropdown-divider,
+:host-context([data-theme="dark"]) .notif-header,
+:host-context([data-theme="dark"]) .mobile-user-banner {
+    border-color: #1E293B !important;
+    background: #0F172A !important;
+}
+
 .btn-primary,
 .btn.btn-primary {
     background: linear-gradient(135deg, #2563EB, #1D4ED8);

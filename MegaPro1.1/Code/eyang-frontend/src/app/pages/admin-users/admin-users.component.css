@@ -11,6 +11,12 @@
     --radius-md: 12px;
 }
 
+:host-context([data-theme="dark"]) {
+    --border-color: #1E293B;
+    --text-main: #F8FAFC;
+    --text-muted: #94A3B8;
+}
+
 /* ── Page Header ───────────────────────────────────────────── */
 .page-header { margin-bottom: 2rem; }
 .page-title { font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; color: var(--text-main); letter-spacing: -0.02em; }

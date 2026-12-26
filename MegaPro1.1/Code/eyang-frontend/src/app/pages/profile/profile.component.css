@@ -29,6 +29,23 @@
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
+:host-context([data-theme="dark"]) {
+  --prof-surface: #111827;
+  --prof-surface-subtle: #0F172A;
+  --prof-border: #334155;
+  --prof-border-soft: #1E293B;
+  --prof-ink: #F8FAFC;
+  --prof-ink-secondary: #E2E8F0;
+  --prof-ink-muted: #94A3B8;
+  --prof-brand: #F07C10;
+  --prof-brand-hover: #D96B08;
+  --prof-accent-bg: #1E293B;
+  --prof-success-bg: rgba(5, 150, 105, 0.16);
+  --prof-success-border: rgba(5, 150, 105, 0.4);
+  --prof-danger-bg: rgba(220, 38, 38, 0.16);
+  --prof-danger-border: rgba(220, 38, 38, 0.4);
+}
+
 @media (pointer: coarse) {
   :host {
     --target-size: 48px;
