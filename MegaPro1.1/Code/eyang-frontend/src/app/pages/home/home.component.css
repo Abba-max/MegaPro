@@ -1477,3 +1477,79 @@
   z-index: 5;
   pointer-events: none;
 }
+
+/* ── Minimalistic Recommended Strip ── */
+.rec-strip {
+  margin-bottom: 1.5rem;
+}
+.rec-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.65rem;
+}
+.rec-strip-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #0F172A;
+}
+.rec-strip-ico {
+  width: 15px;
+  height: 15px;
+  color: #059669;
+}
+.rec-strip-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+@media (max-width: 768px) {
+  .rec-strip-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.rec-mini-card {
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem;
+  background: #FFFFFF;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.rec-mini-card:hover {
+  border-color: #0F172A;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+.rec-mini-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.rec-mini-top strong {
+  font-size: 0.9rem;
+  color: #0F172A;
+}
+.rec-mini-free {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #065F46;
+  background: #ECFDF5;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.rec-mini-meta {
+  font-size: 0.78rem;
+  color: #475569;
+  margin-top: 0.25rem;
+}
+.rec-mini-reason {
+  display: block;
+  font-size: 0.72rem;
+  color: #059669;
+  margin-top: 0.2rem;
+}

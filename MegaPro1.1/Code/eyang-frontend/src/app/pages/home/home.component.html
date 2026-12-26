@@ -116,6 +116,26 @@
 </div>
 <div *ngIf="!isLoading && errorMessage" style="text-align:center;padding:2rem;color:#DC2626;">{{ errorMessage }}</div>
 
+<!-- Minimalistic personalized recommendations -->
+<div class="rec-strip" *ngIf="!isLoading && !errorMessage && recommendedEstates.length > 0">
+  <div class="rec-strip-head">
+    <span class="rec-strip-title">
+      <lucide-icon [img]="SparklesIcon" class="rec-strip-ico"></lucide-icon>
+      {{ filteredHousings.length === 0 ? 'Aucun résultat exact — Alternatives recommandées' : 'Recommandé pour vous' }}
+    </span>
+  </div>
+  <div class="rec-strip-grid">
+    <div class="rec-mini-card" *ngFor="let rec of recommendedEstates" [routerLink]="['/housing', rec.id]">
+      <div class="rec-mini-top">
+        <strong>{{ rec.name }}</strong>
+        <span class="rec-mini-free">{{ rec.available_rooms }} libre(s)</span>
+      </div>
+      <div class="rec-mini-meta">{{ rec.location }} · {{ rec.min_price | number:'1.0-0' }} FCFA/mois</div>
+      <small class="rec-mini-reason" *ngIf="rec.reason">{{ rec.reason }}</small>
+    </div>
+  </div>
+</div>
+
 <div class="listings-grid" *ngIf="!isLoading && !errorMessage">
     <div class="housing-card" *ngFor="let h of pagedHousings" [routerLink]="['/housing', h.id]">
 

@@ -13,7 +13,7 @@ import {
   Maximize2, Navigation, BedDouble, Bed, X, Users, ChevronDown,
   ParkingCircle, ShieldCheck, Droplet, Video, Sparkles, Dribbble, Gamepad2
 } from 'lucide-angular';
-import { EstateService, Estate, PlatformStats, getAbsoluteUrl } from '../../services/estate.service';
+import { EstateService, Estate, PlatformStats, getAbsoluteUrl, RecommendedEstate } from '../../services/estate.service';
 import { AuthService } from '../../services/auth.service';
 import { ActivityTrackerService } from '../../services/activity-tracker.service';
 
@@ -74,6 +74,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   allHousingsMaster: Estate[] = [];
   filteredHousings: Estate[] = [];
   pagedHousings: Estate[] = [];
+  recommendedEstates: RecommendedEstate[] = [];
   
   isLoading    = true;
   errorMessage = '';
@@ -199,6 +200,15 @@ export class HomeComponent implements OnInit, OnDestroy {
   /** Used in the footer copyright line */
   readonly currentYear = new Date().getFullYear();
 
+  loadRecommendations(): void {
+    const sessionKey = localStorage.getItem('eyang_session_key') || undefined;
+    this.estateService.getRecommendations({ session_key: sessionKey, limit: 3 }).subscribe({
+      next: (res) => {
+        this.recommendedEstates = res.recommendations || [];
+      }
+    });
+  }
+
   constructor(
     private estateService: EstateService,
     private authService: AuthService,
@@ -218,6 +228,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     this.loadEstates();
     this.loadStats();
+    this.loadRecommendations();
 
     const alreadyLoaded = this.translate.instant('faq.q1') !== 'faq.q1';
     if (alreadyLoaded) {
