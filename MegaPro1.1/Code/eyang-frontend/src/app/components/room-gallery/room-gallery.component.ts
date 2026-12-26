@@ -54,27 +54,30 @@ import { RoomImage } from '../../services/estate.service';
   styles: [`
     .gallery-overlay {
       position: fixed; inset: 0;
-      background: rgba(0, 0, 0, 0.9);
+      background: rgba(0, 0, 0, 0.92);
       backdrop-filter: blur(10px);
       display: flex; align-items: center; justify-content: center;
-      z-index: 3000; padding: 2rem;
+      z-index: 3000; padding: 1rem;
+      overflow-y: auto;
     }
     .gallery-content {
-      position: relative; width: 100%; max-width: 1000px;
-      display: flex; flex-direction: column; gap: 1.5rem;
-      align-items: center;
+      position: relative; width: 100%; max-width: 920px; max-height: 100%;
+      display: flex; flex-direction: column; gap: 0.75rem;
+      align-items: center; justify-content: center;
     }
     .close-btn {
-      position: absolute; top: -3rem; right: 0;
-      background: none; border: none; color: white;
-      cursor: pointer; padding: 0.5rem;
-      transition: transform 0.3s ease;
+      position: fixed; top: 1rem; right: 1rem;
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 50%; width: 40px; height: 40px;
+      display: flex; align-items: center; justify-content: center;
+      color: white; cursor: pointer; z-index: 30;
+      transition: transform 0.25s ease, background 0.2s ease;
     }
-    .close-btn:hover { transform: rotate(90deg); }
+    .close-btn:hover { transform: rotate(90deg); background: rgba(255, 255, 255, 0.26); }
 
     .main-image-container {
-      position: relative; width: 100%; aspect-ratio: 16 / 9;
-      background: #000; border-radius: 16px; overflow: hidden;
+      position: relative; width: 100%; height: min(64vh, 520px);
+      background: #000; border-radius: 14px; overflow: hidden;
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
     }

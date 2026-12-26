@@ -2414,7 +2414,11 @@
 
 .hero-section {
   overflow: visible !important;
-  z-index: 30;
+  z-index: 20;
+}
+
+.hero-section:focus-within {
+  z-index: 50;
 }
 
 .hero-content {
@@ -2424,7 +2428,7 @@
 
 .filter-bar-container {
   position: relative;
-  z-index: 10;
+  z-index: 40;
 }
 
 .hsd-item {

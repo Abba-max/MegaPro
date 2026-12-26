@@ -63,12 +63,12 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       panorama: string;
     };
   } = {
-    enabled: false,
-    show_360: false,
-    show_3d: false,
-    external_tour_url: '',
-    views: { front: '', back: '', left: '', right: '', interior: '', panorama: '' }
-  };
+      enabled: false,
+      show_360: false,
+      show_3d: false,
+      external_tour_url: '',
+      views: { front: '', back: '', left: '', right: '', interior: '', panorama: '' }
+    };
   readonly tourViewSlots: { key: 'front' | 'back' | 'left' | 'right' | 'interior' | 'panorama'; label: string; hint: string }[] = [
     { key: 'front', label: 'Façade avant (Front)', hint: 'Entrée principale' },
     { key: 'back', label: 'Façade arrière (Back)', hint: 'Vue arrière du bâtiment' },
@@ -531,7 +531,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
   get previewBuildingDispositions(): any[] {
     const drafts = this.rooms();
     const defaultPriceByKind = (kind: string): number => {
-      const match = drafts.find((d: EditableRoomDraft) => d.kind === kind);
+      const match = drafts.find((d: EditableRoomDraft) => d.linkedKind === kind);
       return Number(match?.price) || 0;
     };
 
@@ -539,7 +539,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       const floors = [...(b.floors || [])].reverse().map(fl => {
         const units = this.floorUnits(fl);
         const slots = units.map((u, ui) => {
-          const catMatch = drafts.find((d: EditableRoomDraft) => d.kind === u.kind);
+          const catMatch = drafts.find((d: EditableRoomDraft) => d.linkedKind === u.kind);
           const price = u.price != null ? Number(u.price) : defaultPriceByKind(u.kind);
           return {
             room: {
