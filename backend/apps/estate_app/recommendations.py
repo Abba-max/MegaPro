@@ -426,28 +426,31 @@ def score_and_recommend_estates(
     return [item[1] for item in scored[:limit]]
 
 
-def _build_catalog_context(limit: int = 18) -> str:
+def _build_catalog_context(limit: int = 25) -> str:
     """Compact summary of available published estates for Gemini grounding."""
-    estates = (
+    estates = list(
         Estate.objects
         .filter(status='published', is_verified=True)
         .prefetch_related('room_categories__physical_rooms')
         .order_by('-id')[:limit]
     )
-    lines = []
+    if not estates:
+        return 'Total cités publiées : 0. Aucune cité publiée pour le moment.'
+
+    lines = [f"Total cités publiées sur Eyang Estate : {len(estates)}."]
     for est in estates:
         avail = _estate_availability(est)
         ams = [lbl for key, lbl in AMENITY_KEYS if getattr(est, key, False)]
         cats_txt = ', '.join(
             f"{c['name']} ({int(c['price'])} FCFA/mois, {c['available_rooms']} libre(s))"
-            for c in avail['available_categories'][:4]
+            for c in avail['available_categories'][:6]
         ) or 'Complet actuellement'
         lines.append(
             f"- ID {est.id}: {est.name} | Quartier: {est.location} | Distance campus: {est.distance}m | "
             f"Note: {est.rating}/5 | Chambres libres: {avail['available_rooms']} | "
-            f"Équipements: {', '.join(ams[:5]) or 'Standard'} | Catégories: {cats_txt}"
+            f"Équipements: {', '.join(ams[:6]) or 'Standard'} | Catégories & prix: {cats_txt}"
         )
-    return '\n'.join(lines) if lines else 'Aucune cité publiée pour le moment.'
+    return '\n'.join(lines)
 
 
 def _wants_recommendations(message: str, explicit_prefs: Dict[str, Any]) -> bool:
@@ -670,28 +673,8 @@ def ask_gemini_assistant(
             f"Catalogue en direct des cités publiées :\n{catalog_ctx}"
         )
 
-        # 1. Try official google-genai SDK (Interactions API, then generate_content)
-        try:
-            from google import genai
-            client = genai.Client(api_key=api_key)
-            if hasattr(client, 'interactions'):
-                kwargs: Dict[str, Any] = {
-                    'model': 'gemini-helium',
-                    'system_instruction': system_instruction,
-                    'input': message,
-                }
-                if previous_interaction_id:
-                    kwargs['previous_interaction_id'] = previous_interaction_id
-                interaction = client.interactions.create(**kwargs)
-                if getattr(interaction, 'output_text', None):
-                    reply_text = interaction.output_text.strip()
-                    new_interaction_id = getattr(interaction, 'id', None)
-        except Exception as exc:
-            logger.warning("Gemini SDK call failed, trying REST fallback: %s", exc)
-
-        # 2. Zero-dependency REST fallback (works even if google-genai isn't rebuilt into container)
-        if not reply_text:
-            reply_text = _call_gemini_rest(api_key, system_instruction, message, history=history)
+        # Fast 8s REST call to Gemini (avoids long SDK hangs so the UI never times out)
+        reply_text = _call_gemini_rest(api_key, system_instruction, message, history=history)
 
     if not reply_text:
         reply_text = _fallback_assistant_reply(message, habit, recs, wants_recs=wants_recs)
