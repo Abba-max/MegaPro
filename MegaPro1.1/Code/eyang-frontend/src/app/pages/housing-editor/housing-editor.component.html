@@ -566,6 +566,10 @@
               <span><i class="lg-dot c"></i> Chambre</span>
               <span><i class="lg-dot s"></i> Studio</span>
               <span><i class="lg-dot d"></i> Double</span>
+              <button type="button" class="btn-outline-sm" (click)="openTourPreview('3d')" title="Prévisualiser en 3D interactive">
+                <lucide-icon [img]="BoxIcon" class="ico-14"></lucide-icon>
+                <span>Aperçu 3D</span>
+              </button>
             </div>
           </div>
 
@@ -1155,6 +1159,46 @@
       </div>
     </div>
 
+    <!-- 360° & 3D Virtual Tour Configuration -->
+    <div class="block">
+      <div class="row-between">
+        <div>
+          <h2 class="sec-h2">Visite 360° &amp; Vue 3D interactive</h2>
+          <p class="sec-p">La vue 3D est générée automatiquement depuis vos bâtiments et chambres (Étape 2), et la visite 360° depuis vos photos.</p>
+        </div>
+        <div class="gps-btns">
+          <button type="button" class="btn-outline-sm" (click)="openTourPreview('360')" [disabled]="previewTourPhotos.length === 0">
+            <lucide-icon [img]="EyeIcon" class="ico-14"></lucide-icon>
+            <span>Tester 360°</span>
+          </button>
+          <button type="button" class="btn-outline-sm" (click)="openTourPreview('3d')" [disabled]="previewBuildingDispositions.length === 0">
+            <lucide-icon [img]="BoxIcon" class="ico-14"></lucide-icon>
+            <span>Tester Vue 3D</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="checks-grid mt-12">
+        <label class="check-card" [class.on]="tour3dConfig.enabled">
+          <input type="checkbox" [(ngModel)]="tour3dConfig.enabled" />
+          <div><strong>Activer sur la fiche cité</strong><span>Affiche les boutons de visite sur la galerie</span></div>
+        </label>
+        <label class="check-card" [class.on]="tour3dConfig.show_360" *ngIf="tour3dConfig.enabled">
+          <input type="checkbox" [(ngModel)]="tour3dConfig.show_360" />
+          <div><strong>Visite 360° (Photos)</strong><span>Panorama interactif des photos de la cité</span></div>
+        </label>
+        <label class="check-card" [class.on]="tour3dConfig.show_3d" *ngIf="tour3dConfig.enabled">
+          <input type="checkbox" [(ngModel)]="tour3dConfig.show_3d" />
+          <div><strong>Vue 3D Bâtiment</strong><span>Maquette isométrique des étages et chambres</span></div>
+        </label>
+      </div>
+
+      <div class="fld mt-12" *ngIf="tour3dConfig.enabled">
+        <label>Lien visite virtuelle externe (optionnel — Matterport, Kuula, etc.)</label>
+        <input type="url" [(ngModel)]="tour3dConfig.external_tour_url" placeholder="https://... (laissez vide pour utiliser la visite 360° intégrée)" />
+      </div>
+    </div>
+
     <!-- Pre-Publish Readiness Checklist -->
     <div class="readiness-box">
       <h3 class="readiness-title">Vérification avant enregistrement</h3>
@@ -1187,5 +1231,15 @@
     </div>
 
   </section>
+
+  <!-- Live 360° & 3D Preview Modal -->
+  <app-virtual-tour-3d
+    [isOpen]="showTourPreview"
+    [initialMode]="tourPreviewMode"
+    [estateName]="name || 'Aperçu de la cité'"
+    [photos]="previewTourPhotos"
+    [buildingDispositions]="previewBuildingDispositions"
+    (close)="showTourPreview = false"
+  ></app-virtual-tour-3d>
 
 </div>

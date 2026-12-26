@@ -752,6 +752,20 @@ export class HousingDetailComponent implements OnInit {
     this.showVirtualTour = true;
   }
 
+  get floorDisposition(): any[] {
+    return this.getEstateFloorDisposition();
+  }
+
+  get tour3dConfig(): { enabled: boolean; show_360: boolean; show_3d: boolean; external_tour_url?: string } {
+    const cfg = this.housing?.custom_characteristics?.['tour_3d'];
+    return {
+      enabled: cfg?.enabled !== false,
+      show_360: cfg?.show_360 !== false,
+      show_3d: cfg?.show_3d !== false,
+      external_tour_url: cfg?.external_tour_url || ''
+    };
+  }
+
   get savedBuildings(): any[] {
     return this.housing?.custom_characteristics?.['buildings'] || [];
   }

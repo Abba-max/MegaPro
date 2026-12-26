@@ -8,8 +8,9 @@ import { attachMapTypeControl, SMOOTH_MAP_OPTIONS } from '../../utils/leaflet-la
 import {
   LucideAngularModule,
   ArrowLeft, Save, Plus, Trash2, Home, Building2, Upload,
-  LocateFixed, UserPlus, CheckCircle, AlertCircle, ChevronRight, Copy, Check, Sparkles
+  LocateFixed, UserPlus, CheckCircle, AlertCircle, ChevronRight, Copy, Check, Sparkles, Box, Eye
 } from 'lucide-angular';
+import { VirtualTour3dComponent } from '../../components/virtual-tour-3d/virtual-tour-3d.component';
 import {
   EstateService, EstateImage, AdminUser, Equipment, getAbsoluteUrl
 } from '../../services/estate.service';
@@ -25,7 +26,7 @@ import {
 @Component({
   selector: 'app-housing-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule, RouterModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule, RouterModule, VirtualTour3dComponent],
   templateUrl: './housing-editor.component.html',
   styleUrl: './housing-editor.component.css'
 })
@@ -45,6 +46,17 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
   readonly CopyIcon     = Copy;
   readonly CheckIcon    = Check;
   readonly SparklesIcon = Sparkles;
+  readonly BoxIcon      = Box;
+  readonly EyeIcon      = Eye;
+
+  tour3dConfig = {
+    enabled: true,
+    show_360: true,
+    show_3d: true,
+    external_tour_url: ''
+  };
+  showTourPreview = false;
+  tourPreviewMode: '360' | '3d' = '3d';
 
   readonly locationPresets = EYANG_LOCATION_PRESETS;
   readonly roomEquipmentPresets = [
@@ -298,6 +310,14 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
         custom_equipments: Array.isArray(cc.extra_perks.custom_equipments) ? [...cc.extra_perks.custom_equipments] : []
       };
     }
+    if (cc.tour_3d) {
+      this.tour3dConfig = {
+        enabled: cc.tour_3d.enabled !== false,
+        show_360: cc.tour_3d.show_360 !== false,
+        show_3d: cc.tour_3d.show_3d !== false,
+        external_tour_url: cc.tour_3d.external_tour_url || ''
+      };
+    }
 
     this.existingImages = [...(e.images || [])].map(img => ({
       ...img, image: getAbsoluteUrl(img.image, 500)
@@ -420,6 +440,72 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     const list = this.buildings();
     const idx = Math.min(this.activeBuildingIdx(), Math.max(0, list.length - 1));
     return list[idx];
+  }
+
+  openTourPreview(mode: '360' | '3d' = '3d'): void {
+    this.tourPreviewMode = mode;
+    this.showTourPreview = true;
+  }
+
+  get previewTourPhotos(): string[] {
+    const list: string[] = [];
+    for (const img of this.existingImages) {
+      if (img.image && !list.includes(img.image)) list.push(img.image);
+    }
+    for (const url of this.previewImages) {
+      if (url && !list.includes(url)) list.push(url);
+    }
+    for (const rd of this.rooms()) {
+      for (const img of (rd.existingImages || [])) {
+        if (img.image && !list.includes(img.image)) list.push(img.image);
+      }
+      for (const url of (rd.previewUrls || [])) {
+        if (url && !list.includes(url)) list.push(url);
+      }
+    }
+    return list;
+  }
+
+  get previewBuildingDispositions(): any[] {
+    const drafts = this.rooms();
+    const defaultPriceByKind = (kind: string): number => {
+      const match = drafts.find((d: EditableRoomDraft) => d.linkedKind === kind);
+      return Number(match?.price) || 0;
+    };
+
+    return this.buildings().map((b, bi) => {
+      const floors = [...(b.floors || [])].reverse().map(fl => {
+        const units = this.floorUnits(fl);
+        const slots = units.map((u, ui) => {
+          const catMatch = drafts.find((d: EditableRoomDraft) => d.linkedKind === u.kind);
+          const price = u.price != null ? Number(u.price) : defaultPriceByKind(u.kind);
+          return {
+            room: {
+              id: `${bi}-${fl.level}-${ui}-${u.uid}`,
+              room_number: u.name || `Ch. ${ui + 1}`,
+              status: u.status || 'AVAILABLE'
+            },
+            category: {
+              name: catMatch?.name || (u.kind === 'studio' ? 'Studio' : u.kind === 'double' ? 'Chambre Double' : 'Chambre Simple'),
+              price,
+              equipment: (catMatch?.equipments || []).map(eq => eq.name)
+            },
+            buildingName: b.name || `Bâtiment ${bi + 1}`,
+            floorLabel: fl.label || fl.shortLabel,
+            shortLabel: fl.shortLabel
+          };
+        });
+        return {
+          floorLabel: fl.label || fl.shortLabel,
+          shortLabel: fl.shortLabel,
+          slots
+        };
+      });
+      return {
+        buildingName: b.name || `Bâtiment ${bi + 1}`,
+        floors
+      };
+    });
   }
 
   addBuilding(): void {
@@ -1204,7 +1290,8 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
         buildings: this.buildings(),
         architecture_summary: totals,
         conditions: this.conditions,
-        extra_perks: this.extraPerks
+        extra_perks: this.extraPerks,
+        tour_3d: this.tour3dConfig
       },
       characteristics: this.selectedCharacteristics(),
       supplements: this.supplements().filter(s => s.name.trim().length > 0)

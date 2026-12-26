@@ -11,6 +11,7 @@ import { LucideAngularModule, X, RotateCw, ZoomIn, ZoomOut, Box, Eye, Bed, Check
 })
 export class VirtualTour3dComponent implements OnChanges, OnDestroy {
   @Input() isOpen = false;
+  @Input() initialMode: '360' | '3d' = '360';
   @Input() estateName = '';
   @Input() photos: string[] = [];
   @Input() buildingDispositions: any[] = [];
@@ -47,10 +48,14 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy {
 
   ngOnChanges(): void {
     if (this.isOpen) {
-      this.startAutoRotate();
-      if (!this.photos.length && this.buildingDispositions.length) {
+      this.mode = this.initialMode;
+      if (this.mode === '360' && !this.photos.length && this.buildingDispositions.length) {
         this.mode = '3d';
+      } else if (this.mode === '3d' && !this.buildingDispositions.length && this.photos.length) {
+        this.mode = '360';
       }
+      if (this.mode === '360') this.startAutoRotate();
+      else this.stopAutoRotate();
     } else {
       this.stopAutoRotate();
     }
