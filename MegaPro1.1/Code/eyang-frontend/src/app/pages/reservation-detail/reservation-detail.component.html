@@ -1,53 +1,63 @@
 <div class="rd-page">
-  <!-- Top Navigation & Actions -->
+  <!-- Top Bar -->
   <div class="rd-top">
     <button type="button" class="rd-back" (click)="goBack()">
       <lucide-icon [img]="BackIcon" class="w-4 h-4"></lucide-icon>
-      <span>Retour au tableau de bord</span>
+      <span>Mes réservations</span>
     </button>
 
     <div class="rd-actions" *ngIf="booking() as b">
-      <button type="button" class="rd-btn rd-btn-secondary" *ngIf="estate()?.id || snapshotEstate?.id" (click)="openEstate()">
-        <lucide-icon [img]="ExternalIcon" class="w-4 h-4"></lucide-icon>
+      <button type="button" class="rd-btn rd-btn-ghost" *ngIf="estate()?.id || snapshotEstate?.id" (click)="openEstate()">
         <span>Voir la cité</span>
-      </button>
-      <button type="button" class="rd-btn rd-btn-primary" *ngIf="canDownloadBill" (click)="downloadInvoice()">
-        <lucide-icon [img]="PrinterIcon" class="w-4 h-4"></lucide-icon>
-        <span>Télécharger la facture PDF</span>
+        <lucide-icon [img]="ExternalIcon" class="w-4 h-4"></lucide-icon>
       </button>
       <button type="button" class="rd-btn rd-btn-danger" *ngIf="canCancel" [disabled]="isCancelling()" (click)="cancelBooking()">
-        <lucide-icon [img]="XIcon" class="w-4 h-4"></lucide-icon>
-        <span>{{ isCancelling() ? 'Annulation...' : 'Annuler' }}</span>
+        <span>{{ isCancelling() ? 'Annulation...' : 'Annuler la réservation' }}</span>
       </button>
     </div>
   </div>
 
-  <!-- Notice Banner -->
+  <!-- Notice -->
   <div class="rd-notice" *ngIf="notice() as n" [class.is-err]="n.type === 'error'">
     {{ n.text }}
   </div>
 
   <!-- Skeleton Loading -->
-  <div class="rd-grid" *ngIf="isLoading()">
-    <div class="sk-card" *ngFor="let i of [1,2,3,4]">
-      <div class="sk-line lg sk-w-40 sk-shimmer"></div>
-      <div class="sk-line sk-w-80 sk-shimmer"></div>
-      <div class="sk-line sk-w-60 sk-shimmer"></div>
+  <div class="rd-layout" *ngIf="isLoading()">
+    <div class="rd-main">
+      <div class="sk-card">
+        <div class="sk-line lg sk-w-40 sk-shimmer"></div>
+        <div class="sk-line sk-w-80 sk-shimmer"></div>
+        <div class="sk-line sk-w-60 sk-shimmer"></div>
+      </div>
+    </div>
+    <div class="rd-aside">
+      <div class="sk-card">
+        <div class="sk-line lg sk-w-60 sk-shimmer"></div>
+        <div class="sk-line sk-w-80 sk-shimmer"></div>
+      </div>
     </div>
   </div>
 
-  <!-- Error State -->
-  <div class="rd-error-card" *ngIf="!isLoading() && errorMsg()">
+  <!-- Error -->
+  <div class="rd-error" *ngIf="!isLoading() && errorMsg()">
     <p>{{ errorMsg() }}</p>
     <button type="button" class="rd-btn rd-btn-primary" (click)="goBack()">Retour</button>
   </div>
 
   <!-- Main Content -->
   <ng-container *ngIf="!isLoading() && booking() as b">
-    <!-- Header Summary Card -->
-    <section class="rd-hero-card">
-      <div class="rd-hero-left">
-        <span class="rd-ref">Réservation #{{ b.id }}</span>
+    <header class="rd-header">
+      <div class="rd-header-title">
+        <div class="rd-header-meta">
+          <span>Réservation #{{ b.id }}</span>
+          <span class="rd-status" [ngClass]="statusClass(workflowStatus)">
+            {{ statusLabel(workflowStatus) }}
+          </span>
+          <span class="rd-handler" *ngIf="handlerName && workflowStatus === 'IN_TREATMENT'">
+            · Traitée par {{ handlerName }}
+          </span>
+        </div>
         <h1 class="rd-title">{{ estate()?.name || snapshotEstate?.name || b.estate_name || 'Résidence Eyang' }}</h1>
         <p class="rd-loc" *ngIf="estate()?.location || snapshotEstate?.location">
           <lucide-icon [img]="MapPinIcon" class="w-4 h-4"></lucide-icon>
@@ -55,151 +65,135 @@
           <span *ngIf="estate()?.distance">· {{ estate()?.distance }} m du campus</span>
         </p>
       </div>
-      <div class="rd-hero-right">
-        <span class="rd-status" [ngClass]="statusClass(workflowStatus)">
-          {{ statusLabel(workflowStatus) }}
-        </span>
-        <span class="rd-handler" *ngIf="handlerName && workflowStatus === 'IN_TREATMENT'">
-          Traitée par {{ handlerName }}
-        </span>
+    </header>
+
+    <div class="rd-layout">
+      <!-- Left Column: Room, Position, Equipment, Estate -->
+      <div class="rd-main">
+        <!-- Room & Position -->
+        <section class="rd-section">
+          <h2 class="rd-section-title">Chambre &amp; emplacement</h2>
+          <h3 class="rd-room-name">
+            {{ reservedRoomCategory?.name || snapshotRoom?.name || b.room_category_name || 'Chambre' }}
+          </h3>
+          <p class="rd-room-specs">
+            <span *ngIf="roomAny.occupancy_type">{{ roomAny.occupancy_type }}</span>
+            <span *ngIf="roomAny.size_m2">· {{ roomAny.size_m2 }} m²</span>
+            <span *ngIf="roomAny.capacity">· {{ roomAny.capacity }} pers.</span>
+          </p>
+
+          <dl class="rd-facts" *ngIf="roomPositionLabel">
+            <div class="rd-fact-row">
+              <dt>Emplacement attribué</dt>
+              <dd>{{ roomPositionLabel }}</dd>
+            </div>
+          </dl>
+
+          <p class="rd-desc" *ngIf="reservedRoomCategory?.description || snapshotRoom?.description">
+            {{ reservedRoomCategory?.description || snapshotRoom?.description }}
+          </p>
+
+          <div class="rd-checklist" *ngIf="roomEquipmentsList.length">
+            <div class="rd-check-item" *ngFor="let eq of roomEquipmentsList">
+              <lucide-icon [img]="CheckIcon" class="w-4 h-4 rd-check-ico"></lucide-icon>
+              <span>{{ eq }}</span>
+            </div>
+          </div>
+
+          <div class="rd-gallery" *ngIf="roomPhotos.length">
+            <img
+              *ngFor="let url of roomPhotos"
+              [src]="url"
+              alt="Photo chambre"
+              (click)="lightboxUrl.set(url)"
+            />
+          </div>
+        </section>
+
+        <!-- Estate & Facilities -->
+        <section class="rd-section">
+          <h2 class="rd-section-title">La résidence &amp; ses équipements</h2>
+          <p class="rd-desc" *ngIf="estate()?.description">
+            {{ estate()?.description }}
+          </p>
+
+          <div class="rd-checklist" *ngIf="estateEquipmentsList.length">
+            <div class="rd-check-item" *ngFor="let eq of estateEquipmentsList">
+              <lucide-icon [img]="CheckIcon" class="w-4 h-4 rd-check-ico"></lucide-icon>
+              <span>{{ eq }}</span>
+            </div>
+          </div>
+
+          <dl class="rd-facts" *ngIf="characteristics().length">
+            <div class="rd-fact-row" *ngFor="let c of characteristics()">
+              <dt>{{ charName(c) }}</dt>
+              <dd>{{ charDesc(c) || 'Inclus' }}</dd>
+            </div>
+          </dl>
+
+          <div class="rd-gallery" *ngIf="estatePhotos.length">
+            <img
+              *ngFor="let url of estatePhotos"
+              [src]="url"
+              alt="Photo cité"
+              (click)="lightboxUrl.set(url)"
+            />
+          </div>
+        </section>
       </div>
-    </section>
 
-    <div class="rd-grid">
-      <!-- 1. Dates & Preferences -->
-      <section class="rd-card">
-        <h2 class="rd-card-title">
-          <lucide-icon [img]="CalendarIcon" class="w-4 h-4"></lucide-icon>
-          <span>Dates &amp; Modalités</span>
-        </h2>
-        <div class="rd-kv-list">
-          <div class="rd-kv">
-            <span>Date d'arrivée</span>
-            <strong>{{ b.check_in | date:'dd MMM yyyy' }}</strong>
+      <!-- Right Column: Sticky Booking & Price Summary -->
+      <aside class="rd-aside">
+        <div class="rd-summary-card">
+          <div class="rd-price-head">
+            <span class="rd-total-amount">{{ (b.total_price || 0) | number:'1.0-0' }} FCFA</span>
+            <span class="rd-total-sub">Total de la réservation</span>
           </div>
-          <div class="rd-kv">
-            <span>Date de départ</span>
-            <strong>{{ b.check_out ? (b.check_out | date:'dd MMM yyyy') : '—' }}</strong>
+
+          <div class="rd-summary-group">
+            <div class="rd-row">
+              <span>Arrivée</span>
+              <strong>{{ b.check_in | date:'dd MMM yyyy' }}</strong>
+            </div>
+            <div class="rd-row">
+              <span>Départ</span>
+              <strong>{{ b.check_out ? (b.check_out | date:'dd MMM yyyy') : '—' }}</strong>
+            </div>
+            <div class="rd-row">
+              <span>Durée</span>
+              <strong>{{ durationMonths }} mois</strong>
+            </div>
+            <div class="rd-row">
+              <span>Unités</span>
+              <strong>{{ bookingAny.quantity || 1 }}</strong>
+            </div>
+            <div class="rd-row" *ngFor="let item of parsedNoteItems">
+              <span>{{ item.label }}</span>
+              <strong>{{ item.value }}</strong>
+            </div>
           </div>
-          <div class="rd-kv">
-            <span>Durée estimée</span>
-            <strong>{{ durationMonths }} mois</strong>
+
+          <div class="rd-summary-group">
+            <div class="rd-row" *ngIf="reservedRoomCategory?.price || snapshotRoom?.price">
+              <span>Loyer mensuel</span>
+              <strong>{{ (reservedRoomCategory?.price || snapshotRoom?.price) | number:'1.0-0' }} FCFA</strong>
+            </div>
+            <div class="rd-row" *ngFor="let s of selectedSupplementsDetailed">
+              <span>{{ s.name }}</span>
+              <strong>{{ s.is_paid_service ? (s.price | number:'1.0-0') + ' FCFA' : 'Inclus' }}</strong>
+            </div>
+            <div class="rd-row" *ngIf="customInvoice?.caution_amount">
+              <span>Caution / Garantie</span>
+              <strong>{{ customInvoice.caution_amount | number:'1.0-0' }} FCFA</strong>
+            </div>
           </div>
-          <div class="rd-kv">
-            <span>Unités réservées</span>
-            <strong>{{ bookingAny.quantity || 1 }}</strong>
-          </div>
-          <div class="rd-kv" *ngFor="let item of parsedNoteItems">
-            <span>{{ item.label }}</span>
-            <strong>{{ item.value }}</strong>
-          </div>
+
+          <button type="button" class="rd-btn rd-btn-primary rd-btn-full" *ngIf="canDownloadBill" (click)="downloadInvoice()">
+            <lucide-icon [img]="PrinterIcon" class="w-4 h-4"></lucide-icon>
+            <span>Télécharger la facture PDF</span>
+          </button>
         </div>
-      </section>
-
-      <!-- 2. Price & Payment Breakdown -->
-      <section class="rd-card">
-        <h2 class="rd-card-title">
-          <lucide-icon [img]="DollarIcon" class="w-4 h-4"></lucide-icon>
-          <span>Tarification &amp; Paiement</span>
-        </h2>
-        <div class="rd-kv-list">
-          <div class="rd-kv" *ngIf="reservedRoomCategory?.price || snapshotRoom?.price">
-            <span>Loyer mensuel de base</span>
-            <strong>{{ (reservedRoomCategory?.price || snapshotRoom?.price) | number:'1.0-0' }} FCFA / mois</strong>
-          </div>
-          <div class="rd-kv" *ngFor="let s of selectedSupplementsDetailed">
-            <span>Supplément : {{ s.name }}</span>
-            <strong>{{ s.is_paid_service ? (s.price | number:'1.0-0') + ' FCFA' : 'Inclus' }}</strong>
-          </div>
-          <div class="rd-kv" *ngIf="customInvoice?.caution_amount">
-            <span>Caution / Garantie</span>
-            <strong>{{ customInvoice.caution_amount | number:'1.0-0' }} FCFA</strong>
-          </div>
-          <div class="rd-kv rd-kv-total">
-            <span>Total de la réservation</span>
-            <strong>{{ (b.total_price || 0) | number:'1.0-0' }} FCFA</strong>
-          </div>
-        </div>
-      </section>
-
-      <!-- 3. Room, Position & Equipment -->
-      <section class="rd-card rd-card-wide">
-        <h2 class="rd-card-title">
-          <lucide-icon [img]="BedIcon" class="w-4 h-4"></lucide-icon>
-          <span>Chambre, Position &amp; Équipements</span>
-        </h2>
-
-        <div class="rd-room-top">
-          <div>
-            <h3 class="rd-room-name">
-              {{ reservedRoomCategory?.name || snapshotRoom?.name || b.room_category_name || 'Chambre' }}
-            </h3>
-            <p class="rd-room-meta">
-              <span *ngIf="roomAny.occupancy_type">
-                {{ roomAny.occupancy_type }}
-              </span>
-              <span *ngIf="roomAny.size_m2">
-                · {{ roomAny.size_m2 }} m²
-              </span>
-              <span *ngIf="roomAny.capacity">
-                · Capacité {{ roomAny.capacity }} pers.
-              </span>
-            </p>
-            <p class="rd-position-pill" *ngIf="roomPositionLabel">
-              <lucide-icon [img]="LayersIcon" class="w-4 h-4"></lucide-icon>
-              <span>{{ roomPositionLabel }}</span>
-            </p>
-            <p class="rd-desc" *ngIf="reservedRoomCategory?.description || snapshotRoom?.description">
-              {{ reservedRoomCategory?.description || snapshotRoom?.description }}
-            </p>
-          </div>
-        </div>
-
-        <div class="rd-tags" *ngIf="roomEquipmentsList.length">
-          <span class="rd-tag" *ngFor="let eq of roomEquipmentsList">{{ eq }}</span>
-        </div>
-
-        <div class="rd-gallery" *ngIf="roomPhotos.length">
-          <img
-            *ngFor="let url of roomPhotos"
-            [src]="url"
-            alt="Photo chambre"
-            (click)="lightboxUrl.set(url)"
-          />
-        </div>
-      </section>
-
-      <!-- 4. Estate Characteristics, Equipment & Gallery -->
-      <section class="rd-card rd-card-wide">
-        <h2 class="rd-card-title">
-          <lucide-icon [img]="HomeIcon" class="w-4 h-4"></lucide-icon>
-          <span>Cité, Caractéristiques &amp; Services</span>
-        </h2>
-
-        <p class="rd-desc" *ngIf="estate()?.description">
-          {{ estate()?.description }}
-        </p>
-
-        <div class="rd-tags" *ngIf="estateEquipmentsList.length">
-          <span class="rd-tag" *ngFor="let eq of estateEquipmentsList">{{ eq }}</span>
-        </div>
-
-        <div class="rd-chars" *ngIf="characteristics().length">
-          <div class="rd-char-item" *ngFor="let c of characteristics()">
-            <strong>{{ charName(c) }}</strong>
-            <span *ngIf="charDesc(c)">{{ charDesc(c) }}</span>
-          </div>
-        </div>
-
-        <div class="rd-gallery" *ngIf="estatePhotos.length">
-          <img
-            *ngFor="let url of estatePhotos"
-            [src]="url"
-            alt="Photo cité"
-            (click)="lightboxUrl.set(url)"
-          />
-        </div>
-      </section>
+      </aside>
     </div>
   </ng-container>
 
