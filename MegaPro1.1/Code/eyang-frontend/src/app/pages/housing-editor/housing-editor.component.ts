@@ -84,6 +84,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     { key: 'down', label: 'Bas (Down)', yaw: 0, pitch: -65 }
   ];
   activeEditorSceneId: string | null = null;
+
   newHotspotFromId = '';
   newHotspotTargetId = '';
   newHotspotLabel = '';

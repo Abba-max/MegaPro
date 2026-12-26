@@ -827,3 +827,98 @@
   border-color: #F07C10;
   box-shadow: 0 0 0 6px rgba(240, 124, 16, 0.45), 0 10px 24px rgba(0, 0, 0, 0.55);
 }
+
+@media (max-width: 640px) {
+  .vt-overlay {
+    padding: 0;
+  }
+  .vt-modal {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: none;
+  }
+  .vt-head {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .vt-title-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .vt-title-wrap h2 {
+    font-size: 14.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vt-tabs {
+    order: 3;
+    width: 100%;
+  }
+  .vt-tab {
+    flex: 1;
+    justify-content: center;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .vt-compass {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    justify-content: center;
+    gap: 4px;
+  }
+  .vt-compass button {
+    padding: 3px 7px;
+    font-size: 10.5px;
+  }
+  .vt-hud-bar {
+    bottom: 10px;
+    max-width: calc(100% - 16px);
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 16px;
+    padding: 5px 8px;
+    gap: 4px;
+  }
+  .vt-hud-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .vt-hud-sep {
+    display: none;
+  }
+  .vt-drawer-btn {
+    left: 8px;
+    top: auto;
+    bottom: 68px;
+    transform: none;
+    width: 36px;
+    height: 36px;
+  }
+  .vt-scene-drawer {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    top: 46px;
+    bottom: 68px;
+  }
+  .vt-3d-hint {
+    font-size: 10.5px;
+    padding: 4px 9px;
+    max-width: calc(100% - 20px);
+    white-space: normal;
+    text-align: center;
+  }
+  .vt-cube {
+    width: 200px;
+    height: 160px;
+  }
+  .vt-face-front { transform: translateZ(100px); }
+  .vt-face-back  { transform: rotateY(180deg) translateZ(100px); }
+  .vt-face-right { transform: rotateY(90deg) translateZ(100px); }
+  .vt-face-left  { transform: rotateY(-90deg) translateZ(100px); }
+  .vt-face-top   { height: 200px; transform: rotateX(90deg) translateZ(100px); }
+}

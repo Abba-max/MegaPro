@@ -1200,3 +1200,25 @@
   font-weight: 700;
   color: var(--text-muted);
 }
+
+@media (max-width: 900px) {
+  .grid-3 { grid-template-columns: 1fr; }
+  .sb-route-form { grid-template-columns: 1fr 1fr; }
+  .btn-route-add { grid-column: 1 / -1; width: 100%; }
+}
+
+@media (max-width: 640px) {
+  .sb-route-form { grid-template-columns: 1fr; }
+  .tour-views-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tv-slot { padding: 8px; }
+  .tv-slot-preview, .tv-upload-btn { height: 88px; }
+  .sb-head, .row-between { flex-direction: column; align-items: stretch; }
+  .gps-btns { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+  .gps-btns > button { flex: 1 1 auto; justify-content: center; }
+  .sb-quick-adds { width: 100%; }
+  .sb-quick-adds > button { flex: 1 1 calc(50% - 6px); justify-content: center; }
+  .sbr-lbl { flex-basis: 100%; margin-left: 0; }
+  .sb-canvas img { height: 210px; }
+  .nav-foot { flex-direction: column-reverse; gap: 8px; }
+  .nav-foot > button { width: 100%; justify-content: center; }
+}
