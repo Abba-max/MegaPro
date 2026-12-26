@@ -115,6 +115,7 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
   private lastY = 0;
   private animId: number | null = null;
   private gl: WebGLRenderingContext | null = null;
+  private glCanvasEl: HTMLCanvasElement | null = null;
   private equirectProgram: WebGLProgram | null = null;
   private cubeProgram: WebGLProgram | null = null;
   private equirectTexture: WebGLTexture | null = null;
@@ -411,13 +412,15 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     const canvas = this.glCanvasRef?.nativeElement;
     if (!canvas) return;
 
-    if (!this.gl) {
+    if (!this.gl || this.glCanvasEl !== canvas) {
       const ctx = canvas.getContext('webgl') || (canvas.getContext('experimental-webgl') as WebGLRenderingContext | null);
       if (!ctx) {
         this.webglSupported = false;
         return;
       }
       this.gl = ctx;
+      this.glCanvasEl = canvas;
+      this.loadedSceneKey = '';
       this.setupWebGL(ctx);
     }
 
@@ -572,7 +575,9 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
   private loadEquirectTexture(url: string): void {
     if (!url || !this.gl || !this.equirectTexture) return;
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    if (url.startsWith('http') && typeof window !== 'undefined' && !url.startsWith(window.location.origin)) {
+      img.crossOrigin = 'anonymous';
+    }
     img.onload = () => {
       if (!this.gl || !this.equirectTexture) return;
       try {
@@ -589,36 +594,58 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     img.src = url;
   }
 
+  private createSquareFaceCanvas(size: number, fillCss: string, img?: HTMLImageElement): HTMLCanvasElement {
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    if (!ctx) return c;
+    ctx.fillStyle = fillCss;
+    ctx.fillRect(0, 0, size, size);
+    if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      const scale = Math.max(size / img.naturalWidth, size / img.naturalHeight);
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      ctx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+    }
+    return c;
+  }
+
   private loadCubemapFaces(faces: Partial<Record<CubeFaceKey, string>>): void {
     const gl = this.gl;
     if (!gl || !this.cubeTexture) return;
+    const FACE_SIZE = 512;
     const fallbackUrl = faces.front || faces.back || faces.left || faces.right || faces.up || faces.down || '';
-    const faceMap: { target: number; url: string; color: [number, number, number, number] }[] = [
-      { target: gl.TEXTURE_CUBE_MAP_POSITIVE_Z, url: faces.front || fallbackUrl, color: [30, 41, 59, 255] },
-      { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, url: faces.back || fallbackUrl,  color: [30, 41, 59, 255] },
-      { target: gl.TEXTURE_CUBE_MAP_POSITIVE_X, url: faces.right || fallbackUrl, color: [30, 41, 59, 255] },
-      { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_X, url: faces.left || fallbackUrl,  color: [30, 41, 59, 255] },
-      { target: gl.TEXTURE_CUBE_MAP_POSITIVE_Y, url: faces.up || '',             color: [226, 232, 240, 255] },
-      { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Y, url: faces.down || '',           color: [51, 65, 85, 255] }
+    const faceMap: { target: number; url: string; fill: string }[] = [
+      { target: gl.TEXTURE_CUBE_MAP_POSITIVE_Z, url: faces.front || fallbackUrl, fill: '#1E293B' },
+      { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, url: faces.back || fallbackUrl,  fill: '#1E293B' },
+      { target: gl.TEXTURE_CUBE_MAP_POSITIVE_X, url: faces.right || fallbackUrl, fill: '#1E293B' },
+      { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_X, url: faces.left || fallbackUrl,  fill: '#1E293B' },
+      { target: gl.TEXTURE_CUBE_MAP_POSITIVE_Y, url: faces.up || '',             fill: '#E2E8F0' },
+      { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Y, url: faces.down || '',           fill: '#334155' }
     ];
 
     gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.cubeTexture);
     for (const fm of faceMap) {
-      gl.texImage2D(fm.target, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(fm.color));
+      const ph = this.createSquareFaceCanvas(FACE_SIZE, fm.fill);
+      gl.texImage2D(fm.target, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ph);
     }
     this.webglReady = true;
 
     for (const fm of faceMap) {
       if (!fm.url) continue;
       const img = new Image();
-      img.crossOrigin = 'anonymous';
+      if (fm.url.startsWith('http') && typeof window !== 'undefined' && !fm.url.startsWith(window.location.origin)) {
+        img.crossOrigin = 'anonymous';
+      }
       img.onload = () => {
         if (!this.gl || !this.cubeTexture) return;
         try {
+          const sq = this.createSquareFaceCanvas(FACE_SIZE, fm.fill, img);
           this.gl.bindTexture(this.gl.TEXTURE_CUBE_MAP, this.cubeTexture);
-          this.gl.texImage2D(fm.target, 0, this.gl.RGBA, this.gl.RGBA, this.gl.UNSIGNED_BYTE, img);
+          this.gl.texImage2D(fm.target, 0, this.gl.RGBA, this.gl.RGBA, this.gl.UNSIGNED_BYTE, sq);
         } catch {
-          // Keep solid fallback for this face
+          // Keep square fallback for this face
         }
       };
       img.src = fm.url;
