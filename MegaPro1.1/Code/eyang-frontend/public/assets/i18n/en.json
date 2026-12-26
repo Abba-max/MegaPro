@@ -283,7 +283,18 @@
     "q5": "What if the housing does not match the listing?",
     "a5": "Contact our support team immediately. We will investigate any discrepancy.",
     "q6": "How do I create a landlord account?",
-    "a6": "Click 'Sign up' and select 'Owner' as your account type."
+    "a6": "Click 'Sign up' and select 'Owner' as your account type.",
+    "badge": "Help & Key Terms",
+    "search_ph": "Search a question (payment, deposit, landlord...)",
+    "terms_title": "Key terms explained",
+    "t1_term": "Security Deposit",
+    "t1_def": "Refundable guarantee held during your stay and returned at checkout subject to room inspection.",
+    "t2_term": "Installments (Tranches)",
+    "t2_def": "Option to split your rent across multiple scheduled payments as configured by the residence.",
+    "t3_term": "Floor-by-Floor Plan",
+    "t3_def": "Live building layout showing available, pending, and occupied rooms in real time.",
+    "t4_term": "PDF Invoice & Proof",
+    "t4_def": "Official reservation contract, cost breakdown, and proof code generated after approval."
   },
   "cta": {
     "title": "Ready to find your ideal housing?",

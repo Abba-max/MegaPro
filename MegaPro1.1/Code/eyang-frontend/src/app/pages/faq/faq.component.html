@@ -1,47 +1,85 @@
 <app-header [isPublic]="true"></app-header>
 
-<div class="faq-page">
+<main class="faq-page">
   <div class="faq-page-inner">
-    <div class="faq-hero">
-      <h1 class="faq-page-title">{{ 'faq.title' | translate }}</h1>
-      <p class="faq-page-sub">{{ 'faq.subtitle' | translate }}</p>
+    <div class="faq-split">
+      <!-- Left Column: Editorial Photo + Key Terms Explained -->
+      <aside class="faq-aside">
+        <div class="faq-halo-wrap">
+          <div class="faq-halo">
+            <img src="/assets/images/faq-student.jpg" [alt]="'faq.title' | translate" />
+          </div>
+        </div>
+
+        <div class="faq-terms-card">
+          <div class="faq-terms-head">
+            <lucide-icon [img]="BookOpen" class="w-4 h-4"></lucide-icon>
+            <span>{{ 'faq.terms_title' | translate }}</span>
+          </div>
+          <dl class="faq-terms-list">
+            <div class="faq-term-item" *ngFor="let k of termKeys">
+              <dt>{{ ('faq.t' + k + '_term') | translate }}</dt>
+              <dd>{{ ('faq.t' + k + '_def') | translate }}</dd>
+            </div>
+          </dl>
+        </div>
+      </aside>
+
+      <!-- Right Column: Header + Search + Accordion -->
+      <section class="faq-main">
+        <span class="faq-badge">{{ 'faq.badge' | translate }}</span>
+        <h1 class="faq-title">{{ 'faq.title' | translate }}</h1>
+        <p class="faq-subtitle">{{ 'faq.subtitle' | translate }}</p>
+
+        <div class="faq-search-wrap">
+          <lucide-icon [img]="Search" class="faq-search-icon w-4 h-4"></lucide-icon>
+          <input
+            type="search"
+            class="faq-search-input"
+            [(ngModel)]="searchQuery"
+            [placeholder]="'faq.search_ph' | translate"
+            [attr.aria-label]="'faq.search_ph' | translate"
+          />
+        </div>
+
+        <div class="faq-list">
+          <div
+            *ngFor="let item of filteredFaqs"
+            class="faq-item"
+            [class.is-open]="item.open"
+            [hidden]="searchQuery.trim() && !(
+              ((item.qKey | translate).toLowerCase().includes(searchQuery.trim().toLowerCase())) ||
+              ((item.aKey | translate).toLowerCase().includes(searchQuery.trim().toLowerCase()))
+            )"
+          >
+            <button type="button" class="faq-question" (click)="toggleFaq(item)">
+              <span>{{ item.qKey | translate }}</span>
+              <span class="faq-icon" aria-hidden="true">{{ item.open ? '−' : '+' }}</span>
+            </button>
+            <div class="faq-answer" *ngIf="item.open">
+              <p>{{ item.aKey | translate }}</p>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
 
-    <div class="faq-list">
-      <div
-        class="faq-item-card"
-        *ngFor="let faq of faqs; let i = index"
-        [class.open]="faq.open"
-        (click)="toggleFaq(i)"
-        role="button"
-        tabindex="0"
-        (keydown.enter)="toggleFaq(i)"
-      >
-        <div class="faq-q-row">
-          <span class="faq-q-text">{{ faq.question }}</span>
-          <span class="faq-q-toggle">{{ faq.open ? '−' : '+' }}</span>
-        </div>
-        <div class="faq-a-box" *ngIf="faq.open">
-          <p>{{ faq.answer }}</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="faq-cta-card">
-      <div>
-        <h2>{{ 'cta.title' | translate }}</h2>
-        <p>{{ 'cta.subtitle' | translate }}</p>
+    <!-- Bottom CTA Card -->
+    <section class="faq-cta-card">
+      <div class="faq-cta-text">
+        <h2>{{ 'faq.cta_title' | translate }}</h2>
+        <p>{{ 'faq.cta_sub' | translate }}</p>
       </div>
       <div class="faq-cta-actions">
-        <a routerLink="/contact" class="faq-btn-primary">
-          <lucide-icon [img]="MessageIcon" class="ico-16"></lucide-icon>
-          <span>{{ 'cta.contact_btn' | translate }}</span>
+        <a routerLink="/explore" class="faq-btn-primary">
+          <span>{{ 'faq.cta_btn' | translate }}</span>
+          <lucide-icon [img]="ArrowRight" class="w-4 h-4"></lucide-icon>
         </a>
-        <a routerLink="/" class="faq-btn-ghost">
-          <span>{{ 'cta.listings_btn' | translate }}</span>
-          <lucide-icon [img]="ArrowIcon" class="ico-16"></lucide-icon>
+        <a routerLink="/contact" class="faq-btn-secondary">
+          <lucide-icon [img]="MessageSquare" class="w-4 h-4"></lucide-icon>
+          <span>{{ 'faq.contact_btn' | translate }}</span>
         </a>
       </div>
-    </div>
+    </section>
   </div>
-</div>
+</main>

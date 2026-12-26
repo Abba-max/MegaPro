@@ -988,7 +988,18 @@
     "q5": "Que faire si le logement ne correspond pas à l'annonce ?",
     "a5": "Contactez immédiatement notre équipe d'assistance. Nous enquêterons sur toute anomalie.",
     "q6": "Comment créer un compte bailleur ?",
-    "a6": "Cliquez sur 'S'inscrire' et sélectionnez 'Bailleur' comme type de compte."
+    "a6": "Cliquez sur 'S'inscrire' et sélectionnez 'Bailleur' comme type de compte.",
+    "badge": "Aide & Conditions",
+    "search_ph": "Rechercher une question (paiement, caution, bailleur...)",
+    "terms_title": "Comprendre les termes clés",
+    "t1_term": "Caution / Garantie",
+    "t1_def": "Dépôt de garantie conservé pendant le séjour et restitué en fin de bail sous réserve de l'état des lieux.",
+    "t2_term": "Paiement par tranches",
+    "t2_def": "Possibilité de régler le loyer en plusieurs échéances selon les modalités acceptées par la cité.",
+    "t3_term": "Plan par étage",
+    "t3_def": "Vue réelle des bâtiments et niveaux indiquant les chambres libres, en attente ou déjà occupées.",
+    "t4_term": "Facture & Preuve PDF",
+    "t4_def": "Document officiel avec contrat et code de réservation généré après validation du dossier."
   },
   "cta": {
     "title": "Prêt à trouver votre logement idéal ?",
