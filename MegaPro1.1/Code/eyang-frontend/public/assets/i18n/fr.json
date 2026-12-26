@@ -999,7 +999,11 @@
     "t3_term": "Plan par étage",
     "t3_def": "Vue réelle des bâtiments et niveaux indiquant les chambres libres, en attente ou déjà occupées.",
     "t4_term": "Facture & Preuve PDF",
-    "t4_def": "Document officiel avec contrat et code de réservation généré après validation du dossier."
+    "t4_def": "Document officiel avec contrat et code de réservation généré après validation du dossier.",
+    "help_title": "Vous ne trouvez pas votre réponse ?",
+    "help_desc": "Notre équipe répond directement à vos questions sur les cités, les paiements ou les visites.",
+    "help_contact": "Écrire à l'équipe",
+    "help_explore": "Voir les logements"
   },
   "cta": {
     "title": "Prêt à trouver votre logement idéal ?",

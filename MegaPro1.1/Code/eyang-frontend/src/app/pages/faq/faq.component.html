@@ -3,13 +3,11 @@
 <main class="faq-page">
   <div class="faq-page-inner">
     <div class="faq-split">
-      <!-- Left Column: Editorial Photo + Key Terms Explained -->
+      <!-- Left Column: Editorial Portrait + Key Terms Explained -->
       <aside class="faq-aside">
-        <div class="faq-halo-wrap">
-          <div class="faq-halo">
-            <img src="/assets/images/faq-student.jpg" [alt]="'faq.title' | translate" />
-          </div>
-        </div>
+        <figure class="faq-photo-card">
+          <img src="/assets/images/faq-student.jpg" [alt]="'faq.title' | translate" />
+        </figure>
 
         <div class="faq-terms-card">
           <div class="faq-terms-head">
@@ -25,9 +23,8 @@
         </div>
       </aside>
 
-      <!-- Right Column: Header + Search + Accordion -->
+      <!-- Right Column: Title + Search + Accordion + Subtle Help Row -->
       <section class="faq-main">
-        <span class="faq-badge">{{ 'faq.badge' | translate }}</span>
         <h1 class="faq-title">{{ 'faq.title' | translate }}</h1>
         <p class="faq-subtitle">{{ 'faq.subtitle' | translate }}</p>
 
@@ -61,25 +58,24 @@
             </div>
           </div>
         </div>
+
+        <div class="faq-help-row">
+          <div class="faq-help-copy">
+            <strong>{{ 'faq.help_title' | translate }}</strong>
+            <p>{{ 'faq.help_desc' | translate }}</p>
+          </div>
+          <div class="faq-help-links">
+            <a routerLink="/contact" class="faq-link-primary">
+              <lucide-icon [img]="MessageSquare" class="w-4 h-4"></lucide-icon>
+              <span>{{ 'faq.help_contact' | translate }}</span>
+            </a>
+            <a routerLink="/" class="faq-link-secondary">
+              <span>{{ 'faq.help_explore' | translate }}</span>
+              <lucide-icon [img]="ArrowRight" class="w-4 h-4"></lucide-icon>
+            </a>
+          </div>
+        </div>
       </section>
     </div>
-
-    <!-- Bottom CTA Card -->
-    <section class="faq-cta-card">
-      <div class="faq-cta-text">
-        <h2>{{ 'faq.cta_title' | translate }}</h2>
-        <p>{{ 'faq.cta_sub' | translate }}</p>
-      </div>
-      <div class="faq-cta-actions">
-        <a routerLink="/explore" class="faq-btn-primary">
-          <span>{{ 'faq.cta_btn' | translate }}</span>
-          <lucide-icon [img]="ArrowRight" class="w-4 h-4"></lucide-icon>
-        </a>
-        <a routerLink="/contact" class="faq-btn-secondary">
-          <lucide-icon [img]="MessageSquare" class="w-4 h-4"></lucide-icon>
-          <span>{{ 'faq.contact_btn' | translate }}</span>
-        </a>
-      </div>
-    </section>
   </div>
 </main>

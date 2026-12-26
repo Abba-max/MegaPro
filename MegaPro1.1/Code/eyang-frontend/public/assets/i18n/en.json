@@ -294,7 +294,11 @@
     "t3_term": "Floor-by-Floor Plan",
     "t3_def": "Live building layout showing available, pending, and occupied rooms in real time.",
     "t4_term": "PDF Invoice & Proof",
-    "t4_def": "Official reservation contract, cost breakdown, and proof code generated after approval."
+    "t4_def": "Official reservation contract, cost breakdown, and proof code generated after approval.",
+    "help_title": "Can't find what you're looking for?",
+    "help_desc": "Our team answers your questions directly about residences, payments, or visits.",
+    "help_contact": "Contact our team",
+    "help_explore": "Browse residences"
   },
   "cta": {
     "title": "Ready to find your ideal housing?",
