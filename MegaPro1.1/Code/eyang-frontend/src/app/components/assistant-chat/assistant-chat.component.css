@@ -12,8 +12,8 @@
   gap: 0.45rem;
   padding: 0.65rem 1.05rem;
   border-radius: 999px;
-  border: 1px solid #0F172A;
-  background: #0F172A;
+  border: 1px solid #F07C10;
+  background: #062E56;
   color: #FFFFFF;
   font-size: 0.84rem;
   font-weight: 600;
@@ -23,7 +23,7 @@
 }
 
 .ac-fab:hover {
-  background: #1E293B;
+  background: #041F3A;
   transform: translateY(-1px);
 }
 
@@ -250,7 +250,7 @@
 
 .ac-send {
   border: none;
-  background: #0F172A;
+  background: #F07C10;
   color: #FFFFFF;
   border-radius: 10px;
   padding: 0 0.9rem;

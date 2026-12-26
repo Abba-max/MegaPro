@@ -2187,3 +2187,127 @@
     inset: -10px -10px 0 -16px;
   }
 }
+
+/* ── Eyang Estate Brand Palette Redesign (#062E56 Navy + #F07C10 Orange) ─── */
+.section-title,
+.why-title,
+.sp-title,
+.sp-step-title,
+.housing-title,
+.price-amount,
+.map-teaser-title {
+  color: #062E56;
+}
+
+.filter-item.filter-on {
+  background: #062E56 !important;
+  border-color: #062E56 !important;
+  color: #FFFFFF !important;
+}
+
+.filter-adv-btn {
+  background: #EFF6FF;
+  border-color: #BFDBFE;
+  color: #062E56;
+}
+.filter-adv-active {
+  background: #062E56 !important;
+  border-color: #062E56 !important;
+  color: #FFFFFF !important;
+}
+.filter-badge {
+  background: #F07C10;
+}
+
+.sp-frame-blue::before {
+  background: linear-gradient(135deg, #062E56 0%, #0E4D8A 55%, #F07C10 100%);
+}
+.sp-frame-teal::before {
+  background: linear-gradient(135deg, #F07C10 0%, #EA580C 40%, #062E56 100%);
+}
+.sp-badge {
+  background: #F07C10;
+  color: #FFFFFF;
+}
+.sp-step-num.active {
+  background: #F07C10;
+  border-color: #F07C10;
+  color: #FFFFFF;
+}
+.sp-check-ico {
+  color: #F07C10;
+}
+.sp-check-item {
+  color: #062E56;
+}
+.sp-cta-btn {
+  background: #F07C10;
+  color: #FFFFFF;
+}
+.sp-cta-btn:hover {
+  background: #D36A08;
+}
+
+.map-teaser-section {
+  background: #F4F7FB;
+  border-top: 1px solid #E2E8F0;
+  border-bottom: 1px solid #E2E8F0;
+}
+.map-teaser-eyebrow {
+  color: #F07C10;
+}
+.map-teaser-pill {
+  border-color: #CBD5E1;
+  color: #062E56;
+}
+.map-teaser-btn {
+  background: #062E56;
+  color: #FFFFFF;
+}
+.map-teaser-btn:hover {
+  background: #041F3A;
+}
+
+.why-card:hover {
+  border-color: #F07C10;
+}
+.why-icon-wrap,
+.why-icon-wrap.blue-grad,
+.why-icon-wrap.green-grad,
+.why-icon-wrap.orange-grad,
+.why-icon-wrap.purple-grad,
+.why-icon-wrap.teal-grad,
+.why-icon-wrap.pink-grad {
+  background: #FFF7ED;
+  color: #F07C10;
+}
+.why-icon {
+  color: #F07C10;
+}
+
+.stats-banner {
+  background: #062E56;
+  border-top: none;
+  border-bottom: none;
+}
+.stat-number {
+  color: #FFFFFF;
+}
+.stat-label {
+  color: #CBD5E1;
+}
+.stat-divider {
+  background: rgba(240, 124, 16, 0.45);
+}
+
+.t-star-ico {
+  color: #F07C10;
+  fill: #F07C10;
+}
+.author-avatar {
+  background: #062E56;
+  color: #FFFFFF;
+}
+.author-name {
+  color: #062E56;
+}
