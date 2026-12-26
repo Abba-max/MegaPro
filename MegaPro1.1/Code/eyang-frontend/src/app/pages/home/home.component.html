@@ -119,19 +119,6 @@
         </div>
 
         <div *ngIf="isLoading" class="sk-wrap" style="margin-bottom:2rem;">
-            <div class="sk-card" style="background:#F8FAFC;">
-                <div class="sk-line lg sk-w-30 sk-shimmer"></div>
-                <div class="sk-grid-3">
-                    <div class="sk-card" *ngFor="let i of [1,2,3]" style="padding:0;overflow:hidden;">
-                        <div class="sk-shimmer" style="height:120px;border-radius:0;"></div>
-                        <div style="padding:0.75rem;display:flex;flex-direction:column;gap:0.45rem;">
-                            <div class="sk-line sk-w-60 sk-shimmer"></div>
-                            <div class="sk-line sm sk-w-40 sk-shimmer"></div>
-                            <div class="sk-line sk-w-30 sk-shimmer"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
             <div class="sk-grid-3">
                 <div class="sk-card" *ngFor="let i of [1,2,3,4,5,6]" style="padding:0;overflow:hidden;">
                     <div class="sk-shimmer" style="height:200px;border-radius:0;"></div>
@@ -146,33 +133,16 @@
         <div *ngIf="!isLoading && errorMessage" style="text-align:center;padding:2rem;color:#DC2626;">{{ errorMessage }}
         </div>
 
-        <!-- Minimalistic personalized recommendations -->
-        <div class="rec-strip" *ngIf="!isLoading && !errorMessage && (recommendedEstates.length > 0 || recQuery)">
+        <!-- Minimalistic alternatives shown only when search/filters return 0 results -->
+        <div class="rec-strip" *ngIf="!isLoading && !errorMessage && filteredHousings.length === 0 && recommendedEstates.length > 0">
             <div class="rec-strip-head">
                 <div>
                     <span class="rec-strip-title">
                         <lucide-icon [img]="SparklesIcon" class="rec-strip-ico"></lucide-icon>
-                        {{ filteredHousings.length === 0 ? 'Aucun résultat exact — Alternatives recommandées' :
-                        'Recommandé pour vous' }}
+                        Aucun résultat exact — Alternatives recommandées
                     </span>
-                    <p class="rec-strip-sub">Décrivez vos besoins ou choisissez un critère rapide.</p>
+                    <p class="rec-strip-sub">Ces logements disponibles pourraient vous correspondre.</p>
                 </div>
-                <form class="rec-ask-form" (ngSubmit)="loadRecommendations(recQuery)">
-                    <input type="text" name="recQuery" [(ngModel)]="recQuery"
-                        placeholder="Ex: 60 000 max, 3 min du campus, groupe..." class="rec-ask-input" />
-                    <button type="submit" class="rec-ask-btn" [disabled]="isSearchingRecs">
-                        {{ isSearchingRecs ? '...' : 'Trouver' }}
-                    </button>
-                    <button *ngIf="recQuery" type="button" class="rec-clear-btn" (click)="clearRecQuery()"
-                        title="Effacer">×</button>
-                </form>
-            </div>
-
-            <div class="rec-presets">
-                <button type="button" class="rec-preset-pill" *ngFor="let p of recQuickPresets"
-                    (click)="applyRecPreset(p.query)">
-                    {{ p.label }}
-                </button>
             </div>
 
             <div class="rec-strip-grid" *ngIf="recommendedEstates.length > 0; else noRecMatch">
