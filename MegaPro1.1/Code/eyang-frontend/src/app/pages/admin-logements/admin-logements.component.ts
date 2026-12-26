@@ -7,7 +7,7 @@ import {
   LucideAngularModule, Plus, Search, Home, Trash2, CheckCircle, XCircle,
   Info, AlertCircle, Upload, X, Check, Globe, EyeOff, Archive, Pencil,
   Save, ChevronLeft, ChevronRight, Building2, Loader, Star, ShieldCheck, ShieldX, MapPin, Users,
-  LocateFixed, AlertTriangle
+  LocateFixed, AlertTriangle, ArrowUp, ArrowDown
 } from 'lucide-angular';
 import { EstateService, Estate, EstateRaw, EstateImage, RoomCategory, RoomImage, AdminUser } from '../../services/estate.service';
 import * as L from 'leaflet';
@@ -84,6 +84,10 @@ export class AdminLogementsComponent implements OnInit {
   readonly UsersIcon        = Users;
   readonly LocateIcon       = LocateFixed;
   readonly WarningIcon      = AlertTriangle;
+  readonly UpIcon           = ArrowUp;
+  readonly DownIcon         = ArrowDown;
+
+  isReordering = signal(false);
 
   private readonly API = environment.apiUrl;
 
@@ -114,7 +118,7 @@ export class AdminLogementsComponent implements OnInit {
     const q  = this.searchQuery().trim().toLowerCase();
     const s  = this.filterStatus();
     const fv = this.filterVerified();
-    return this.allHousings().filter(h => {
+    return this.sortByDisplayOrder(this.allHousings()).filter(h => {
       const matchQ  = !q  || h.name.toLowerCase().includes(q) || h.location.toLowerCase().includes(q);
       const matchS  = !s  || h.status === s;
       const matchFV = !fv
@@ -123,6 +127,74 @@ export class AdminLogementsComponent implements OnInit {
       return matchQ && matchS && matchFV;
     });
   });
+
+  sortByDisplayOrder(list: Estate[]): Estate[] {
+    return [...list].sort((a, b) => {
+      const oa = Number(a.custom_characteristics?.['display_order']);
+      const ob = Number(b.custom_characteristics?.['display_order']);
+      const va = Number.isFinite(oa) && oa > 0 ? oa : 999999;
+      const vb = Number.isFinite(ob) && ob > 0 ? ob : 999999;
+      if (va !== vb) return va - vb;
+      return a.id - b.id;
+    });
+  }
+
+  getDisplayOrder(estate: Estate, indexInFiltered?: number): number {
+    const raw = Number(estate.custom_characteristics?.['display_order']);
+    if (Number.isFinite(raw) && raw > 0) return raw;
+    if (indexInFiltered !== undefined) return (this.currentPage() - 1) * this.pageSize() + indexInFiltered + 1;
+    const idx = this.sortByDisplayOrder(this.allHousings()).findIndex(e => e.id === estate.id);
+    return idx >= 0 ? idx + 1 : 1;
+  }
+
+  private persistOrderList(ordered: Estate[]): void {
+    const updates: Observable<any>[] = [];
+    const updatedAll = ordered.map((item, idx) => {
+      const nextPos = idx + 1;
+      const prevRaw = Number(item.custom_characteristics?.['display_order']);
+      const nextCc = { ...(item.custom_characteristics || {}), display_order: nextPos };
+      if (prevRaw !== nextPos) {
+        updates.push(
+          this.estateService.updateEstate(item.id, { custom_characteristics: nextCc }).pipe(catchError(() => of(null)))
+        );
+      }
+      return { ...item, custom_characteristics: nextCc };
+    });
+
+    this.allHousings.set(updatedAll);
+    if (!updates.length) return;
+
+    this.isReordering.set(true);
+    forkJoin(updates).subscribe({
+      next: () => {
+        this.isReordering.set(false);
+        this.showToast('Ordre des cités mis à jour.', 'success');
+      },
+      error: () => {
+        this.isReordering.set(false);
+        this.showToast('Erreur lors de la mise à jour de l’ordre.', 'error');
+      }
+    });
+  }
+
+  moveEstate(estate: Estate, delta: -1 | 1): void {
+    const list = this.sortByDisplayOrder(this.allHousings());
+    const idx = list.findIndex(e => e.id === estate.id);
+    const targetIdx = idx + delta;
+    if (idx < 0 || targetIdx < 0 || targetIdx >= list.length) return;
+    [list[idx], list[targetIdx]] = [list[targetIdx], list[idx]];
+    this.persistOrderList(list);
+  }
+
+  setEstatePosition(estate: Estate, rawVal: any): void {
+    const list = this.sortByDisplayOrder(this.allHousings());
+    const idx = list.findIndex(e => e.id === estate.id);
+    if (idx < 0) return;
+    const pos = Math.max(1, Math.min(list.length, Math.round(Number(rawVal) || 1)));
+    const [moved] = list.splice(idx, 1);
+    list.splice(pos - 1, 0, moved);
+    this.persistOrderList(list);
+  }
 
   totalPages    = computed(() => Math.ceil(this.filtered().length / this.pageSize()));
   pagedHousings = computed(() => {

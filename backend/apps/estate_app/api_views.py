@@ -336,6 +336,42 @@ class EstateViewSet(viewsets.ModelViewSet):
         ctx['request'] = self.request
         return ctx
 
+    def _bump_estates_cache(self):
+        from django.core.cache import cache
+        try:
+            cache.incr('estates_cache_version')
+        except Exception:
+            cache.set('estates_cache_version', int(cache.get('estates_cache_version', 1)) + 1)
+
+    def perform_create(self, serializer):
+        super().perform_create(serializer)
+        self._bump_estates_cache()
+
+    def perform_update(self, serializer):
+        super().perform_update(serializer)
+        self._bump_estates_cache()
+
+    def perform_destroy(self, instance):
+        super().perform_destroy(instance)
+        self._bump_estates_cache()
+
+    @staticmethod
+    def _sort_estate_payload(data):
+        def _order_key(item):
+            cc = item.get('custom_characteristics') or {}
+            raw = cc.get('display_order')
+            try:
+                pos = int(raw) if raw is not None else 999999
+            except (TypeError, ValueError):
+                pos = 999999
+            return (pos, item.get('id', 0))
+
+        if isinstance(data, list):
+            return sorted(data, key=_order_key)
+        if isinstance(data, dict) and isinstance(data.get('results'), list):
+            data['results'] = sorted(data['results'], key=_order_key)
+        return data
+
     def list(self, request, *args, **kwargs):
         from django.core.cache import cache
         user = request.user
@@ -353,9 +389,13 @@ class EstateViewSet(viewsets.ModelViewSet):
                 return Response(cached)
             resp = super().list(request, *args, **kwargs)
             if resp.status_code == 200:
+                resp.data = self._sort_estate_payload(resp.data)
                 cache.set(cache_key, resp.data, 60)
             return resp
-        return super().list(request, *args, **kwargs)
+        resp = super().list(request, *args, **kwargs)
+        if resp.status_code == 200:
+            resp.data = self._sort_estate_payload(resp.data)
+        return resp
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()

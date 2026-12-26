@@ -1651,3 +1651,56 @@ td[data-label="ACTIONS"] {
         grid-template-columns: 1fr;
     }
 }
+
+.order-ctrl {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.order-input {
+    width: 52px;
+    padding: 5px 6px;
+    border: 1px solid var(--border-strong, #CBD5E1);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--heading, #0F172A);
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.order-arrows {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ord-btn {
+    width: 24px;
+    height: 18px;
+    border: 1px solid var(--border, #E2E8F0);
+    border-radius: 5px;
+    background: var(--bg-main, #F8FAFC);
+    color: var(--text-main, #334155);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+}
+
+.ord-btn:hover:not(:disabled) {
+    border-color: #F07C10;
+    color: #F07C10;
+}
+
+.ord-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.ico-12 {
+    width: 12px;
+    height: 12px;
+}

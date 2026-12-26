@@ -65,6 +65,7 @@
     <table class="table">
         <thead>
             <tr>
+                <th>ORDRE</th>
                 <th>{{ 'admin.col_housing' | translate }}</th>
                 <th>{{ 'admin.col_owner' | translate }}</th>
                 <th>{{ 'admin.col_rating' | translate }}</th>
@@ -74,7 +75,29 @@
             </tr>
         </thead>
         <tbody>
-            <tr *ngFor="let l of pagedHousings()" class="fade-in">
+            <tr *ngFor="let l of pagedHousings(); let ri = index" class="fade-in">
+                <td data-label="ORDRE">
+                    <div class="order-ctrl">
+                        <input
+                            type="number"
+                            class="order-input"
+                            [ngModel]="getDisplayOrder(l, ri)"
+                            (change)="setEstatePosition(l, $any($event.target).value)"
+                            min="1"
+                            [max]="allHousings().length"
+                            [disabled]="isReordering()"
+                            title="Position d’affichage"
+                        />
+                        <div class="order-arrows">
+                            <button type="button" class="ord-btn" (click)="moveEstate(l, -1)" [disabled]="isReordering() || ((currentPage() - 1) * pageSize() + ri) === 0" title="Monter">
+                                <lucide-icon [img]="UpIcon" class="ico-12"></lucide-icon>
+                            </button>
+                            <button type="button" class="ord-btn" (click)="moveEstate(l, 1)" [disabled]="isReordering() || ((currentPage() - 1) * pageSize() + ri) >= filtered().length - 1" title="Descendre">
+                                <lucide-icon [img]="DownIcon" class="ico-12"></lucide-icon>
+                            </button>
+                        </div>
+                    </div>
+                </td>
                 <td data-label="LOGEMENT">
                     <div class="housing-cell">
                         <div class="housing-thumb" *ngIf="l.images && l.images.length">
