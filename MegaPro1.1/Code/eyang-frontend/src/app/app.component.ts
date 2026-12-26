@@ -4,6 +4,7 @@ import { Router, RouterOutlet } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { SiteSettingsService } from './services/site-settings.service';
 import { ActivityTrackerService } from './services/activity-tracker.service';
+import { ThemeService } from './services/theme.service';
 import { AssistantChatComponent } from './components/assistant-chat/assistant-chat.component';
 
 @Component({
@@ -17,6 +18,7 @@ export class AppComponent implements OnInit {
     private translate: TranslateService,
     private siteSettings: SiteSettingsService,
     private activityTracker: ActivityTrackerService,
+    private themeService: ThemeService,
     private router: Router
   ) {}
 

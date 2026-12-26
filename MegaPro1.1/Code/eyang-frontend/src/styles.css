@@ -900,3 +900,158 @@ lucide-icon svg {
   border-bottom: 1px solid #F1F5F9;
 }
 .sk-row:last-child { border-bottom: none; }
+
+/* ── System-Wide Dark Mode Theme ───────────────────────────────────────────── */
+:root[data-theme="dark"] {
+  --bg-main: #0B1120;
+  --card-bg: #111827;
+  --text-main: #E2E8F0;
+  --text-muted: #94A3B8;
+  --dark: #F8FAFC;
+  --border: #1E293B;
+  --primary-light: #1E293B;
+}
+
+:root[data-theme="dark"] body {
+  background-color: #0B1120;
+  color: #E2E8F0;
+}
+
+:root[data-theme="dark"] header.header,
+:root[data-theme="dark"] .mobile-drawer,
+:root[data-theme="dark"] .notif-panel,
+:root[data-theme="dark"] .user-dropdown {
+  background: #111827 !important;
+  border-color: #1E293B !important;
+  color: #E2E8F0 !important;
+}
+
+:root[data-theme="dark"] .nav-link,
+:root[data-theme="dark"] .lang-btn,
+:root[data-theme="dark"] .icon-btn,
+:root[data-theme="dark"] .mobile-nav-link {
+  color: #E2E8F0 !important;
+}
+
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .housing-card,
+:root[data-theme="dark"] .filter-bar,
+:root[data-theme="dark"] .adv-drawer,
+:root[data-theme="dark"] .rec-strip,
+:root[data-theme="dark"] .rec-mini-card,
+:root[data-theme="dark"] .rec-alt-item,
+:root[data-theme="dark"] .ac-panel,
+:root[data-theme="dark"] .ac-rec-card,
+:root[data-theme="dark"] .modal-card,
+:root[data-theme="dark"] .bk-shell,
+:root[data-theme="dark"] .bd-card,
+:root[data-theme="dark"] .ud-card,
+:root[data-theme="dark"] .identity-card,
+:root[data-theme="dark"] .summary-card,
+:root[data-theme="dark"] .settings-card,
+:root[data-theme="dark"] .sheet,
+:root[data-theme="dark"] .step-card,
+:root[data-theme="dark"] .sidebar-card,
+:root[data-theme="dark"] .floor-card,
+:root[data-theme="dark"] .detail-card,
+:root[data-theme="dark"] .result-card,
+:root[data-theme="dark"] .auth-card,
+:root[data-theme="dark"] .verification-card,
+:root[data-theme="dark"] .table-wrap,
+:root[data-theme="dark"] .sk-card {
+  background: #111827 !important;
+  border-color: #1E293B !important;
+  color: #E2E8F0 !important;
+}
+
+:root[data-theme="dark"] .adv-drawer-header,
+:root[data-theme="dark"] .adv-drawer-footer,
+:root[data-theme="dark"] .ac-head,
+:root[data-theme="dark"] .ac-foot,
+:root[data-theme="dark"] .modal-header,
+:root[data-theme="dark"] .table thead th,
+:root[data-theme="dark"] .data-table thead th,
+:root[data-theme="dark"] .data-tbl thead th {
+  background: #0F172A !important;
+  border-color: #1E293B !important;
+  color: #F8FAFC !important;
+}
+
+:root[data-theme="dark"] .filter-item,
+:root[data-theme="dark"] .adv-chip,
+:root[data-theme="dark"] .adv-equip-btn,
+:root[data-theme="dark"] .ac-chip,
+:root[data-theme="dark"] .rec-preset-pill,
+:root[data-theme="dark"] .rec-tag {
+  background: #1E293B !important;
+  border-color: #334155 !important;
+  color: #E2E8F0 !important;
+}
+
+:root[data-theme="dark"] .filter-item.filter-on,
+:root[data-theme="dark"] .adv-chip.adv-chip-on {
+  background: #2563EB !important;
+  border-color: #2563EB !important;
+  color: #FFFFFF !important;
+}
+
+:root[data-theme="dark"] .ac-bubble {
+  background: #1E293B;
+  color: #F1F5F9;
+}
+
+:root[data-theme="dark"] .ac-turn.user .ac-bubble {
+  background: #2563EB;
+  color: #FFFFFF;
+}
+
+:root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  background-color: #0F172A !important;
+  border-color: #334155 !important;
+  color: #F1F5F9 !important;
+}
+
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+  color: #64748B !important;
+}
+
+:root[data-theme="dark"] .map-preview-section,
+:root[data-theme="dark"] .why-section,
+:root[data-theme="dark"] .faq-section,
+:root[data-theme="dark"] .db,
+:root[data-theme="dark"] .main-content,
+:root[data-theme="dark"] .detail-page,
+:root[data-theme="dark"] .verify-page {
+  background-color: #0B1120 !important;
+  color: #E2E8F0 !important;
+}
+
+:root[data-theme="dark"] .sk-shimmer {
+  background: linear-gradient(90deg, #1E293B 25%, #334155 50%, #1E293B 75%);
+  background-size: 200% 100%;
+}
+
+:root[data-theme="dark"] h1,
+:root[data-theme="dark"] h2,
+:root[data-theme="dark"] h3,
+:root[data-theme="dark"] h4,
+:root[data-theme="dark"] .section-title,
+:root[data-theme="dark"] .housing-title,
+:root[data-theme="dark"] .price-amount,
+:root[data-theme="dark"] .rec-mini-price,
+:root[data-theme="dark"] .ud-title,
+:root[data-theme="dark"] .bd-title {
+  color: #F8FAFC !important;
+}
+
+:root[data-theme="dark"] .section-desc,
+:root[data-theme="dark"] .card-meta-row,
+:root[data-theme="dark"] .card-description,
+:root[data-theme="dark"] .page-subtitle,
+:root[data-theme="dark"] .ud-sub,
+:root[data-theme="dark"] .rec-mini-meta {
+  color: #94A3B8 !important;
+}

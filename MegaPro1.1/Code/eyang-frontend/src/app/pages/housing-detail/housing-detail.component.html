@@ -768,13 +768,13 @@
 
               <!-- Minimalistic recommendations when estate/rooms are full -->
               <div class="rec-alt-box" *ngIf="(housing!.free === 0 || recommendedEstates.length > 0) && recommendedEstates.length > 0">
-                <div class="rec-alt-title">Cité complète — Alternatives disponibles</div>
+                <div class="rec-alt-title">{{ 'rec.estate_full_alt' | translate }}</div>
                 <div class="rec-alt-list">
                   <div class="rec-alt-item" *ngFor="let rec of recommendedEstates" (click)="openRecommendedEstate(rec.id)">
                     <img *ngIf="rec.image" [src]="rec.image" [alt]="rec.name" class="rec-alt-thumb" />
                     <div class="rec-alt-info">
                       <strong>{{ rec.name }}</strong>
-                      <div class="rec-alt-meta">{{ rec.location }} · {{ rec.min_price | number:'1.0-0' }} FCFA/mois · {{ rec.available_rooms }} libre(s)</div>
+                      <div class="rec-alt-meta">{{ rec.location }} · {{ rec.min_price | number:'1.0-0' }} FCFA/mois · {{ rec.available_rooms }} {{ 'rec.free' | translate }}</div>
                       <small class="rec-alt-reason" *ngIf="rec.reason">{{ rec.reason }}</small>
                     </div>
                     <lucide-icon [img]="ChevronRightIcon" class="icon-sm"></lucide-icon>

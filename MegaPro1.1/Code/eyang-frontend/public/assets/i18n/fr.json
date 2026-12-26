@@ -52,9 +52,16 @@
     "my_space": "Mon espace",
     "switch_en": "Passer en anglais",
     "switch_fr": "Passer en français",
-    "close_menu": "Fermer le menu"
+    "close_menu": "Fermer le menu",
+    "profile": "Mon Profil"
   },
   "sidebar": {
+    "new_estate": "Nouvelle cité",
+    "pilotage": "Pilotage",
+    "analytics": "Analyses & Activités",
+    "management": "Gestion",
+    "community": "Communauté",
+    "system": "Système",
     "overview": "Vue d'ensemble",
     "users": "Utilisateurs",
     "verification": "Vérification",
@@ -1021,5 +1028,31 @@
     "rating_5": "Excellent",
     "submit_error": "Votre avis n'a pas pu être envoyé.",
     "submit_success": "Merci pour votre avis !"
+  },
+  "theme": {
+    "appearance": "Apparence",
+    "light": "Mode clair",
+    "dark": "Mode sombre",
+    "switch_light": "Clair",
+    "switch_dark": "Sombre"
+  },
+  "chat": {
+    "fab": "Assistant",
+    "title": "Assistant Eyang Estate",
+    "subtitle": "Conseils & recommandations personnalisées",
+    "welcome": "Bonjour ! Je suis l'assistant Eyang Estate. Posez-moi une question ou décrivez vos préférences (budget, Wi-Fi, studio...) pour trouver votre logement.",
+    "thinking": "Réflexion en cours...",
+    "error": "Désolé, une erreur est survenue. Veuillez réessayer dans un instant.",
+    "placeholder": "Ex: 60 000 max, 3 min du campus, groupe...",
+    "p1": "Que me recommandes-tu ?",
+    "p2": "Comment réserver ?",
+    "p3": "Meilleures cités libres",
+    "p4": "Chambre avec Wi-Fi & forage"
+  },
+  "rec": {
+    "free": "libre(s)",
+    "empty_alt": "Aucun résultat exact — Alternatives recommandées",
+    "empty_alt_sub": "Ces logements disponibles pourraient vous correspondre.",
+    "estate_full_alt": "Cité complète — Alternatives disponibles"
   }
 }

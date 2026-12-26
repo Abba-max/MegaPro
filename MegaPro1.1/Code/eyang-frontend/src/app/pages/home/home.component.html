@@ -139,9 +139,9 @@
                 <div>
                     <span class="rec-strip-title">
                         <lucide-icon [img]="SparklesIcon" class="rec-strip-ico"></lucide-icon>
-                        Aucun résultat exact — Alternatives recommandées
+                        {{ 'rec.empty_alt' | translate }}
                     </span>
-                    <p class="rec-strip-sub">Ces logements disponibles pourraient vous correspondre.</p>
+                    <p class="rec-strip-sub">{{ 'rec.empty_alt_sub' | translate }}</p>
                 </div>
             </div>
 
@@ -152,7 +152,7 @@
                         <div *ngIf="!rec.image" class="rec-mini-ph">
                             <lucide-icon [img]="BuildingIcon" class="ico-20"></lucide-icon>
                         </div>
-                        <span class="rec-mini-free">{{ rec.available_rooms }} libre(s)</span>
+                        <span class="rec-mini-free">{{ rec.available_rooms }} {{ 'rec.free' | translate }}</span>
                     </div>
                     <div class="rec-mini-body">
                         <div class="rec-mini-top">

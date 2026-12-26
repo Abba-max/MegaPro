@@ -7,7 +7,7 @@
     aria-label="Ouvrir l'assistant"
   >
     <lucide-icon [img]="ChatIcon" class="ico-18"></lucide-icon>
-    <span>Assistant</span>
+    <span>{{ 'chat.fab' | translate }}</span>
   </button>
 
   <div class="ac-panel" *ngIf="isOpen()">
@@ -15,8 +15,8 @@
       <div class="ac-head-title">
         <lucide-icon [img]="SparkIcon" class="ico-15"></lucide-icon>
         <div>
-          <strong>Assistant Eyang Estate</strong>
-          <small>Conseils &amp; recommandations personnalisées</small>
+          <strong>{{ 'chat.title' | translate }}</strong>
+          <small>{{ 'chat.subtitle' | translate }}</small>
         </div>
       </div>
       <button type="button" class="ac-close" (click)="toggle()" aria-label="Fermer">
@@ -35,7 +35,7 @@
               <strong>{{ r.name }}</strong>
               <span class="ac-rec-meta">
                 <lucide-icon [img]="PinIcon" class="ico-12"></lucide-icon>
-                {{ r.location }} · {{ r.min_price | number:'1.0-0' }} FCFA/mois · {{ r.available_rooms }} libre(s)
+                {{ r.location }} · {{ r.min_price | number:'1.0-0' }} FCFA/mois · {{ r.available_rooms }} {{ 'rec.free' | translate }}
               </span>
               <small class="ac-rec-reason" *ngIf="r.reason">{{ r.reason }}</small>
             </div>
@@ -45,13 +45,13 @@
       </div>
 
       <div class="ac-turn" *ngIf="isSending()">
-        <div class="ac-bubble typing">Réflexion en cours...</div>
+        <div class="ac-bubble typing">{{ 'chat.thinking' | translate }}</div>
       </div>
     </div>
 
     <div class="ac-prompts" *ngIf="messages().length <= 2">
       <button type="button" class="ac-chip" *ngFor="let p of quickPrompts" (click)="sendQuick(p)">
-        {{ p }}
+        {{ p | translate }}
       </button>
     </div>
 
@@ -60,7 +60,7 @@
         type="text"
         name="chatInput"
         [(ngModel)]="inputText"
-        placeholder="Ex: 60 000 max, 3 min du campus, groupe..."
+        [placeholder]="'chat.placeholder' | translate"
         autocomplete="off"
       />
       <button type="submit" class="ac-send" [disabled]="!inputText.trim() || isSending()" aria-label="Envoyer">

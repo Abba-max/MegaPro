@@ -42,6 +42,13 @@
       <span>{{ 'nav.explore_map' | translate }}</span>
     </a>
 
+    <!-- Theme Toggle (desktop) -->
+    <button type="button" class="lang-btn desktop-only" (click)="toggleTheme()"
+      [title]="(themeService.isDark ? 'theme.switch_light' : 'theme.switch_dark') | translate"
+      aria-label="Toggle theme">
+      <lucide-icon [img]="themeService.isDark ? SunIcon : MoonIcon" class="nav-icon"></lucide-icon>
+    </button>
+
     <!-- Language Toggle (desktop) -->
     <button class="lang-btn desktop-only" (click)="toggleLang()"
       [title]="currentLang === 'fr' ? ('nav.switch_en' | translate) : ('nav.switch_fr' | translate)">
@@ -245,7 +252,7 @@
         </a>
         <a class="mobile-nav-link" routerLink="/profile" (click)="closeMobileMenu()">
           <lucide-icon [img]="UserIcon" class="mobile-nav-lucide-icon"></lucide-icon>
-          Mon Profil
+          {{ 'nav.profile' | translate }}
         </a>
         <a class="mobile-nav-link" routerLink="/messages" (click)="closeMobileMenu()">
           <lucide-icon [img]="MessageIcon" class="mobile-nav-lucide-icon"></lucide-icon>
@@ -261,8 +268,13 @@
 
     <div class="mobile-nav-divider"></div>
 
-    <!-- Language switch -->
-    <span class="mobile-nav-section-label">{{ 'footer.lang_title' | translate }}</span>
+    <!-- Theme & Language switch -->
+    <span class="mobile-nav-section-label">{{ 'theme.appearance' | translate }} &amp; {{ 'footer.lang_title' | translate }}</span>
+    <button type="button" class="mobile-nav-link mobile-lang-toggle" (click)="toggleTheme()">
+      <lucide-icon [img]="themeService.isDark ? SunIcon : MoonIcon" class="mobile-nav-lucide-icon"></lucide-icon>
+      <span>{{ (themeService.isDark ? 'theme.dark' : 'theme.light') | translate }}</span>
+      <span class="mobile-lang-current">{{ (themeService.isDark ? 'theme.switch_light' : 'theme.switch_dark') | translate }}</span>
+    </button>
     <button class="mobile-nav-link mobile-lang-toggle" (click)="toggleLang()">
       <span class="mobile-lang-flag">🌐</span>
       <span>{{ currentLang === 'fr' ? ('nav.switch_en' | translate) : ('nav.switch_fr' | translate) }}</span>

@@ -51,7 +51,8 @@
     "my_space": "My space",
     "switch_en": "Switch to English",
     "switch_fr": "Switch to French",
-    "close_menu": "Close menu"
+    "close_menu": "Close menu",
+    "profile": "My Profile"
   },
   "auth_top": {
     "notifications": "Notifications",
@@ -118,6 +119,12 @@
     "faq.a4": "Use the 'Reserve' button on the housing page. You can also contact the landlord to negotiate or ask questions."
   },
   "sidebar": {
+    "new_estate": "New estate",
+    "pilotage": "Control",
+    "analytics": "Analytics & Activity",
+    "management": "Management",
+    "community": "Community",
+    "system": "System",
     "overview": "Overview",
     "users": "Users",
     "verification": "Verification",
@@ -1163,5 +1170,31 @@
     "rating_5": "Excellent",
     "submit_error": "Your review could not be sent.",
     "submit_success": "Thank you for your review!"
+  },
+  "theme": {
+    "appearance": "Appearance",
+    "light": "Light mode",
+    "dark": "Dark mode",
+    "switch_light": "Light",
+    "switch_dark": "Dark"
+  },
+  "chat": {
+    "fab": "Assistant",
+    "title": "Eyang Estate Assistant",
+    "subtitle": "Personalized guidance & recommendations",
+    "welcome": "Hello! I'm the Eyang Estate assistant. Ask me anything about the platform or describe your preferences (budget, Wi-Fi, studio...) to find your room.",
+    "thinking": "Thinking...",
+    "error": "Sorry, something went wrong. Please try again in a moment.",
+    "placeholder": "e.g. 60,000 max, 3 min from campus, generator...",
+    "p1": "What do you recommend?",
+    "p2": "How can I reserve?",
+    "p3": "Best available estates",
+    "p4": "Room with Wi-Fi & water"
+  },
+  "rec": {
+    "free": "available",
+    "empty_alt": "No exact match — Recommended alternatives",
+    "empty_alt_sub": "These available estates might suit you.",
+    "estate_full_alt": "Estate full — Available alternatives"
   }
 }

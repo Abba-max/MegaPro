@@ -12,10 +12,12 @@ import {
   GraduationCap, Users, Building, Globe,
   CheckCheck, Trash2, MessageCircle, Star, Calendar, Shield, Info,
   ArrowLeft, Eye, EyeOff, Upload, CheckCircle, Check, MapPin,
-  User as UserLucide
+  User as UserLucide, Sun, Moon
 } from 'lucide-angular';
 import { AuthService, User } from '../../services/auth.service';
 import { NotificationService, AppNotification } from '../../services/notification.service';
+import { ThemeService } from '../../services/theme.service';
+import { SiteSettingsService } from '../../services/site-settings.service';
 
 @Component({
   selector: 'app-header',
@@ -57,6 +59,8 @@ export class HeaderComponent implements OnInit, OnDestroy {
   readonly CheckIcon = Check;
   readonly MapPinIcon = MapPin;
   readonly UserIcon = UserLucide;
+  readonly SunIcon = Sun;
+  readonly MoonIcon = Moon;
 
   // User state
   currentUser: User | null = null;
@@ -78,7 +82,9 @@ export class HeaderComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private notifService: NotificationService,
     private router: Router,
-    private translate: TranslateService
+    private translate: TranslateService,
+    public themeService: ThemeService,
+    private siteSettings: SiteSettingsService
   ) { }
 
   ngOnInit(): void {
@@ -113,9 +119,15 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
   // ── Language ───────────────────────────────────────────────────
   toggleLang(): void {
-    this.currentLang = this.currentLang === 'fr' ? 'en' : 'fr';
-    this.translate.use(this.currentLang);
-    localStorage.setItem('lang', this.currentLang);
+    const next = this.currentLang === 'fr' ? 'en' : 'fr';
+    this.currentLang = next;
+    this.translate.use(next);
+    localStorage.setItem('lang', next);
+    this.siteSettings.save({ ...this.siteSettings.current, language: next as 'fr' | 'en' });
+  }
+
+  toggleTheme(): void {
+    this.themeService.toggle();
   }
 
   /**

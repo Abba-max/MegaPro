@@ -9,6 +9,18 @@
   <!-- Favicons -->
   <link rel="icon" type="image/png" href="assets/images/logo.png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/images/logo.png">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('eyang_theme');
+        if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+          document.documentElement.style.colorScheme = t;
+        }
+      } catch (e) {}
+    })();
+  </script>
   
   <style>
     .app-loading-wrapper {

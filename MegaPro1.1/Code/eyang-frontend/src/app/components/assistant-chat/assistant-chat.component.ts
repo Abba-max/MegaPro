@@ -2,6 +2,7 @@ import { Component, ElementRef, ViewChild, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LucideAngularModule, MessageCircle, X, Send, MapPin, ArrowRight, Sparkles } from 'lucide-angular';
 import { EstateService, RecommendedEstate } from '../../services/estate.service';
 
@@ -14,7 +15,7 @@ interface ChatTurn {
 @Component({
   selector: 'app-assistant-chat',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule, TranslateModule],
   templateUrl: './assistant-chat.component.html',
   styleUrl: './assistant-chat.component.css'
 })
@@ -33,31 +34,30 @@ export class AssistantChatComponent {
   inputText = '';
   interactionId: string | null = null;
 
-  readonly quickPrompts = [
-    'Que me recommandes-tu ?',
-    'Comment réserver ?',
-    'Meilleures cités libres',
-    'Chambre avec Wi-Fi & forage',
-  ];
+  readonly quickPrompts = ['chat.p1', 'chat.p2', 'chat.p3', 'chat.p4'];
 
-  messages = signal<ChatTurn[]>([
-    {
-      role: 'assistant',
-      text: 'Bonjour ! Je suis l’assistant Eyang Estate. Posez-moi une question ou décrivez vos préférences (budget, Wi-Fi, studio...) pour trouver votre logement.'
-    }
-  ]);
+  messages = signal<ChatTurn[]>([]);
 
   constructor(
     private estateService: EstateService,
-    private router: Router
-  ) {}
+    private router: Router,
+    private translate: TranslateService
+  ) {
+    this.messages.set([{ role: 'assistant', text: this.translate.instant('chat.welcome') || 'Bonjour !' }]);
+    this.translate.onLangChange.subscribe(() => {
+      const cur = this.messages();
+      if (cur.length === 1 && cur[0].role === 'assistant') {
+        this.messages.set([{ role: 'assistant', text: this.translate.instant('chat.welcome') }]);
+      }
+    });
+  }
 
   toggle(): void {
     this.isOpen.update(v => !v);
   }
 
-  sendQuick(prompt: string): void {
-    this.inputText = prompt;
+  sendQuick(promptKey: string): void {
+    this.inputText = this.translate.instant(promptKey);
     this.send();
   }
 
@@ -98,7 +98,7 @@ export class AssistantChatComponent {
           ...list,
           {
             role: 'assistant',
-            text: 'Désolé, une erreur est survenue. Veuillez réessayer dans un instant.'
+            text: this.translate.instant('chat.error')
           }
         ]);
         this.scrollToBottom();
