@@ -1071,7 +1071,7 @@ detail-card-title {
 /* ── Room categories grid ────────────────────────────────────── */
 .room-cats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 14px;
   margin-top: 12px;
 }
@@ -3323,6 +3323,8 @@ detail-card-title {
   position: sticky;
   top: 72px;
   z-index: 40;
+  width: 100%;
+  box-sizing: border-box;
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -3340,6 +3342,8 @@ detail-card-title {
   align-items: center;
   gap: 6px;
   overflow-x: auto;
+  flex: 1;
+  min-width: 0;
 }
 
 .sp-tab {
@@ -3432,4 +3436,55 @@ detail-card-title {
   background: rgba(16, 185, 129, 0.14) !important;
   border-color: rgba(16, 185, 129, 0.35) !important;
   color: #34D399 !important;
+}
+
+/* Enhanced Room & Estate Equipment Display */
+.rcc-equip-block {
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--border);
+}
+
+.rcc-equip-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--heading);
+  margin-bottom: 8px;
+}
+
+.rcc-equip-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.rcc-equip-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.rcc-eq-name {
+  color: var(--heading);
+}
+
+.features-row {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)) !important;
+  gap: 10px !important;
+}
+
+.features-row .feat-pill {
+  justify-content: flex-start;
+  padding: 10px 12px;
+  border-radius: 10px;
 }

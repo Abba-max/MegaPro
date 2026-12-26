@@ -121,12 +121,12 @@
       <nav class="sp-detail-tabs" aria-label="Sections du logement">
         <div class="sp-tabs-left">
           <button type="button" class="sp-tab" (click)="scrollToSection('sec-overview')">Description</button>
-          <button type="button" class="sp-tab" (click)="scrollToSection('section-room-categories')">Logements</button>
-          <button type="button" class="sp-tab" (click)="scrollToSection('section-disposition')">Plan des chambres</button>
-          <button type="button" class="sp-tab" (click)="scrollToSection('section-amenities')">Équipements</button>
-          <button type="button" class="sp-tab" (click)="scrollToSection('section-reviews')">Avis</button>
+          <button type="button" class="sp-tab" (click)="scrollToSection('sec-rooms')">Logements</button>
+          <button type="button" class="sp-tab" (click)="scrollToSection('sec-disposition')">Plan des chambres</button>
+          <button type="button" class="sp-tab" (click)="scrollToSection('sec-info')">Équipements</button>
+          <button type="button" class="sp-tab" (click)="scrollToSection('sec-reviews')">Avis</button>
         </div>
-        <button type="button" class="sp-tabs-cta" (click)="scrollToSection('section-disposition')">
+        <button type="button" class="sp-tabs-cta" (click)="scrollToSection('sec-disposition')">
           Voir les chambres
         </button>
       </nav>
@@ -326,7 +326,10 @@
 
                   <p class="rcc-desc" *ngIf="rc.description">{{ rc.description }}</p>
 
-                  <div class="rcc-amenities">
+                  <div class="rcc-amenities" *ngIf="rc.wifi || rc.tv || rc.fridge || rc.surface_area || !(rc.equipment?.length)">
+                    <span class="rcc-amenity" *ngIf="rc.surface_area">
+                      {{ rc.surface_area }} m²
+                    </span>
                     <span class="rcc-amenity rcc-wifi" *ngIf="rc.wifi">
                       <lucide-icon [img]="WifiIcon" class="rcc-am-ico"></lucide-icon> WiFi
                     </span>
@@ -337,43 +340,32 @@
                       <lucide-icon [img]="FridgeIcon" class="rcc-am-ico"></lucide-icon> {{ 'filters.fridge_label' | translate }}
                     </span>
                     <span class="rcc-amenity rcc-none"
-                          *ngIf="!rc.wifi && !rc.tv && !rc.fridge">
+                          *ngIf="!rc.wifi && !rc.tv && !rc.fridge && !rc.surface_area && !(rc.equipment?.length)">
                       {{ 'listings.no_features' | translate }}
                     </span>
                   </div>
 
-                  <!-- ══ ROOM EQUIPMENT (expandable) ══ -->
-                  <div class="rcc-equip-block" *ngIf="rc.equipment && rc.equipment.length > 0">
-                    <button class="rcc-equip-toggle" type="button"
-                            (click)="$event.stopPropagation(); toggleRoomEquipment(rc.id)">
+                  <!-- ══ ROOM EQUIPMENT (always visible, clean pill grid) ══ -->
+                  <div class="rcc-equip-block" *ngIf="rc.equipment && rc.equipment.length > 0" (click)="$event.stopPropagation()">
+                    <div class="rcc-equip-head">
                       <lucide-icon [img]="LayoutIcon" class="rcc-equip-ico"></lucide-icon>
-                      <span>{{ rc.equipment.length }} équipement{{ rc.equipment.length > 1 ? 's' : '' }}</span>
-                      <svg class="rcc-chevron" [class.open]="isRoomEquipmentExpanded(rc.id)"
-                           viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                        <polyline points="6 9 12 15 18 9"></polyline>
-                      </svg>
-                    </button>
-                    <div class="rcc-equip-list" [class.expanded]="isRoomEquipmentExpanded(rc.id)"
-                         (click)="$event.stopPropagation()">
-                      <div class="rcc-equip-item" *ngFor="let eq of rc.equipment">
-                        <div class="rcc-equip-name">
-                          <span class="rcc-equip-dot"
-                                [class.dot-new]="eq.condition === 'NEW'"
-                                [class.dot-good]="eq.condition === 'GOOD'"
-                                [class.dot-bad]="eq.condition === 'BAD'"></span>
-                          <span>{{ eq.equipment_name || eq.part }}</span>
-                          <span class="rcc-equip-qty" *ngIf="eq.quantity > 1">×{{ eq.quantity }}</span>
-                        </div>
-                        <div class="rcc-equip-meta">
-                          <span class="rcc-equip-cond"
-                                [class.cond-new]="eq.condition === 'NEW'"
-                                [class.cond-good]="eq.condition === 'GOOD'"
-                                [class.cond-bad]="eq.condition === 'BAD'">
-                            {{ eq.condition === 'NEW' ? 'Neuf' : eq.condition === 'GOOD' ? 'Bon état' : 'À remplacer' }}
-                          </span>
-                          <span class="rcc-equip-surface" *ngIf="eq.surface_area_m2">{{ eq.surface_area_m2 }} m²</span>
-                          <span class="rcc-equip-note" *ngIf="eq.note">{{ eq.note }}</span>
-                        </div>
+                      <span>Équipements inclus ({{ rc.equipment.length }})</span>
+                    </div>
+                    <div class="rcc-equip-pills">
+                      <div class="rcc-equip-pill" *ngFor="let eq of rc.equipment" [title]="eq.note || ''">
+                        <span class="rcc-equip-dot"
+                              [class.dot-new]="eq.condition === 'NEW'"
+                              [class.dot-good]="eq.condition === 'GOOD'"
+                              [class.dot-bad]="eq.condition === 'BAD'"></span>
+                        <span class="rcc-eq-name">{{ eq.equipment_name || eq.part }}</span>
+                        <span class="rcc-equip-qty" *ngIf="eq.quantity > 1">×{{ eq.quantity }}</span>
+                        <span class="rcc-equip-cond"
+                              [class.cond-new]="eq.condition === 'NEW'"
+                              [class.cond-good]="eq.condition === 'GOOD'"
+                              [class.cond-bad]="eq.condition === 'BAD'">
+                          {{ eq.condition === 'NEW' ? 'Neuf' : eq.condition === 'GOOD' ? 'Bon état' : 'À remplacer' }}
+                        </span>
+                        <span class="rcc-equip-surface" *ngIf="eq.surface_area_m2">{{ eq.surface_area_m2 }} m²</span>
                       </div>
                     </div>
                   </div>
