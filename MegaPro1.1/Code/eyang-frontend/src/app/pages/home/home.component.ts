@@ -75,6 +75,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   filteredHousings: Estate[] = [];
   pagedHousings: Estate[] = [];
   recommendedEstates: RecommendedEstate[] = [];
+  recQuery = '';
+  isSearchingRecs = false;
   
   isLoading    = true;
   errorMessage = '';
@@ -200,11 +202,17 @@ export class HomeComponent implements OnInit, OnDestroy {
   /** Used in the footer copyright line */
   readonly currentYear = new Date().getFullYear();
 
-  loadRecommendations(): void {
+  loadRecommendations(query?: string): void {
+    const q = (query !== undefined ? query : this.recQuery).trim();
     const sessionKey = localStorage.getItem('eyang_session_key') || undefined;
-    this.estateService.getRecommendations({ session_key: sessionKey, limit: 3 }).subscribe({
+    if (q) this.isSearchingRecs = true;
+    this.estateService.getRecommendations({ q: q || undefined, session_key: sessionKey, limit: 3 }).subscribe({
       next: (res) => {
+        this.isSearchingRecs = false;
         this.recommendedEstates = res.recommendations || [];
+      },
+      error: () => {
+        this.isSearchingRecs = false;
       }
     });
   }

@@ -1553,3 +1553,44 @@
   color: #059669;
   margin-top: 0.2rem;
 }
+
+.rec-strip-head {
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.rec-ask-form {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 1;
+  max-width: 420px;
+  min-width: 240px;
+}
+.rec-ask-input {
+  flex: 1;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  padding: 0.42rem 0.7rem;
+  font-size: 0.8rem;
+  background: #FFFFFF;
+  color: #0F172A;
+  outline: none;
+}
+.rec-ask-input:focus {
+  border-color: #0F172A;
+}
+.rec-ask-btn {
+  border: 1px solid #0F172A;
+  background: #0F172A;
+  color: #FFFFFF;
+  border-radius: 8px;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rec-ask-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

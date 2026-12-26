@@ -190,11 +190,17 @@ def extract_user_habit_profile(user=None, session_key: Optional[str] = None) -> 
 
 
 def parse_preferences_from_text(text: str) -> Dict[str, Any]:
-    """Extract explicit budget, room type, location, and amenity hints from user text."""
+    """Extract explicit budget, distance (min/m/km), room type, location, and amenity hints."""
     low = (text or '').lower()
-    prefs: Dict[str, Any] = {'amenities': [], 'max_budget': None, 'room_type': None, 'location': None}
+    prefs: Dict[str, Any] = {
+        'amenities': [],
+        'max_budget': None,
+        'max_distance_m': None,
+        'room_type': None,
+        'location': None,
+    }
 
-    # Budget detection (e.g. 50000, 50 000, 60k)
+    # Budget detection (e.g. 60,000, 60 000, 60000, 60k)
     m_k = re.search(r'(\d{2,3})\s*k\b', low)
     m_num = re.search(r'(\d{2,3}[\s.,]?\d{3})', low)
     if m_num:
@@ -213,22 +219,44 @@ def parse_preferences_from_text(text: str) -> Dict[str, Any]:
         except ValueError:
             pass
 
+    # Distance detection: minutes from school/campus/university (~80m/min walking) or meters/km
+    m_min = re.search(r'(\d+(?:[.,]\d+)?)\s*(?:min|mins|minutes?)\b', low)
+    m_m = re.search(r'(\d{2,4})\s*(?:m|metres|meters|mètres)\b', low)
+    m_km = re.search(r'(\d+(?:[.,]\d+)?)\s*km\b', low)
+    if m_min:
+        try:
+            mins = float(m_min.group(1).replace(',', '.'))
+            prefs['max_distance_m'] = max(80, int(mins * 85))
+        except ValueError:
+            pass
+    elif m_m:
+        try:
+            prefs['max_distance_m'] = int(m_m.group(1))
+        except ValueError:
+            pass
+    elif m_km:
+        try:
+            prefs['max_distance_m'] = int(float(m_km.group(1).replace(',', '.')) * 1000)
+        except ValueError:
+            pass
+
     if 'studio' in low:
         prefs['room_type'] = 'studio'
-    elif 'double' in low or 'coloc' in low or 'deux' in low:
+    elif 'double' in low or 'coloc' in low or 'shared' in low or 'deux' in low:
         prefs['room_type'] = 'double'
-    elif 'individuelle' in low or 'seul' in low or 'chambre' in low:
+    elif 'individuelle' in low or 'single' in low or 'seul' in low or 'chambre' in low or 'room' in low:
         prefs['room_type'] = 'chambre'
 
     amenity_keywords = {
         'wifi': ['wifi', 'wi-fi', 'internet'],
-        'generator_available': ['groupe', 'électrogène', 'courant', 'lumière'],
-        'borehole_forage': ['forage', 'eau'],
-        'cctv': ['caméra', 'camera', 'cctv', 'vidéo'],
-        'security_guard': ['sécurité', 'gardien', 'vigile'],
-        'restaurant_on_site': ['restaurant', 'manger', 'repas'],
-        'parking': ['parking', 'voiture', 'moto'],
-        'fence': ['clôture', 'barrière'],
+        'generator_available': ['groupe', 'électrogène', 'electrogene', 'generator', 'courant', 'lumière', 'power'],
+        'borehole_forage': ['forage', 'borehole', 'eau', 'water'],
+        'cctv': ['caméra', 'camera', 'cctv', 'vidéo', 'video', 'surveillance'],
+        'security_guard': ['sécurité', 'securite', 'security', 'gardien', 'guard', 'vigile'],
+        'restaurant_on_site': ['restaurant', 'manger', 'repas', 'food'],
+        'parking': ['parking', 'voiture', 'moto', 'car'],
+        'fence': ['clôture', 'cloture', 'barrière', 'barriere', 'fence'],
+        'cleaning_service': ['laverie', 'ménage', 'menage', 'cleaning', 'laundry'],
     }
     for key, kws in amenity_keywords.items():
         if any(kw in low for kw in kws):
@@ -306,21 +334,37 @@ def score_and_recommend_estates(
 
         # 2. Price / budget match
         best_cat = avail['available_categories'][0] if avail['available_categories'] else None
-        if target_price and avail['available_categories']:
-            # Pick category closest to target_price (or under max_budget)
+        if prefs.get('max_budget') and avail['available_categories']:
+            within_budget = [c for c in avail['available_categories'] if 0 < (c['price'] or 0) <= prefs['max_budget']]
+            if within_budget:
+                best_cat = max(within_budget, key=lambda c: c['price'])
+                score += 40
+                reasons.append(f"≤ {int(prefs['max_budget']):,} FCFA ({int(best_cat['price']):,} FCFA)".replace(',', ' '))
+            else:
+                best_cat = min(avail['available_categories'], key=lambda c: abs((c['price'] or 0) - prefs['max_budget']))
+                score -= 15
+        elif target_price and avail['available_categories']:
             best_cat = min(
                 avail['available_categories'],
                 key=lambda c: abs((c['price'] or 0) - target_price)
             )
             cat_price = best_cat['price'] or avail['min_price']
-            if prefs.get('max_budget') and cat_price <= prefs['max_budget']:
-                score += 25
-                reasons.append(f"Dans votre budget ({int(cat_price):,} FCFA)".replace(',', ' '))
-            elif cat_price > 0:
+            if cat_price > 0:
                 diff_ratio = abs(cat_price - target_price) / max(target_price, 1)
                 if diff_ratio <= 0.25:
                     score += 20
                     reasons.append("Tarif similaire")
+
+        # 2b. Explicit max distance match (walking minutes / meters from campus)
+        max_dist = prefs.get('max_distance_m')
+        est_dist = int(est.distance or 9999)
+        if max_dist:
+            if est_dist <= max_dist:
+                walk_min = max(1, round(est_dist / 80))
+                score += 35
+                reasons.append(f"~{walk_min} min du campus ({est_dist}m)")
+            else:
+                score -= 10
 
         # 3. Room type match
         if wanted_room_type and avail['available_categories']:
@@ -334,12 +378,19 @@ def score_and_recommend_estates(
                     reasons.append(c['name'])
                     break
 
-        # 4. Amenities match
+        # 4. Amenities match (boost explicit requested amenities strongly)
+        explicit_am = set(prefs.get('amenities') or [])
         matched_am = []
         for key, label in AMENITY_KEYS:
-            if key in wanted_amenities and getattr(est, key, False):
-                score += 5
-                matched_am.append(label)
+            if getattr(est, key, False):
+                if key in explicit_am:
+                    score += 25
+                    matched_am.insert(0, label)
+                elif key in wanted_amenities:
+                    score += 5
+                    matched_am.append(label)
+            elif key in explicit_am:
+                score -= 12
         if matched_am:
             reasons.append(' · '.join(matched_am[:2]))
 

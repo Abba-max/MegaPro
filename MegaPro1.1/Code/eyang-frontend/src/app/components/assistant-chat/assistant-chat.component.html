@@ -59,7 +59,7 @@
         type="text"
         name="chatInput"
         [(ngModel)]="inputText"
-        placeholder="Budget, Wi-Fi, comment réserver..."
+        placeholder="Ex: 60 000 max, 3 min du campus, groupe..."
         autocomplete="off"
       />
       <button type="submit" class="ac-send" [disabled]="!inputText.trim() || isSending()" aria-label="Envoyer">

@@ -1088,12 +1088,14 @@ export class EstateService {
   getRecommendations(params?: {
     estate_id?: number;
     room_category_id?: number;
+    q?: string;
     session_key?: string;
     limit?: number;
   }): Observable<{ recommendations: RecommendedEstate[]; learned_preferences?: any }> {
     let p = new HttpParams();
     if (params?.estate_id) p = p.set('estate_id', String(params.estate_id));
     if (params?.room_category_id) p = p.set('room_category_id', String(params.room_category_id));
+    if (params?.q) p = p.set('q', params.q);
     if (params?.session_key) p = p.set('session_key', params.session_key);
     if (params?.limit) p = p.set('limit', String(params.limit));
     return this.http.get<{ recommendations: RecommendedEstate[]; learned_preferences?: any }>(

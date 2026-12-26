@@ -2003,10 +2003,15 @@ def recommendations_view(request):
     Recommend available estates/rooms based on a target estate (when full)
     and/or the customer's learned ActivityEvent habit profile.
     """
-    from .recommendations import extract_user_habit_profile, score_and_recommend_estates
+    from .recommendations import (
+        extract_user_habit_profile,
+        parse_preferences_from_text,
+        score_and_recommend_estates,
+    )
 
     estate_id = request.query_params.get('estate_id')
     room_cat_id = request.query_params.get('room_category_id')
+    query_text = (request.query_params.get('q') or '').strip()
     session_key = request.query_params.get('session_key') or request.headers.get('X-Session-Key')
     try:
         limit = max(1, min(6, int(request.query_params.get('limit', 3))))
@@ -2016,12 +2021,14 @@ def recommendations_view(request):
     target_estate = Estate.objects.filter(pk=estate_id).first() if estate_id else None
     target_rc = RoomCategory.objects.filter(pk=room_cat_id).first() if room_cat_id else None
     habit = extract_user_habit_profile(user=request.user, session_key=session_key)
+    explicit_prefs = parse_preferences_from_text(query_text) if query_text else None
 
     recs = score_and_recommend_estates(
         target_estate=target_estate,
         target_room_category=target_rc,
         exclude_estate_id=target_estate.id if target_estate else None,
         habit_profile=habit,
+        explicit_prefs=explicit_prefs,
         limit=limit,
         request=request,
     )

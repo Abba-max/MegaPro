@@ -117,12 +117,24 @@
 <div *ngIf="!isLoading && errorMessage" style="text-align:center;padding:2rem;color:#DC2626;">{{ errorMessage }}</div>
 
 <!-- Minimalistic personalized recommendations -->
-<div class="rec-strip" *ngIf="!isLoading && !errorMessage && recommendedEstates.length > 0">
+<div class="rec-strip" *ngIf="!isLoading && !errorMessage && (recommendedEstates.length > 0 || recQuery)">
   <div class="rec-strip-head">
     <span class="rec-strip-title">
       <lucide-icon [img]="SparklesIcon" class="rec-strip-ico"></lucide-icon>
       {{ filteredHousings.length === 0 ? 'Aucun résultat exact — Alternatives recommandées' : 'Recommandé pour vous' }}
     </span>
+    <form class="rec-ask-form" (ngSubmit)="loadRecommendations(recQuery)">
+      <input
+        type="text"
+        name="recQuery"
+        [(ngModel)]="recQuery"
+        placeholder="Ex: 60 000 max, 3 min du campus, groupe..."
+        class="rec-ask-input"
+      />
+      <button type="submit" class="rec-ask-btn" [disabled]="isSearchingRecs">
+        {{ isSearchingRecs ? '...' : 'Trouver' }}
+      </button>
+    </form>
   </div>
   <div class="rec-strip-grid">
     <div class="rec-mini-card" *ngFor="let rec of recommendedEstates" [routerLink]="['/housing', rec.id]">
