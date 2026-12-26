@@ -457,7 +457,12 @@ def ask_gemini_assistant(
         request=request,
     )
 
-    api_key = os.environ.get('GEMINI_API_KEY') or os.environ.get('GOOGLE_API_KEY')
+    from django.conf import settings
+    api_key = (
+        getattr(settings, 'GEMINI_API_KEY', '')
+        or os.environ.get('GEMINI_API_KEY')
+        or os.environ.get('GOOGLE_API_KEY')
+    )
     reply_text = None
     new_interaction_id = None
 

@@ -13,6 +13,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 TESTING = 'test' in sys.argv
 # Off unless explicitly enabled; local development sets DEBUG=True in backend/.env.
 DEBUG = config('DEBUG', default=False, cast=bool)
+GEMINI_API_KEY = config('GEMINI_API_KEY', default='')
 
 _INSECURE_KEY = 'django-insecure-local-development-only-not-for-deployment'
 SECRET_KEY = config('SECRET_KEY', default='')
