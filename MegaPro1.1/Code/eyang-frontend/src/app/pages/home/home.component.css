@@ -2375,3 +2375,96 @@
   background: #F07C10 !important;
   color: #FFFFFF !important;
 }
+
+/* ── Live Search-As-You-Go Dropdown ──────────────────────────────────────── */
+.hero-search-box-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 580px;
+}
+
+.hero-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(148, 163, 184, 0.18);
+  color: #64748B;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.hero-search-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(6, 46, 86, 0.18);
+  overflow: hidden;
+  z-index: 60;
+  text-align: left;
+}
+
+.hsd-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 16px;
+  text-decoration: none;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+}
+
+.hsd-item:hover {
+  background: var(--bg-elevated);
+}
+
+.hsd-info strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.hsd-info span {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.hsd-price {
+  font-size: 13px;
+  font-weight: 700;
+  color: #F07C10;
+  white-space: nowrap;
+}
+
+.hsd-all {
+  width: 100%;
+  padding: 10px 16px;
+  border: none;
+  background: var(--bg-main);
+  color: var(--heading);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+
+.hsd-all:hover {
+  color: #F07C10;
+}
+
+.hsd-empty {
+  padding: 14px 16px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+  text-align: center;
+}

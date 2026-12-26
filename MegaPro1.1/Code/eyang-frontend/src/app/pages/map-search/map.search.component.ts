@@ -96,6 +96,11 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Client-side filtered list — drives BOTH the card list AND the map markers. */
   visibleEstates = computed(() => {
     let list = this.estates();
+    const locQ = (this.filterLocation() || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim();
     const minP = this.filterMinPrice();
     const maxP = this.filterMaxPrice();
     const wifi = this.filterWifi();
@@ -104,6 +109,19 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
     const rst  = this.filterRestaurant();
     const dist = this.filterMaxDist();
 
+    if (locQ) {
+      const tokens = locQ.split(/\s+/).filter(Boolean);
+      list = list.filter(e => {
+        const hay = [
+          e.name,
+          e.location,
+          e.description,
+          ...(e.room_categories || []).map(rc => `${rc.name} ${rc.description || ''}`),
+          ...(e.equipments || []).map(eq => typeof eq === 'string' ? eq : (eq?.name || ''))
+        ].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return tokens.every(t => hay.includes(t));
+      });
+    }
     if (minP != null) list = list.filter(e => e.price >= minP);
     if (maxP != null) list = list.filter(e => e.price <= maxP);
     if (wifi != null) list = list.filter(e => !!e.wifi === wifi);

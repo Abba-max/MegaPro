@@ -22,14 +22,39 @@
             <p class="hero-subtitle">{{ 'hero.subtitle' | translate }}</p>
 
             <div class="hero-search-wrapper mt-6">
-                <div class="hero-search-bar">
-                    <lucide-icon [img]="SearchIcon" class="hero-search-icon"></lucide-icon>
-                    <input type="text" [(ngModel)]="searchQuery" (input)="onSearchInput()"
-                        [placeholder]="'hero.search_placeholder' | translate">
-                    <button class="hero-search-btn" (click)="onSearch()">
-                        <lucide-icon [img]="SearchIcon" class="btn-search-icon"></lucide-icon>
-                        <span>{{ 'hero.search_btn' | translate }}</span>
-                    </button>
+                <div class="hero-search-box-wrap">
+                    <div class="hero-search-bar">
+                        <lucide-icon [img]="SearchIcon" class="hero-search-icon"></lucide-icon>
+                        <input type="text" [(ngModel)]="searchQuery" (input)="onSearchInput()"
+                            (focus)="searchFocused = true" (blur)="onSearchBlur()"
+                            (keydown.enter)="onSearch()"
+                            [placeholder]="'hero.search_placeholder' | translate">
+                        <button type="button" class="hero-search-clear" *ngIf="searchQuery.trim()" (mousedown)="$event.preventDefault(); clearSearch()" aria-label="Effacer">
+                            <lucide-icon [img]="XIcon" class="w-4 h-4"></lucide-icon>
+                        </button>
+                        <button class="hero-search-btn" (click)="onSearch()">
+                            <lucide-icon [img]="SearchIcon" class="btn-search-icon"></lucide-icon>
+                            <span>{{ 'hero.search_btn' | translate }}</span>
+                        </button>
+                    </div>
+
+                    <div class="hero-search-dropdown" *ngIf="searchFocused && searchQuery.trim().length > 0">
+                        <ng-container *ngIf="filteredHousings.length > 0; else noLiveMatch">
+                            <a class="hsd-item" *ngFor="let h of filteredHousings.slice(0, 5)" [routerLink]="['/housing', h.id]">
+                                <div class="hsd-info">
+                                    <strong>{{ h.name }}</strong>
+                                    <span>{{ h.location }} · {{ h.distance }}m</span>
+                                </div>
+                                <span class="hsd-price">{{ h.price | number:'1.0-0' }} FCFA</span>
+                            </a>
+                            <button type="button" class="hsd-all" (mousedown)="$event.preventDefault(); onSearch()">
+                                Voir les {{ filteredHousings.length }} résultats
+                            </button>
+                        </ng-container>
+                        <ng-template #noLiveMatch>
+                            <div class="hsd-empty">Aucune résidence trouvée pour « {{ searchQuery }} »</div>
+                        </ng-template>
+                    </div>
                 </div>
             </div>
         </div>

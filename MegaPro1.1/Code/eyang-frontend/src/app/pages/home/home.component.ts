@@ -68,6 +68,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly Gamepad2Icon      = Gamepad2;
 
   searchQuery  = '';
+  searchFocused = false;
   private searchSubject = new Subject<string>();
 
   // Master/Display Array Pattern
@@ -242,7 +243,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     private tracker: ActivityTrackerService
   ) {
     this.searchSubject.pipe(
-      debounceTime(300),
+      debounceTime(80),
       distinctUntilChanged()
     ).subscribe(() => this.applyFilters());
   }
@@ -334,13 +335,32 @@ export class HomeComponent implements OnInit, OnDestroy {
     });
   }
 
+  private normalizeSearch(s: string): string {
+    return (s || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  private matchesSearchQuery(h: Estate, rawQuery: string): boolean {
+    const q = this.normalizeSearch(rawQuery).trim();
+    if (!q) return true;
+    const tokens = q.split(/\s+/).filter(Boolean);
+    const haystack = this.normalizeSearch([
+      h.name,
+      h.location,
+      h.description,
+      ...(h.room_categories || []).map(rc => `${rc.name} ${rc.description || ''}`),
+      ...(h.equipments || []).map(eq => typeof eq === 'string' ? eq : (eq?.name || ''))
+    ].join(' '));
+    return tokens.every(t => haystack.includes(t));
+  }
+
   applyFilters(): void {
-    const query = this.searchQuery.toLowerCase().trim();
-    
+    const query = this.searchQuery.trim();
+
     this.filteredHousings = this.allHousingsMaster.filter(h => {
-      const matchSearch = !query || 
-        h.name.toLowerCase().includes(query) || 
-        h.location.toLowerCase().includes(query);
+      const matchSearch = this.matchesSearchQuery(h, query);
       
       const matchWifi       = !this.filterWifi       || !!h.wifi;
       const matchGenerator  = !this.filterGenerator  || !!h.generator;
@@ -440,10 +460,27 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   // ── Search ────────────────────────────────────────────────
   onSearchInput(): void {
+    this.searchFocused = true;
+    this.applyFilters();
     this.searchSubject.next(this.searchQuery);
   }
 
-  onSearch(): void { this.applyFilters(); }
+  clearSearch(): void {
+    this.searchQuery = '';
+    this.searchFocused = false;
+    this.applyFilters();
+  }
+
+  onSearchBlur(): void {
+    setTimeout(() => { this.searchFocused = false; }, 160);
+  }
+
+  onSearch(): void {
+    this.searchFocused = false;
+    this.applyFilters();
+    const el = document.getElementById('listings');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   // ── Helpers ───────────────────────────────────────────────
   getTotalEstateRooms(h: Estate): number {
