@@ -450,33 +450,61 @@ def _build_catalog_context(limit: int = 18) -> str:
     return '\n'.join(lines) if lines else 'Aucune cité publiée pour le moment.'
 
 
+def _wants_recommendations(message: str, explicit_prefs: Dict[str, Any]) -> bool:
+    """Return True when the user is asking for estate/room suggestions or filtering criteria."""
+    if any([
+        explicit_prefs.get('max_budget'),
+        explicit_prefs.get('max_distance_m'),
+        explicit_prefs.get('room_type'),
+        explicit_prefs.get('location'),
+        explicit_prefs.get('amenities'),
+    ]):
+        return True
+    low = (message or '').lower()
+    rec_triggers = [
+        'recommand', 'recommend', 'propose', 'sugg', 'meilleur', 'best',
+        'trouv', 'find', 'cherch', 'search', 'logement', 'cité', 'cite',
+        'estate', 'chambre', 'room', 'studio', 'disponible', 'libre', 'available',
+        'prix', 'tarif', 'price', 'budget', 'moins cher', 'cheapest',
+    ]
+    return any(t in low for t in rec_triggers)
+
+
 def _fallback_assistant_reply(
     message: str,
     habit: Dict[str, Any],
     recs: List[Dict[str, Any]],
+    wants_recs: bool = True,
 ) -> str:
-    """Deterministic, concise helper when GEMINI_API_KEY is not configured."""
+    """Deterministic, concise helper when Gemini API is unreachable."""
     low = (message or '').lower()
 
-    if any(k in low for k in ['comment réserver', 'how to reserve', 'how can i reserve', 'réserver', 'reserve']):
+    if any(k in low for k in ['réserv', 'reserv', 'book']):
         return (
             "Pour réserver sur Eyang Estate :\n"
-            "1. Ouvrez la fiche d'une cité et choisissez votre chambre disponible sur le plan par bâtiment/étage.\n"
-            "2. Sélectionnez vos dates d'arrivée/départ et vos suppléments éventuels, puis validez.\n"
-            "3. Une fois acceptée par l'administration/bailleur, votre facture et preuve de réservation PDF est disponible."
+            "1. Ouvrez la fiche d'une cité et choisissez votre chambre libre sur le plan par bâtiment et étage.\n"
+            "2. Sélectionnez vos dates d'arrivée/départ et vos suppléments éventuels, puis envoyez la demande.\n"
+            "3. Dès que le bailleur ou l'administration accepte, votre facture et preuve de réservation PDF est disponible."
         )
 
-    if any(k in low for k in ['comment utiliser', 'how do i use', 'aide', 'help', 'fonctionne']):
+    if any(k in low for k in ['utilis', 'utlis', 'use', 'fonctionn', 'marche', 'work', 'aide', 'help', 'plateforme', 'site']):
         return (
-            "Sur Eyang Estate, vous pouvez explorer les cités depuis la page d'accueil ou la carte interactive, "
-            "filtrer par budget et équipements (Wi-Fi, forage, groupe...), consulter les chambres libres étage par étage "
-            "et suivre vos réservations depuis votre tableau de bord."
+            "Voici comment fonctionne Eyang Estate :\n"
+            "• Explorer : Parcourez les cités sur l'accueil ou la carte interactive, et filtrez par prix, distance et équipements (Wi-Fi, forage, groupe...).\n"
+            "• Choisir une chambre : Sur chaque fiche, consultez le plan par étage pour voir les chambres libres, en attente ou occupées.\n"
+            "• Réserver & suivre : Envoyez votre demande en 1 clic, suivez son avancement dans votre tableau de bord et téléchargez votre facture/contrat PDF."
         )
 
-    if recs:
-        intro = "Voici les meilleures cités disponibles adaptées à votre profil"
+    if any(k in low for k in ['facture', 'invoice', 'reçu', 'recu', 'payer', 'paiement', 'payment']):
+        return (
+            "Après validation de votre réservation par l'administration ou le bailleur, "
+            "votre facture officielle (avec contrat et preuve de réservation en PDF) est générée et accessible depuis votre tableau de bord."
+        )
+
+    if wants_recs and recs:
+        intro = "Voici les meilleures cités disponibles adaptées à votre demande"
         if habit.get('viewed_estate_names'):
-            intro += f" (d'après vos consultations récentes comme {', '.join(habit['viewed_estate_names'][:2])})"
+            intro += f" (et à vos consultations comme {', '.join(habit['viewed_estate_names'][:2])})"
         intro += " :"
         lines = [
             f"• {r['name']} ({r['location']}) — dès {int(r['min_price']):,} FCFA/mois · {r['available_rooms']} chambre(s) libre(s)".replace(',', ' ')
@@ -484,7 +512,49 @@ def _fallback_assistant_reply(
         ]
         return intro + "\n" + "\n".join(lines)
 
-    return "Aucune chambre disponible ne correspond exactement à ces critères pour le moment. Essayez d'élargir votre budget ou de consulter nos autres cités."
+    return (
+        "Je peux vous aider à utiliser Eyang Estate (recherche, réservation, suivi de facture) "
+        "ou vous recommander une cité selon votre budget, distance du campus et équipements. Que souhaitez-vous savoir ?"
+    )
+
+
+def _call_gemini_rest(api_key: str, system_instruction: str, message: str, history: Optional[List[Dict[str, str]]] = None) -> Optional[str]:
+    """Zero-dependency REST fallback if google-genai SDK is not installed in the container."""
+    import requests
+    contents = []
+    for turn in (history or [])[-6:]:
+        role = 'model' if turn.get('role') == 'assistant' else 'user'
+        txt = (turn.get('text') or '').strip()
+        if txt:
+            contents.append({'role': role, 'parts': [{'text': txt}]})
+    contents.append({'role': 'user', 'parts': [{'text': message}]})
+
+    payload = {
+        'system_instruction': {'parts': [{'text': system_instruction}]},
+        'contents': contents,
+        'generationConfig': {'temperature': 0.5, 'maxOutputTokens': 500},
+    }
+    for model_name in ('gemini-helium', 'gemini-2.5-flash'):
+        try:
+            resp = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
+                params={'key': api_key},
+                json=payload,
+                timeout=15,
+            )
+            if resp.ok:
+                data = resp.json()
+                candidates = data.get('candidates') or []
+                if candidates:
+                    parts = (candidates[0].get('content') or {}).get('parts') or []
+                    text = ''.join(p.get('text', '') for p in parts).strip()
+                    if text:
+                        return text
+            else:
+                logger.warning("Gemini REST %s HTTP %s: %s", model_name, resp.status_code, resp.text[:200])
+        except Exception as exc:
+            logger.warning("Gemini REST %s failed: %s", model_name, exc)
+    return None
 
 
 def ask_gemini_assistant(
@@ -496,17 +566,18 @@ def ask_gemini_assistant(
     request=None,
 ) -> Dict[str, Any]:
     """
-    Answer user questions and recommend estates using Gemini (`gemini-helium`)
-    grounded in live catalog + learned ActivityEvent habits.
+    Answer any user question dynamically and recommend estates using Gemini
+    grounded in the live catalog + learned ActivityEvent habits.
     """
     habit = extract_user_habit_profile(user=user, session_key=session_key)
     explicit_prefs = parse_preferences_from_text(message)
+    wants_recs = _wants_recommendations(message, explicit_prefs)
     recs = score_and_recommend_estates(
         habit_profile=habit,
         explicit_prefs=explicit_prefs,
         limit=3,
         request=request,
-    )
+    ) if wants_recs else []
 
     from django.conf import settings
     api_key = (
@@ -518,52 +589,57 @@ def ask_gemini_assistant(
     new_interaction_id = None
 
     if api_key:
+        catalog_ctx = _build_catalog_context()
+        habit_ctx = (
+            f"Habitudes apprises de l'utilisateur : "
+            f"Secteurs={habit['preferred_locations'] or ['Non défini']}, "
+            f"Budget moyen={habit['avg_budget'] or 'Non défini'} FCFA, "
+            f"Équipements appréciés={habit['preferred_amenities'] or ['Non défini']}, "
+            f"Types={habit['preferred_room_types'] or ['Non défini']}, "
+            f"Cités déjà consultées={habit['viewed_estate_names'] or ['Aucune']}, "
+            f"Recherches récentes={habit['recent_searches'] or ['Aucune']}."
+        )
+        recs_ctx = '\n'.join(
+            f"- {r['name']} (ID {r['id']}, {r['location']}, dès {int(r['min_price'])} FCFA/mois, {r['available_rooms']} libres, raison: {r['reason']})"
+            for r in recs
+        ) or 'Aucune recommandation demandée pour cette question.'
+
+        system_instruction = (
+            "Tu es l'assistant intelligent et adaptable d'Eyang Estate (plateforme de logements étudiants à Eyang / Yaoundé, Cameroun). "
+            "Réponds précisément et directement à TOUTE question posée par l'utilisateur (fonctionnement du site, réservation, paiement, factures PDF, recherche, carte interactive, conseils étudiants, ou recommandations de cités), "
+            "dans la langue de l'utilisateur (français ou anglais). "
+            "Si l'utilisateur pose une question générale (ex: comment fonctionne le site, comment réserver), réponds d'abord à sa question clairement sans forcer de recommandation inutile. "
+            "S'il demande une recommandation ou décrit des critères (budget, distance en minutes, Wi-Fi, groupe électrogène, forage, studio...), recommande uniquement des cités réelles du catalogue ci-dessous en tenant compte de ses préférences et de son activité.\n\n"
+            f"{habit_ctx}\n\n"
+            f"Meilleures recommandations calculées :\n{recs_ctx}\n\n"
+            f"Catalogue en direct des cités publiées :\n{catalog_ctx}"
+        )
+
+        # 1. Try official google-genai SDK (Interactions API, then generate_content)
         try:
             from google import genai
             client = genai.Client(api_key=api_key)
-
-            catalog_ctx = _build_catalog_context()
-            habit_ctx = (
-                f"Habitudes apprises de l'utilisateur : "
-                f"Secteurs={habit['preferred_locations'] or ['Non défini']}, "
-                f"Budget moyen={habit['avg_budget'] or 'Non défini'} FCFA, "
-                f"Équipements appréciés={habit['preferred_amenities'] or ['Non défini']}, "
-                f"Types={habit['preferred_room_types'] or ['Non défini']}, "
-                f"Cités déjà consultées={habit['viewed_estate_names'] or ['Aucune']}, "
-                f"Recherches récentes={habit['recent_searches'] or ['Aucune']}."
-            )
-            recs_ctx = '\n'.join(
-                f"- {r['name']} (ID {r['id']}, {r['location']}, dès {int(r['min_price'])} FCFA/mois, {r['available_rooms']} libres, raison: {r['reason']})"
-                for r in recs
-            ) or 'Aucune.'
-
-            system_instruction = (
-                "Tu es l'assistant minimaliste d'Eyang Estate (plateforme de logements étudiants à Eyang / Yaoundé). "
-                "Réponds de façon claire, concise, naturelle et sans blabla inutile, dans la langue de l'utilisateur (français par défaut). "
-                "Aide-le à comprendre comment utiliser la plateforme, comment réserver une chambre (choisir un bâtiment/étage/chambre libre, choisir ses dates, envoyer la demande, puis recevoir sa facture PDF une fois acceptée), "
-                "et recommande-lui uniquement des cités réelles issues du catalogue ci-dessous en tenant compte de ses préférences et de son activité.\n\n"
-                f"{habit_ctx}\n\n"
-                f"Meilleures recommandations calculées pour ce message :\n{recs_ctx}\n\n"
-                f"Catalogue en direct des cités publiées :\n{catalog_ctx}"
-            )
-
-            kwargs: Dict[str, Any] = {
-                'model': 'gemini-helium',
-                'system_instruction': system_instruction,
-                'input': message,
-            }
-            if previous_interaction_id:
-                kwargs['previous_interaction_id'] = previous_interaction_id
-
-            interaction = client.interactions.create(**kwargs)
-            if getattr(interaction, 'output_text', None):
-                reply_text = interaction.output_text.strip()
-                new_interaction_id = getattr(interaction, 'id', None)
+            if hasattr(client, 'interactions'):
+                kwargs: Dict[str, Any] = {
+                    'model': 'gemini-helium',
+                    'system_instruction': system_instruction,
+                    'input': message,
+                }
+                if previous_interaction_id:
+                    kwargs['previous_interaction_id'] = previous_interaction_id
+                interaction = client.interactions.create(**kwargs)
+                if getattr(interaction, 'output_text', None):
+                    reply_text = interaction.output_text.strip()
+                    new_interaction_id = getattr(interaction, 'id', None)
         except Exception as exc:
-            logger.warning("Gemini assistant fallback triggered: %s", exc)
+            logger.warning("Gemini SDK call failed, trying REST fallback: %s", exc)
+
+        # 2. Zero-dependency REST fallback (works even if google-genai isn't rebuilt into container)
+        if not reply_text:
+            reply_text = _call_gemini_rest(api_key, system_instruction, message, history=history)
 
     if not reply_text:
-        reply_text = _fallback_assistant_reply(message, habit, recs)
+        reply_text = _fallback_assistant_reply(message, habit, recs, wants_recs=wants_recs)
 
     # Record chatbot interaction in ActivityEvent so the system learns from user queries
     try:

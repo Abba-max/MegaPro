@@ -70,10 +70,12 @@ export class AssistantChatComponent {
     this.isSending.set(true);
 
     const sessionKey = localStorage.getItem('eyang_session_key') || undefined;
+    const history = this.messages().slice(-6).map(m => ({ role: m.role, text: m.text }));
     this.estateService.askChatbot({
       message: msg,
       session_key: sessionKey,
       previous_interaction_id: this.interactionId,
+      history,
     }).subscribe({
       next: (res) => {
         this.isSending.set(false);

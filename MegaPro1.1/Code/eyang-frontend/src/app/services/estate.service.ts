@@ -1108,6 +1108,7 @@ export class EstateService {
     message: string;
     session_key?: string;
     previous_interaction_id?: string | null;
+    history?: { role: string; text: string }[];
   }): Observable<ChatbotResponse> {
     return this.http.post<ChatbotResponse>(`${this.BASE}/chatbot/`, payload);
   }
