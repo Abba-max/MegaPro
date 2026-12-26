@@ -13,10 +13,24 @@
     </button>
   </header>
 
-  <!-- Loading & Error -->
-  <div *ngIf="isLoading()" class="center-state">
-    <div class="spinner"></div>
-    <span>Chargement du dossier d’activité complet...</span>
+  <!-- Loading Skeleton -->
+  <div *ngIf="isLoading()" class="sk-wrap" style="margin-top:0.5rem;">
+    <div class="sk-card">
+      <div class="sk-line lg sk-w-40 sk-shimmer"></div>
+      <div class="sk-line sm sk-w-30 sk-shimmer"></div>
+    </div>
+    <div class="sk-grid-4">
+      <div class="sk-card" *ngFor="let i of [1,2,3,4]">
+        <div class="sk-line xl sk-w-40 sk-shimmer"></div>
+        <div class="sk-line sm sk-w-50 sk-shimmer"></div>
+      </div>
+    </div>
+    <div class="sk-card">
+      <div class="sk-row" *ngFor="let r of [1,2,3,4]">
+        <div class="sk-pill sk-w-20 sk-shimmer"></div>
+        <div class="sk-line sk-w-60 sk-shimmer" style="flex:1;"></div>
+      </div>
+    </div>
   </div>
 
   <div *ngIf="!isLoading() && hasError()" class="err-card">

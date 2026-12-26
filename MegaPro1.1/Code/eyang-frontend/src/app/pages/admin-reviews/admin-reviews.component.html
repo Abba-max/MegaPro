@@ -14,9 +14,15 @@
     <h1 class="page-title">{{ 'admin.manage_reviews' | translate }}</h1>
 </div>
 
-<div *ngIf="isLoading()" class="loader-row">
-    <lucide-icon [img]="LoaderIcon" class="spin-icon"></lucide-icon>
-    <span>{{ 'dashboard.loading' | translate }}</span>
+<div *ngIf="isLoading()" class="sk-card mt-8">
+    <div class="sk-shimmer" style="height:38px;margin-bottom:0.5rem;"></div>
+    <div class="sk-row" *ngFor="let r of [1,2,3,4]">
+        <div class="sk-circle sk-shimmer" style="width:36px;height:36px;"></div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:0.35rem;">
+            <div class="sk-line sk-w-40 sk-shimmer"></div>
+            <div class="sk-line sm sk-w-75 sk-shimmer"></div>
+        </div>
+    </div>
 </div>
 
 <div class="card mt-8" *ngIf="!isLoading()">

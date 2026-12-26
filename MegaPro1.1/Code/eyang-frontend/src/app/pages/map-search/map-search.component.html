@@ -134,9 +134,10 @@
     <div class="ms__map-panel" [class.ms__map-panel--off]="viewMode()==='list'">
       <div #mapContainer class="ms__map"></div>
 
-      <!-- Loading veil -->
-      <div class="ms__veil" *ngIf="loading()">
-        <div class="ms__spinner"></div>
+      <!-- Loading skeleton veil -->
+      <div class="ms__veil" *ngIf="loading()" style="padding:1.5rem;flex-direction:column;gap:0.75rem;">
+        <div class="sk-shimmer" style="width:220px;height:14px;"></div>
+        <div class="sk-shimmer" style="width:160px;height:12px;"></div>
       </div>
 
       <!-- Error pill -->

@@ -4,9 +4,21 @@
         <p class="page-subtitle">{{ 'admin.verification_desc' | translate }}</p>
     </div>
 
-    <div *ngIf="isLoading()" class="loading-spinner">
-        <lucide-icon [img]="RefreshIcon" class="icon-lg animate-spin"></lucide-icon>
-        <p>{{ 'admin.loading_requests' | translate }}</p>
+    <div *ngIf="isLoading()" class="sk-grid-3" style="margin-top:1rem;">
+        <div class="sk-card" *ngFor="let i of [1,2,3]">
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+                <div class="sk-circle sk-shimmer" style="width:42px;height:42px;"></div>
+                <div style="flex:1;display:flex;flex-direction:column;gap:0.35rem;">
+                    <div class="sk-line sk-w-60 sk-shimmer"></div>
+                    <div class="sk-line sm sk-w-40 sk-shimmer"></div>
+                </div>
+            </div>
+            <div class="sk-shimmer" style="height:120px;"></div>
+            <div class="sk-grid-2">
+                <div class="sk-shimmer" style="height:36px;"></div>
+                <div class="sk-shimmer" style="height:36px;"></div>
+            </div>
+        </div>
     </div>
 
     <div *ngIf="!isLoading() && pendingOwners.length === 0" class="empty-state">

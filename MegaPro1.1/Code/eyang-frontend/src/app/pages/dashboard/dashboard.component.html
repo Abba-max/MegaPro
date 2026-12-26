@@ -7,7 +7,25 @@
   </div>
 </div>
 
-<div class="page-loading" *ngIf="isLoading"><div class="page-loading__ring"></div></div>
+<div *ngIf="isLoading" class="sk-wrap" style="padding:1.5rem;max-width:1360px;margin:0 auto;">
+  <div class="sk-grid-4">
+    <div class="sk-card" *ngFor="let i of [1,2,3,4]">
+      <div class="sk-line sm sk-w-40 sk-shimmer"></div>
+      <div class="sk-line xl sk-w-50 sk-shimmer"></div>
+    </div>
+  </div>
+  <div class="sk-card">
+    <div class="sk-line lg sk-w-30 sk-shimmer"></div>
+    <div class="sk-row" *ngFor="let r of [1,2,3,4,5]">
+      <div class="sk-circle sk-shimmer" style="width:36px;height:36px;"></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:0.4rem;">
+        <div class="sk-line sk-w-50 sk-shimmer"></div>
+        <div class="sk-line sm sk-w-30 sk-shimmer"></div>
+      </div>
+      <div class="sk-pill sk-w-20 sk-shimmer"></div>
+    </div>
+  </div>
+</div>
 
 <!-- ════════════════════════════════════════════════════════
      OWNER DASHBOARD
@@ -332,7 +350,15 @@
           <h2 class="msg-panel__title">{{ 'dashboard.messages' | translate }}</h2>
           <span class="msg-panel__badge" *ngIf="getTotalUnread()>0">{{ getTotalUnread() }}</span>
         </div>
-        <div class="msg-panel__loading" *ngIf="ownerConversationsLoading"><div class="page-loading__ring page-loading__ring--sm"></div></div>
+        <div class="sk-wrap" *ngIf="ownerConversationsLoading" style="padding:0.75rem;">
+          <div class="sk-row" *ngFor="let c of [1,2,3]">
+            <div class="sk-circle sk-shimmer" style="width:36px;height:36px;"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:0.35rem;">
+              <div class="sk-line sk-w-60 sk-shimmer"></div>
+              <div class="sk-line sm sk-w-40 sk-shimmer"></div>
+            </div>
+          </div>
+        </div>
         <div class="msg-panel__empty" *ngIf="!ownerConversationsLoading&&conversations.length===0">
           <lucide-icon [img]="MessageIcon"></lucide-icon><p>{{ 'dashboard.no_conversations' | translate }}</p>
         </div>
@@ -853,7 +879,13 @@
     <div class="m-body">
       <ng-container *ngIf="!isRoomEditMode">
         <button class="btn btn--primary btn--sm" style="margin-bottom:1rem" (click)="openCreateRoom()"><lucide-icon [img]="PlusIcon" class="btn__ico"></lucide-icon>{{ 'dashboard.add' | translate }}</button>
-        <div *ngIf="isLoadingRooms" style="display:flex;justify-content:center;padding:1.5rem"><div class="page-loading__ring page-loading__ring--sm"></div></div>
+        <div *ngIf="isLoadingRooms" class="sk-wrap" style="padding:0.5rem 0;">
+          <div class="sk-row" *ngFor="let r of [1,2,3]">
+            <div class="sk-line sk-w-40 sk-shimmer" style="flex:1;"></div>
+            <div class="sk-line sk-w-20 sk-shimmer"></div>
+            <div class="sk-line sk-w-20 sk-shimmer"></div>
+          </div>
+        </div>
         <table class="data-tbl" *ngIf="!isLoadingRooms"><thead><tr><th>{{ 'dashboard.col_type' | translate }}</th><th>{{ 'dashboard.col_price' | translate }}</th><th>{{ 'dashboard.col_qty' | translate }}</th><th></th></tr></thead><tbody><tr *ngFor="let rm of roomCategories"><td><span class="dt-primary">{{ rm.name }}</span><span class="dt-secondary">{{ rm.occupancy }}</span></td><td class="dt-mono">{{ formatPrice(rm.price) }}</td><td>{{ rm.quantity_available }}</td><td class="dt-acts"><button class="ico-btn ico-btn--xs" (click)="openEditRoom(rm)"><lucide-icon [img]="PencilIcon"></lucide-icon></button><button class="ico-btn ico-btn--red ico-btn--xs" (click)="deleteRoom(rm)"><lucide-icon [img]="TrashIcon"></lucide-icon></button></td></tr><tr *ngIf="roomCategories.length===0"><td colspan="4" class="dt-empty">{{ 'dashboard.empty_rooms' | translate }}</td></tr></tbody></table>
       </ng-container>
       <ng-container *ngIf="isRoomEditMode">

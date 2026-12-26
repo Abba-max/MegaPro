@@ -118,9 +118,30 @@
             <span class="listing-count-badge">{{ filteredHousings.length }} {{ 'listings.title' | translate }}</span>
         </div>
 
-        <div *ngIf="isLoading" style="display:flex;justify-content:center;padding:3rem;">
-            <lucide-icon [img]="LoaderIcon"
-                style="width:32px;height:32px;animation:spin 1s linear infinite;color:#2563EB"></lucide-icon>
+        <div *ngIf="isLoading" class="sk-wrap" style="margin-bottom:2rem;">
+            <div class="sk-card" style="background:#F8FAFC;">
+                <div class="sk-line lg sk-w-30 sk-shimmer"></div>
+                <div class="sk-grid-3">
+                    <div class="sk-card" *ngFor="let i of [1,2,3]" style="padding:0;overflow:hidden;">
+                        <div class="sk-shimmer" style="height:120px;border-radius:0;"></div>
+                        <div style="padding:0.75rem;display:flex;flex-direction:column;gap:0.45rem;">
+                            <div class="sk-line sk-w-60 sk-shimmer"></div>
+                            <div class="sk-line sm sk-w-40 sk-shimmer"></div>
+                            <div class="sk-line sk-w-30 sk-shimmer"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="sk-grid-3">
+                <div class="sk-card" *ngFor="let i of [1,2,3,4,5,6]" style="padding:0;overflow:hidden;">
+                    <div class="sk-shimmer" style="height:200px;border-radius:0;"></div>
+                    <div style="padding:1rem;display:flex;flex-direction:column;gap:0.55rem;">
+                        <div class="sk-line lg sk-w-75 sk-shimmer"></div>
+                        <div class="sk-line sm sk-w-50 sk-shimmer"></div>
+                        <div class="sk-line sk-w-40 sk-shimmer"></div>
+                    </div>
+                </div>
+            </div>
         </div>
         <div *ngIf="!isLoading && errorMessage" style="text-align:center;padding:2rem;color:#DC2626;">{{ errorMessage }}
         </div>

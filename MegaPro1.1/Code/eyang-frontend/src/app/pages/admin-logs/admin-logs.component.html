@@ -34,7 +34,13 @@
     </div>
 
     @if (isLoadingSys()) {
-      <div class="loading">Chargement des logs système…</div>
+      <div class="sk-card" style="margin-top:0.75rem;">
+        <div class="sk-row" *ngFor="let r of [1,2,3,4,5]">
+          <div class="sk-pill sk-w-20 sk-shimmer"></div>
+          <div class="sk-line sk-w-60 sk-shimmer" style="flex:1;"></div>
+          <div class="sk-line sm sk-w-20 sk-shimmer"></div>
+        </div>
+      </div>
     } @else if (pagedSystem().length === 0) {
       <div class="empty">Aucun log correspondant.</div>
     } @else {
@@ -79,7 +85,13 @@
     </div>
 
     @if (isLoadingAudit()) {
-      <div class="loading">Chargement des logs d'audit…</div>
+      <div class="sk-card" style="margin-top:0.75rem;">
+        <div class="sk-row" *ngFor="let r of [1,2,3,4,5]">
+          <div class="sk-pill sk-w-20 sk-shimmer"></div>
+          <div class="sk-line sk-w-60 sk-shimmer" style="flex:1;"></div>
+          <div class="sk-line sm sk-w-20 sk-shimmer"></div>
+        </div>
+      </div>
     } @else if (pagedAudit().length === 0) {
       <div class="empty">Aucun log d'audit correspondant.</div>
     } @else {

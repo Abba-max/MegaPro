@@ -9,9 +9,27 @@
 
   <div *ngIf="notice() as n" class="notice-bar" [class.err]="n.type === 'error'">{{ n.text }}</div>
 
-  <div *ngIf="isLoading()" class="loader-box">
-    <lucide-icon [img]="LoaderIcon" class="spin"></lucide-icon>
-    <span>Chargement du profil et de l'activité...</span>
+  <div *ngIf="isLoading()" class="sk-wrap" style="margin-top:0.5rem;">
+    <div class="sk-card" style="flex-direction:row;align-items:center;gap:1rem;">
+      <div class="sk-circle sk-shimmer" style="width:52px;height:52px;"></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:0.4rem;">
+        <div class="sk-line lg sk-w-40 sk-shimmer"></div>
+        <div class="sk-line sm sk-w-30 sk-shimmer"></div>
+      </div>
+    </div>
+    <div class="sk-grid-2">
+      <div class="sk-card" *ngFor="let i of [1,2]">
+        <div class="sk-line lg sk-w-40 sk-shimmer"></div>
+        <div class="sk-line sk-w-75 sk-shimmer"></div>
+        <div class="sk-line sm sk-w-50 sk-shimmer"></div>
+      </div>
+    </div>
+    <div class="sk-card">
+      <div class="sk-row" *ngFor="let r of [1,2,3,4]">
+        <div class="sk-pill sk-w-20 sk-shimmer"></div>
+        <div class="sk-line sk-w-60 sk-shimmer" style="flex:1;"></div>
+      </div>
+    </div>
   </div>
 
   <div *ngIf="!isLoading() && errorMsg()" class="err-box">{{ errorMsg() }}</div>

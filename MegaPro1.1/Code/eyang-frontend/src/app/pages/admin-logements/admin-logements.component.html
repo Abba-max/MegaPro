@@ -25,10 +25,18 @@
     </button>
 </div>
 
-<!-- Loading -->
-<div *ngIf="isLoading()" class="loader-center mt-8">
-    <lucide-icon [img]="LoaderIcon" class="spin-icon"></lucide-icon>
-    <span>{{ 'admin.loading' | translate }}</span>
+<!-- Loading Skeleton -->
+<div *ngIf="isLoading()" class="sk-card mt-8">
+    <div class="sk-shimmer" style="height:38px;margin-bottom:0.75rem;"></div>
+    <div class="sk-grid-3">
+        <div class="sk-card" *ngFor="let i of [1,2,3]" style="padding:0;overflow:hidden;">
+            <div class="sk-shimmer" style="height:150px;border-radius:0;"></div>
+            <div style="padding:0.85rem;display:flex;flex-direction:column;gap:0.45rem;">
+                <div class="sk-line lg sk-w-60 sk-shimmer"></div>
+                <div class="sk-line sm sk-w-40 sk-shimmer"></div>
+            </div>
+        </div>
+    </div>
 </div>
 
 <!-- Table Card -->
@@ -555,9 +563,12 @@
             <button class="btn-add mb-4" (click)="openCreateRoom()">
                 <lucide-icon [img]="PlusIcon" class="icon-btn-sm"></lucide-icon> {{ 'admin.add_room' | translate }}
             </button>
-            <div *ngIf="isLoadingRooms()" class="loader-center my-4">
-                <lucide-icon [img]="LoaderIcon" class="spin-icon"></lucide-icon>
-                <span>{{ 'admin.loading' | translate }}</span>
+            <div *ngIf="isLoadingRooms()" class="sk-wrap my-4">
+                <div class="sk-row" *ngFor="let r of [1,2,3]">
+                    <div class="sk-line sk-w-40 sk-shimmer" style="flex:1;"></div>
+                    <div class="sk-line sk-w-20 sk-shimmer"></div>
+                    <div class="sk-line sk-w-20 sk-shimmer"></div>
+                </div>
             </div>
             <table class="table" *ngIf="!isLoadingRooms()">
                 <thead>

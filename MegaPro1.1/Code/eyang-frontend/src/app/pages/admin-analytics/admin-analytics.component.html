@@ -77,10 +77,22 @@
     <p class="subtab-hint">{{ currentSubHint() }}</p>
   </div>
 
-  <!-- Loading / Error -->
-  <div *ngIf="isLoading()" class="center-box">
-    <div class="spinner"></div>
-    <span>Chargement...</span>
+  <!-- Loading Skeleton -->
+  <div *ngIf="isLoading()" class="sk-wrap" style="margin-top:0.5rem;">
+    <div class="sk-grid-4">
+      <div class="sk-card" *ngFor="let i of [1,2,3,4]">
+        <div class="sk-line sm sk-w-50 sk-shimmer"></div>
+        <div class="sk-line xl sk-w-40 sk-shimmer"></div>
+      </div>
+    </div>
+    <div class="sk-card">
+      <div class="sk-line lg sk-w-30 sk-shimmer"></div>
+      <div class="sk-row" *ngFor="let r of [1,2,3,4,5]">
+        <div class="sk-pill sk-w-20 sk-shimmer"></div>
+        <div class="sk-line sk-w-60 sk-shimmer" style="flex:1;"></div>
+        <div class="sk-line sm sk-w-20 sk-shimmer"></div>
+      </div>
+    </div>
   </div>
 
   <div *ngIf="!isLoading() && hasError()" class="err-bar">

@@ -20,9 +20,17 @@
   </div>
 
   @if (isLoading() && !data) {
-    <div class="loading-state">
-      <lucide-icon [img]="ActivityIcon" class="loading-icon spinning"></lucide-icon>
-      <p>Chargement des données système…</p>
+    <div class="sk-wrap" style="margin-top:0.5rem;">
+      <div class="sk-grid-4">
+        <div class="sk-card" *ngFor="let i of [1,2,3,4]">
+          <div class="sk-line sm sk-w-50 sk-shimmer"></div>
+          <div class="sk-line lg sk-w-40 sk-shimmer"></div>
+        </div>
+      </div>
+      <div class="sk-card" style="height:220px;">
+        <div class="sk-line lg sk-w-30 sk-shimmer"></div>
+        <div class="sk-shimmer" style="flex:1;"></div>
+      </div>
     </div>
   }
 

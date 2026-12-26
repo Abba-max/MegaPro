@@ -11,9 +11,18 @@
     <span>{{ n.text }}</span>
   </div>
 
-  <div *ngIf="isLoading()" class="loader-box">
-    <lucide-icon [img]="LoaderIcon" class="spin"></lucide-icon>
-    <span>Chargement du dossier de réservation...</span>
+  <div *ngIf="isLoading()" class="sk-wrap" style="margin-top:0.5rem;">
+    <div class="sk-card">
+      <div class="sk-line xl sk-w-40 sk-shimmer"></div>
+      <div class="sk-line sm sk-w-30 sk-shimmer"></div>
+    </div>
+    <div class="sk-grid-2">
+      <div class="sk-card" *ngFor="let i of [1,2,3,4]">
+        <div class="sk-line lg sk-w-40 sk-shimmer"></div>
+        <div class="sk-line sk-w-75 sk-shimmer"></div>
+        <div class="sk-line sm sk-w-50 sk-shimmer"></div>
+      </div>
+    </div>
   </div>
 
   <div *ngIf="!isLoading() && errorMsg()" class="err-box">{{ errorMsg() }}</div>

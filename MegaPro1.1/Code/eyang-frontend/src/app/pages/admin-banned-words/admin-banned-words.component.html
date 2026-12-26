@@ -55,9 +55,11 @@
   <h3 class="card-section-title list-header-title">Mots actuellement bannis ({{ words().length }})</h3>
 
   @if (isLoading()) {
-    <div class="loading-state">
-      <div class="custom-spinner"></div>
-      <p>Chargement du dictionnaire de modération...</p>
+    <div class="sk-card" style="margin-top:1rem;">
+      <div class="sk-line lg sk-w-30 sk-shimmer"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.5rem;">
+        <div class="sk-pill sk-shimmer" *ngFor="let i of [1,2,3,4,5,6,7,8]" style="width:96px;height:30px;"></div>
+      </div>
     </div>
   } @else if (words().length === 0) {
     <div class="empty-state">
