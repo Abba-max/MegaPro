@@ -1,197 +1,224 @@
-<div class="contact-container fade-in">
+<main class="contact-page fade-in">
+  <div class="contact-page-inner">
+    <div class="contact-split">
+      <!-- Left Column: Title + Direct Channels + Audience Profiles -->
+      <aside class="contact-aside">
+        <div class="contact-intro">
+          <h1 class="contact-title">{{ 'contact.title' | translate }}</h1>
+          <p class="contact-subtitle">{{ 'contact.subtitle' | translate }}</p>
+        </div>
 
-    <!-- Back to Home Button -->
-    <div class="contact-back-btn-wrapper">
-        <button class="contact-back-btn" (click)="goHome()" title="{{ 'nav.back_menu' | translate }}">
-            <lucide-icon [img]="ArrowLeftIcon" class="back-icon"></lucide-icon>
-            <span>{{ 'nav.back_menu' | translate }}</span>
-        </button>
+        <div class="contact-info-card">
+          <div class="contact-info-item">
+            <span class="contact-ico-wrap">
+              <lucide-icon [img]="MailIcon" class="w-4 h-4"></lucide-icon>
+            </span>
+            <div>
+              <span class="contact-info-label">{{ 'contact.email_label' | translate }}</span>
+              <a href="mailto:eyangestate@gmail.com" class="contact-info-val">eyangestate&#64;gmail.com</a>
+            </div>
+          </div>
+
+          <div class="contact-info-item">
+            <span class="contact-ico-wrap">
+              <lucide-icon [img]="PhoneIcon" class="w-4 h-4"></lucide-icon>
+            </span>
+            <div>
+              <span class="contact-info-label">{{ 'contact.phone_label' | translate }}</span>
+              <span class="contact-info-val">692570294 / 652552561</span>
+            </div>
+          </div>
+
+          <div class="contact-info-item">
+            <span class="contact-ico-wrap">
+              <lucide-icon [img]="MapPinIcon" class="w-4 h-4"></lucide-icon>
+            </span>
+            <div>
+              <span class="contact-info-label">{{ 'contact.location_label' | translate }}</span>
+              <span class="contact-info-val">{{ 'contact.location_value' | translate }}</span>
+            </div>
+          </div>
+
+          <div class="contact-info-item">
+            <span class="contact-ico-wrap">
+              <lucide-icon [img]="ClockIcon" class="w-4 h-4"></lucide-icon>
+            </span>
+            <div>
+              <span class="contact-info-label">{{ 'contact.availability_label' | translate }}</span>
+              <span class="contact-info-val">{{ 'contact.availability_value' | translate }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="contact-profiles-card">
+          <h2 class="contact-profiles-title">{{ 'contact.who_are_you' | translate }}</h2>
+          <ul class="contact-profiles-list">
+            <li>
+              <lucide-icon [img]="GradCapIcon" class="w-4 h-4 profile-ico"></lucide-icon>
+              <div>
+                <strong>{{ 'contact.profile_student' | translate }}</strong>
+                <span>{{ 'contact.profile_student_desc' | translate }}</span>
+              </div>
+            </li>
+            <li>
+              <lucide-icon [img]="BuildingIcon" class="w-4 h-4 profile-ico"></lucide-icon>
+              <div>
+                <strong>{{ 'contact.profile_owner' | translate }}</strong>
+                <span>{{ 'contact.profile_owner_desc' | translate }}</span>
+              </div>
+            </li>
+            <li>
+              <lucide-icon [img]="HandshakeIcon" class="w-4 h-4 profile-ico"></lucide-icon>
+              <div>
+                <strong>{{ 'contact.profile_partner' | translate }}</strong>
+                <span>{{ 'contact.profile_partner_desc' | translate }}</span>
+              </div>
+            </li>
+            <li>
+              <lucide-icon [img]="NewspaperIcon" class="w-4 h-4 profile-ico"></lucide-icon>
+              <div>
+                <strong>{{ 'contact.profile_media' | translate }}</strong>
+                <span>{{ 'contact.profile_media_desc' | translate }}</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- Right Column: Clean Contact Form -->
+      <section class="contact-form-card">
+        <div class="success-state fade-in" *ngIf="submitted">
+          <div class="success-icon-wrap">
+            <lucide-icon [img]="CheckCircleIcon" class="w-7 h-7"></lucide-icon>
+          </div>
+          <h2 class="success-title">{{ 'contact.success_title' | translate }}</h2>
+          <p class="success-text">
+            {{ 'contact.success_text' | translate }} <strong>{{ contactForm.email }}</strong>.
+          </p>
+          <button type="button" class="reset-btn" (click)="resetForm()">
+            <lucide-icon [img]="RefreshIcon" class="w-4 h-4"></lucide-icon>
+            <span>{{ 'contact.send_another' | translate }}</span>
+          </button>
+        </div>
+
+        <ng-container *ngIf="!submitted">
+          <h2 class="form-title">{{ 'contact.form_title' | translate }}</h2>
+          <p class="form-subtitle">{{ 'contact.form_subtitle' | translate }}</p>
+
+          <div class="reason-selector">
+            <button
+              type="button"
+              class="reason-btn"
+              *ngFor="let reason of reasons"
+              [class.active]="selectedReason === reason.key"
+              (click)="selectedReason = reason.key; hasError = false"
+            >
+              <lucide-icon [img]="reason.icon" class="w-4 h-4"></lucide-icon>
+              <span>{{ reason.labelKey | translate }}</span>
+            </button>
+          </div>
+
+          <div class="error-banner" *ngIf="hasError">
+            <lucide-icon [img]="AlertIcon" class="w-4 h-4"></lucide-icon>
+            <span>{{ 'contact.error_required' | translate }}</span>
+          </div>
+
+          <div class="contact-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label>
+                  {{ 'contact.field_fullname' | translate }}
+                  <span class="required">{{ 'contact.required' | translate }}</span>
+                </label>
+                <input
+                  type="text"
+                  [(ngModel)]="contactForm.name"
+                  [placeholder]="'contact.field_fullname_ph' | translate"
+                  class="input"
+                  [class.input-error]="hasError && !contactForm.name"
+                />
+              </div>
+              <div class="form-group">
+                <label>
+                  {{ 'contact.field_email' | translate }}
+                  <span class="required">{{ 'contact.required' | translate }}</span>
+                </label>
+                <input
+                  type="email"
+                  [(ngModel)]="contactForm.email"
+                  [placeholder]="'contact.field_email_ph' | translate"
+                  class="input"
+                  [class.input-error]="hasError && !contactForm.email"
+                />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>
+                  {{ 'contact.field_phone' | translate }}
+                  <span class="optional">({{ 'contact.field_phone_optional' | translate }})</span>
+                </label>
+                <input
+                  type="tel"
+                  [(ngModel)]="contactForm.phone"
+                  [placeholder]="'contact.field_phone_ph' | translate"
+                  class="input"
+                />
+              </div>
+              <div class="form-group">
+                <label>
+                  {{ 'contact.field_org' | translate }}
+                  <span class="optional">({{ 'contact.field_org_optional' | translate }})</span>
+                </label>
+                <input
+                  type="text"
+                  [(ngModel)]="contactForm.organization"
+                  [placeholder]="'contact.field_org_ph' | translate"
+                  class="input"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>
+                {{ 'contact.field_subject' | translate }}
+                <span class="optional">({{ 'contact.field_subject_optional' | translate }})</span>
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="contactForm.subject"
+                [placeholder]="getSubjectPlaceholder() | translate"
+                class="input"
+              />
+            </div>
+
+            <div class="form-group">
+              <label>
+                {{ 'contact.field_message' | translate }}
+                <span class="required">{{ 'contact.required' | translate }}</span>
+              </label>
+              <textarea
+                [(ngModel)]="contactForm.message"
+                [placeholder]="getMessagePlaceholder() | translate"
+                class="input textarea"
+                rows="5"
+                [class.input-error]="hasError && !contactForm.message"
+              ></textarea>
+            </div>
+
+            <div class="error-banner" role="alert" *ngIf="sendError">
+              <lucide-icon [img]="AlertIcon" class="w-4 h-4"></lucide-icon>
+              <span>{{ 'contact.error_send' | translate }}</span>
+            </div>
+
+            <button type="button" class="submit-btn" (click)="handleSubmit()" [disabled]="sending">
+              <lucide-icon [img]="SendIcon" class="w-4 h-4"></lucide-icon>
+              <span>{{ 'contact.submit_btn' | translate }}</span>
+            </button>
+          </div>
+        </ng-container>
+      </section>
     </div>
-
-    <!-- Hero Header -->
-    <section class="contact-hero">
-        <div class="contact-hero-bg"></div>
-        <div class="contact-hero-overlay"></div>
-        <div class="contact-hero-content">
-            <h1 class="contact-hero-title">{{ 'contact.title' | translate }}</h1>
-            <p class="contact-hero-sub">{{ 'contact.subtitle' | translate }}</p>
-        </div>
-    </section>
-
-    <!-- Quick Info Cards -->
-    <div class="contact-cards-row">
-        <div class="contact-quick-card">
-            <div class="qcard-icon email-icon">
-                <lucide-icon [img]="MailIcon" class="qicon"></lucide-icon>
-            </div>
-            <div class="qcard-info">
-                <div class="qcard-label">{{ 'contact.email_label' | translate }}</div>
-                <div class="qcard-value">eyangestate@gmail.com</div>
-            </div>
-        </div>
-        <div class="contact-quick-card">
-            <div class="qcard-icon phone-icon">
-                <lucide-icon [img]="PhoneIcon" class="qicon"></lucide-icon>
-            </div>
-            <div class="qcard-info">
-                <div class="qcard-label">{{ 'contact.phone_label' | translate }}</div>
-                <div class="qcard-value">692570294 / 652552561</div>
-            </div>
-        </div>
-        <div class="contact-quick-card">
-            <div class="qcard-icon location-icon">
-                <lucide-icon [img]="MapPinIcon" class="qicon"></lucide-icon>
-            </div>
-            <div class="qcard-info">
-                <div class="qcard-label">{{ 'contact.location_label' | translate }}</div>
-                <div class="qcard-value">{{ 'contact.location_value' | translate }}</div>
-            </div>
-        </div>
-        <div class="contact-quick-card">
-            <div class="qcard-icon clock-icon">
-                <lucide-icon [img]="ClockIcon" class="qicon"></lucide-icon>
-            </div>
-            <div class="qcard-info">
-                <div class="qcard-label">{{ 'contact.availability_label' | translate }}</div>
-                <div class="qcard-value">{{ 'contact.availability_value' | translate }}</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Main Content -->
-    <div class="contact-main">
-
-        <!-- Form Side -->
-        <div class="contact-form-side">
-
-            <!-- Success State -->
-            <div class="success-state fade-in" *ngIf="submitted">
-                <div class="success-icon">✅</div>
-                <h2 class="success-title">{{ 'contact.success_title' | translate }}</h2>
-                <p class="success-text">{{ 'contact.success_text' | translate }} <strong>{{ contactForm.email }}</strong>.</p>
-                <button class="reset-btn" (click)="resetForm()">
-                    <lucide-icon [img]="RefreshIcon" class="btn-icon-sm"></lucide-icon>
-                    {{ 'contact.send_another' | translate }}
-                </button>
-            </div>
-
-            <!-- Form State -->
-            <ng-container *ngIf="!submitted">
-                <h2 class="form-title">{{ 'contact.form_title' | translate }}</h2>
-                <p class="form-subtitle">{{ 'contact.form_subtitle' | translate }}</p>
-
-                <!-- Reason Selector -->
-                <div class="reason-selector">
-                    <button
-                        class="reason-btn"
-                        *ngFor="let reason of reasons"
-                        [class.active]="selectedReason === reason.key"
-                        (click)="selectedReason = reason.key; hasError = false">
-                        <lucide-icon [img]="reason.icon" class="reason-icon"></lucide-icon>
-                        <span>{{ reason.labelKey | translate }}</span>
-                    </button>
-                </div>
-
-                <!-- Error Banner -->
-                <div class="error-banner" *ngIf="hasError">
-                    <lucide-icon [img]="AlertIcon" class="error-icon"></lucide-icon>
-                    <span>{{ 'contact.error_required' | translate }}</span>
-                </div>
-
-                <!-- Form Fields -->
-                <div class="contact-form">
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>{{ 'contact.field_fullname' | translate }} <span class="required">{{ 'contact.required' | translate }}</span></label>
-                            <input type="text" [(ngModel)]="contactForm.name"
-                                [placeholder]="'contact.field_fullname_ph' | translate"
-                                class="input" [class.input-error]="hasError && !contactForm.name">
-                        </div>
-                        <div class="form-group">
-                            <label>{{ 'contact.field_email' | translate }} <span class="required">{{ 'contact.required' | translate }}</span></label>
-                            <input type="email" [(ngModel)]="contactForm.email"
-                                [placeholder]="'contact.field_email_ph' | translate"
-                                class="input" [class.input-error]="hasError && !contactForm.email">
-                        </div>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>{{ 'contact.field_phone' | translate }} <span class="optional">({{ 'contact.field_phone_optional' | translate }})</span></label>
-                            <input type="tel" [(ngModel)]="contactForm.phone"
-                                [placeholder]="'contact.field_phone_ph' | translate" class="input">
-                        </div>
-                        <div class="form-group">
-                            <label>{{ 'contact.field_org' | translate }} <span class="optional">({{ 'contact.field_org_optional' | translate }})</span></label>
-                            <input type="text" [(ngModel)]="contactForm.organization"
-                                [placeholder]="'contact.field_org_ph' | translate" class="input">
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label>{{ 'contact.field_subject' | translate }} <span class="optional">({{ 'contact.field_subject_optional' | translate }})</span></label>
-                        <input type="text" [(ngModel)]="contactForm.subject"
-                            [placeholder]="getSubjectPlaceholder() | translate" class="input">
-                    </div>
-
-                    <div class="form-group">
-                        <label>{{ 'contact.field_message' | translate }} <span class="required">{{ 'contact.required' | translate }}</span></label>
-                        <textarea [(ngModel)]="contactForm.message"
-                            [placeholder]="getMessagePlaceholder() | translate"
-                            class="input textarea" rows="5"
-                            [class.input-error]="hasError && !contactForm.message"></textarea>
-                    </div>
-
-                    <div class="error-banner" role="alert" *ngIf="sendError">
-                        <lucide-icon [img]="AlertIcon" class="error-icon"></lucide-icon>
-                        <span>{{ 'contact.error_send' | translate }}</span>
-                    </div>
-
-                    <button class="submit-btn" (click)="handleSubmit()" [disabled]="sending">
-                        <lucide-icon [img]="SendIcon" class="btn-icon"></lucide-icon>
-                        <span>{{ 'contact.submit_btn' | translate }}</span>
-                    </button>
-                </div>
-            </ng-container>
-        </div>
-
-        <!-- Info Side -->
-        <div class="contact-info-side">
-            <div class="info-panel">
-                <h3 class="info-panel-title">{{ 'contact.who_are_you' | translate }}</h3>
-                <div class="profile-cards">
-                    <div class="profile-card student-card">
-                        <div class="profile-icon">🎓</div>
-                        <div>
-                            <div class="profile-title">{{ 'contact.profile_student' | translate }}</div>
-                            <div class="profile-desc">{{ 'contact.profile_student_desc' | translate }}</div>
-                        </div>
-                    </div>
-                    <div class="profile-card owner-card">
-                        <div class="profile-icon">🏠</div>
-                        <div>
-                            <div class="profile-title">{{ 'contact.profile_owner' | translate }}</div>
-                            <div class="profile-desc">{{ 'contact.profile_owner_desc' | translate }}</div>
-                        </div>
-                    </div>
-                    <div class="profile-card partner-card">
-                        <div class="profile-icon">🤝</div>
-                        <div>
-                            <div class="profile-title">{{ 'contact.profile_partner' | translate }}</div>
-                            <div class="profile-desc">{{ 'contact.profile_partner_desc' | translate }}</div>
-                        </div>
-                    </div>
-                    <div class="profile-card media-card">
-                        <div class="profile-icon">📰</div>
-                        <div>
-                            <div class="profile-title">{{ 'contact.profile_media' | translate }}</div>
-                            <div class="profile-desc">{{ 'contact.profile_media_desc' | translate }}</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-</div>
-
+  </div>
+</main>

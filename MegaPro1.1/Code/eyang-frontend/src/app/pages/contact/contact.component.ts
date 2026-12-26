@@ -19,7 +19,10 @@ import {
     Building,
     AlertCircle,
     RefreshCw,
-    ArrowLeft
+    ArrowLeft,
+    GraduationCap,
+    Newspaper,
+    CheckCircle2
 } from 'lucide-angular';
 
 @Component({
@@ -43,6 +46,9 @@ export class ContactComponent {
     readonly AlertIcon     = AlertCircle;
     readonly RefreshIcon   = RefreshCw;
     readonly ArrowLeftIcon = ArrowLeft;
+    readonly GradCapIcon   = GraduationCap;
+    readonly NewspaperIcon = Newspaper;
+    readonly CheckCircleIcon = CheckCircle2;
 
     constructor(private router: Router, private http: HttpClient) {}
 
