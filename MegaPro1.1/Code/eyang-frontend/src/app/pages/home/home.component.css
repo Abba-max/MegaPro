@@ -1940,3 +1940,196 @@
 :root[data-theme="dark"] .stat-divider {
   background: #1E293B !important;
 }
+
+/* ── Studapart Split Sections (3-Step Renting & Owner) ───────────────────── */
+.sp-section {
+  padding: 4rem 1.5rem;
+  background: #FFFFFF;
+}
+.sp-section-alt {
+  background: #F8FAFC;
+  border-top: 1px solid #E2E8F0;
+}
+.sp-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 3rem;
+  align-items: center;
+}
+.sp-media {
+  display: flex;
+  justify-content: center;
+}
+.sp-circle-frame {
+  width: 340px;
+  height: 340px;
+  max-width: 100%;
+  border-radius: 999px;
+  padding: 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sp-frame-blue {
+  background: linear-gradient(135deg, #DBEAFE 0%, #E0E7FF 100%);
+}
+.sp-frame-teal {
+  background: linear-gradient(135deg, #D1FAE5 0%, #E0F2FE 100%);
+}
+.sp-circle-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 999px;
+  display: block;
+}
+.sp-title {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #0F172A;
+  letter-spacing: -0.025em;
+  margin: 0 0 0.75rem;
+}
+.sp-badge {
+  display: inline-block;
+  background: #2563EB;
+  color: #FFFFFF;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.3rem 0.8rem;
+  border-radius: 6px;
+  margin-bottom: 0.9rem;
+}
+.sp-intro {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #475569;
+  margin: 0 0 1.35rem;
+}
+.sp-step-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  padding: 1.35rem 1.5rem;
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
+}
+.sp-steps-nav {
+  display: flex;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+.sp-step-num {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  color: #475569;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.sp-step-num.active {
+  background: #0F172A;
+  border-color: #0F172A;
+  color: #FFFFFF;
+}
+.sp-step-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0 0 0.4rem;
+}
+.sp-step-desc {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #475569;
+  margin: 0;
+}
+.sp-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem 1.35rem;
+  margin: 0.65rem 0 1rem;
+}
+.sp-check-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0F172A;
+}
+.sp-check-ico {
+  width: 17px;
+  height: 17px;
+  color: #059669;
+  flex-shrink: 0;
+}
+.sp-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #0F172A;
+  color: #FFFFFF;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.78rem 1.45rem;
+  border-radius: 10px;
+  transition: background 0.15s ease;
+}
+.sp-cta-btn:hover {
+  background: #1E293B;
+}
+
+@media (max-width: 860px) {
+  .sp-container {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    text-align: left;
+  }
+  .sp-circle-frame {
+    width: 260px;
+    height: 260px;
+  }
+}
+
+:root[data-theme="dark"] .sp-section {
+  background: #0B1120 !important;
+}
+:root[data-theme="dark"] .sp-section-alt {
+  background: #0F172A !important;
+  border-color: #1E293B !important;
+}
+:root[data-theme="dark"] .sp-frame-blue,
+:root[data-theme="dark"] .sp-frame-teal {
+  background: #1E293B !important;
+}
+:root[data-theme="dark"] .sp-step-card {
+  background: #111827 !important;
+  border-color: #1E293B !important;
+}
+:root[data-theme="dark"] .sp-step-num {
+  background: #1E293B;
+  border-color: #334155;
+  color: #CBD5E1;
+}
+:root[data-theme="dark"] .sp-step-num.active {
+  background: #2563EB;
+  border-color: #2563EB;
+  color: #FFFFFF;
+}
+:root[data-theme="dark"] .sp-title,
+:root[data-theme="dark"] .sp-step-title,
+:root[data-theme="dark"] .sp-check-item {
+  color: #F8FAFC !important;
+}
+:root[data-theme="dark"] .sp-intro,
+:root[data-theme="dark"] .sp-step-desc {
+  color: #94A3B8 !important;
+}

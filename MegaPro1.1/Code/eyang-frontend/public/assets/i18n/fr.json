@@ -1056,5 +1056,22 @@
     "empty_alt": "Aucun résultat exact — Alternatives recommandées",
     "empty_alt_sub": "Ces logements disponibles pourraient vous correspondre.",
     "estate_full_alt": "Cité complète — Alternatives disponibles"
+  },
+  "studapart": {
+    "rent_title": "Comment louer son logement avec Eyang Estate ?",
+    "rent_badge": "3 étapes et c'est loué !",
+    "rent_intro": "Que vous soyez étudiant ou parent, trouvez un logement vérifié près du campus en toute simplicité, pour un semestre ou toute l'année.",
+    "s1_title": "Trouvez et comparez",
+    "s1_desc": "Explorez les cités vérifiées autour d'Eyang sur la liste ou la carte interactive. Filtrez selon votre budget, la distance du campus et les équipements.",
+    "s2_title": "Choisissez votre chambre",
+    "s2_desc": "Consultez la disposition réelle par bâtiment et étage pour voir les chambres disponibles, et échangez directement avec le bailleur.",
+    "s3_title": "Réservez en toute sérénité",
+    "s3_desc": "Validez vos dates en ligne, suivez l'avancement de votre dossier et téléchargez votre facture officielle avec contrat et preuve de réservation PDF.",
+    "owner_title": "Vous êtes propriétaire ?",
+    "owner_b1": "Des locataires vérifiés",
+    "owner_b2": "Plan des chambres en direct",
+    "owner_b3": "Factures & contrats PDF",
+    "owner_desc": "Publiez votre cité gratuitement, gérez la disponibilité de chaque chambre étage par étage et suivez toutes vos réservations depuis un seul tableau de bord.",
+    "owner_cta": "Déposer mon annonce"
   }
 }

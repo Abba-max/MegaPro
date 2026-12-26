@@ -1198,5 +1198,22 @@
     "empty_alt": "No exact match — Recommended alternatives",
     "empty_alt_sub": "These available estates might suit you.",
     "estate_full_alt": "Estate full — Available alternatives"
+  },
+  "studapart": {
+    "rent_title": "How to rent your housing with Eyang Estate?",
+    "rent_badge": "3 steps and it's booked!",
+    "rent_intro": "Whether you're a student or a parent, find verified housing near campus easily for a semester or the full academic year.",
+    "s1_title": "Search and compare",
+    "s1_desc": "Browse verified residences around Eyang via the list or interactive map. Filter by budget, walking distance to campus, and amenities.",
+    "s2_title": "Pick your exact room",
+    "s2_desc": "Inspect the building and floor layout to see available rooms in real time, and message the owner directly before booking.",
+    "s3_title": "Book with confidence",
+    "s3_desc": "Submit your dates online, track your reservation status step by step, and download your official PDF invoice, contract & proof.",
+    "owner_title": "Are you a landlord?",
+    "owner_b1": "Verified student tenants",
+    "owner_b2": "Live room availability",
+    "owner_b3": "PDF invoices & contracts",
+    "owner_desc": "List your residence for free, manage room availability floor by floor, and handle all reservations from one streamlined dashboard.",
+    "owner_cta": "List my property"
   }
 }
