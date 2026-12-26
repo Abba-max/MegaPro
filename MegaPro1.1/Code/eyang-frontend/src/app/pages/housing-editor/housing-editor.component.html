@@ -814,6 +814,51 @@
               <label><input type="checkbox" [(ngModel)]="rm.fridge" /> Frigo</label>
             </div>
 
+            <!-- Room Equipment Configurator (Chaise, Table, Armoire, Lit, custom...) -->
+            <div class="rm-equip-box mt-12">
+              <div class="rm-equip-head">
+                <strong>Équipements inclus dans cette chambre</strong>
+                <span>Sélectionnez ou ajoutez vos propres équipements (chaise, table, armoire, lit...)</span>
+              </div>
+              <div class="chips-row mt-8">
+                <button
+                  type="button"
+                  class="chip-btn"
+                  *ngFor="let eqName of availableRoomEquipmentNames()"
+                  [class.selected]="hasRoomEquipment(rm, eqName)"
+                  (click)="toggleRoomEquipmentPreset(rm, eqName)"
+                >
+                  {{ eqName }}
+                </button>
+              </div>
+              <div class="rm-equip-list mt-10" *ngIf="(rm.equipments?.length || 0) > 0">
+                <div class="rm-equip-row" *ngFor="let eq of rm.equipments; let ei = index">
+                  <span class="rm-equip-name">{{ eq.name }}</span>
+                  <label class="rm-equip-qty">
+                    <span>Qté</span>
+                    <input type="number" [(ngModel)]="eq.quantity" min="1" max="20" />
+                  </label>
+                  <select [(ngModel)]="eq.condition" class="rm-equip-cond">
+                    <option value="NEW">Neuf</option>
+                    <option value="GOOD">Bon état</option>
+                    <option value="BAD">À rénover</option>
+                  </select>
+                  <button type="button" class="btn-del-icon" (click)="removeRoomEquipment(rm, ei)" title="Retirer">
+                    <lucide-icon [img]="TrashIcon" class="ico-14"></lucide-icon>
+                  </button>
+                </div>
+              </div>
+              <div class="add-inline mt-10">
+                <input
+                  type="text"
+                  [(ngModel)]="rm.newEquipmentName"
+                  (keyup.enter)="addCustomRoomEquipment(rm)"
+                  placeholder="Nouvel équipement de chambre (ex : Miroir, Rideaux, Cuisinière...)"
+                />
+                <button type="button" class="btn-ghost" (click)="addCustomRoomEquipment(rm)">+ Ajouter</button>
+              </div>
+            </div>
+
             <div class="fld mt-12">
               <label>Précisions sur cette chambre</label>
               <input type="text" [(ngModel)]="rm.description" placeholder="Ex : Placard intégré, table d’étude fournie, peinture neuve..." />
@@ -993,6 +1038,29 @@
       <div class="add-inline mt-10">
         <input type="text" [(ngModel)]="newCharName" (keyup.enter)="addCustomCharacteristic()" placeholder="Ajouter une autre particularité (ex : Proche pharmacie, Calme absolu...)" />
         <button type="button" class="btn-ghost" (click)="addCustomCharacteristic()">Ajouter</button>
+      </div>
+
+      <!-- Custom Estate Equipments & Facilities -->
+      <div class="rm-equip-box mt-12">
+        <div class="rm-equip-head">
+          <strong>Équipements &amp; installations personnalisés de la cité</strong>
+          <span>Ajoutez librement tout équipement non listé ci-dessus (panneaux solaires, machine à laver, citerne...)</span>
+        </div>
+        <div class="chips-row mt-8" *ngIf="(extraPerks.custom_equipments?.length || 0) > 0">
+          <span class="chip-btn selected" *ngFor="let ce of extraPerks.custom_equipments; let ci = index">
+            {{ ce }}
+            <button type="button" class="chip-x" (click)="removeCustomEstateEquipment(ci)">×</button>
+          </span>
+        </div>
+        <div class="add-inline mt-10">
+          <input
+            type="text"
+            [(ngModel)]="newEstateEquipName"
+            (keyup.enter)="addCustomEstateEquipment()"
+            placeholder="Nouvel équipement de cité (ex : Panneaux solaires, Machine à laver, Salle de sport...)"
+          />
+          <button type="button" class="btn-ghost" (click)="addCustomEstateEquipment()">+ Ajouter</button>
+        </div>
       </div>
 
       <div class="supps-stack mt-12" *ngIf="supplements().length > 0">

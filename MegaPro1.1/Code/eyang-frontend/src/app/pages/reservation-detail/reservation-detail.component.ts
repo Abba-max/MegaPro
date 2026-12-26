@@ -269,6 +269,11 @@ export class ReservationDetailComponent implements OnInit {
     for (const [k, lbl] of Object.entries(epLabels)) {
       if (ep[k] && !list.includes(lbl)) list.push(lbl);
     }
+    if (Array.isArray(ep.custom_equipments)) {
+      for (const ce of ep.custom_equipments) {
+        if (ce && !list.includes(ce)) list.push(ce);
+      }
+    }
     return list;
   }
 

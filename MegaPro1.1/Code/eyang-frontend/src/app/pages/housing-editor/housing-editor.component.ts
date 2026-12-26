@@ -11,7 +11,7 @@ import {
   LocateFixed, UserPlus, CheckCircle, AlertCircle, ChevronRight, Copy, Check, Sparkles
 } from 'lucide-angular';
 import {
-  EstateService, EstateImage, AdminUser, getAbsoluteUrl
+  EstateService, EstateImage, AdminUser, Equipment, getAbsoluteUrl
 } from '../../services/estate.service';
 import { AuthService } from '../../services/auth.service';
 import { forkJoin, of, Observable } from 'rxjs';
@@ -19,7 +19,7 @@ import { catchError, switchMap } from 'rxjs/operators';
 import {
   BuilderTab, EYANG_LOCATION_PRESETS, QuickPresetLocation,
   BuildingPlanConfig, FloorPlanConfig, FloorUnitConfig, RentalConditionsConfig, ExtraPerksConfig,
-  EditableRoomDraft, floorLabel, createDefaultBuilding, createBlankRoomDraft, syncFloorUnits
+  EditableRoomDraft, RoomEquipmentDraft, floorLabel, createDefaultBuilding, createBlankRoomDraft, syncFloorUnits
 } from './housing-editor.models';
 
 @Component({
@@ -47,6 +47,11 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
   readonly SparklesIcon = Sparkles;
 
   readonly locationPresets = EYANG_LOCATION_PRESETS;
+  readonly roomEquipmentPresets = [
+    'Lit', 'Matelas', 'Chaise', 'Table d’étude', 'Armoire / Placard', 'Bureau', 'Ventilateur', 'Multiprise'
+  ];
+  globalEquipment = signal<Equipment[]>([]);
+  newEstateEquipName = '';
 
   isAdminMode = signal(true);
   isEditMode  = signal(false);
@@ -213,6 +218,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
 
     const reqs: Record<string, Observable<any>> = {
       chars: this.estateService.getCharacteristicList().pipe(catchError(() => of([]))),
+      equip: this.estateService.getEquipmentList().pipe(catchError(() => of([]))),
       users: this.isAdminMode()
         ? this.estateService.getAdminUsers().pipe(catchError(() => of([])))
         : of([])
@@ -228,6 +234,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     forkJoin(reqs).subscribe({
       next: (res: any) => {
         this.globalCharacteristics.set(res.chars || []);
+        this.globalEquipment.set(res.equip || []);
         if (this.isAdminMode()) {
           const landlordUsers = (res.users || []).filter(
             (u: AdminUser) => u.type === 'Owner' || u.type === 'Proprietaire' || u.type === 'Admin'
@@ -285,7 +292,11 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       this.conditions = { ...this.conditions, ...cc.conditions };
     }
     if (cc.extra_perks) {
-      this.extraPerks = { ...this.extraPerks, ...cc.extra_perks };
+      this.extraPerks = {
+        ...this.extraPerks,
+        ...cc.extra_perks,
+        custom_equipments: Array.isArray(cc.extra_perks.custom_equipments) ? [...cc.extra_perks.custom_equipments] : []
+      };
     }
 
     this.existingImages = [...(e.images || [])].map(img => ({
@@ -323,6 +334,15 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
         internal_kitchen: kind === 'studio',
         balcony: false,
         description: rc.description || '',
+        equipments: (rc.equipment || rc.equipments || []).map((eq: any): RoomEquipmentDraft => ({
+          id: eq.id,
+          equipmentId: eq.equipment,
+          name: eq.equipment_name || eq.name || 'Équipement',
+          quantity: Number(eq.quantity) || 1,
+          condition: (eq.condition as 'NEW' | 'GOOD' | 'BAD') || 'GOOD'
+        })),
+        removedEquipmentIds: [],
+        newEquipmentName: '',
         existingImages: (rc.images || []).map((ri: any) => ({ ...ri, image: getAbsoluteUrl(ri.image, 400) })),
         removedImageIds: [],
         newFiles: [],
@@ -1079,6 +1099,65 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
   }
 
   // ── Full Unified Save ─────────────────────────────────────────────────────
+  availableRoomEquipmentNames(): string[] {
+    const set = new Set<string>(this.roomEquipmentPresets);
+    for (const eq of this.globalEquipment()) {
+      if (eq.part_name) set.add(eq.part_name);
+    }
+    return Array.from(set);
+  }
+
+  hasRoomEquipment(rm: EditableRoomDraft, name: string): boolean {
+    const low = name.trim().toLowerCase();
+    return (rm.equipments || []).some(e => e.name.trim().toLowerCase() === low);
+  }
+
+  toggleRoomEquipmentPreset(rm: EditableRoomDraft, name: string): void {
+    if (!rm.equipments) rm.equipments = [];
+    if (!rm.removedEquipmentIds) rm.removedEquipmentIds = [];
+    const low = name.trim().toLowerCase();
+    const idx = rm.equipments.findIndex(e => e.name.trim().toLowerCase() === low);
+    if (idx >= 0) {
+      const removed = rm.equipments.splice(idx, 1)[0];
+      if (removed.id) rm.removedEquipmentIds.push(removed.id);
+    } else {
+      const match = this.globalEquipment().find(g => g.part_name.trim().toLowerCase() === low);
+      rm.equipments.push({ equipmentId: match?.id, name: name.trim(), quantity: 1, condition: 'GOOD' });
+    }
+  }
+
+  addCustomRoomEquipment(rm: EditableRoomDraft): void {
+    const val = (rm.newEquipmentName || '').trim();
+    if (!val) return;
+    if (!rm.equipments) rm.equipments = [];
+    if (!this.hasRoomEquipment(rm, val)) {
+      const match = this.globalEquipment().find(g => g.part_name.trim().toLowerCase() === val.toLowerCase());
+      rm.equipments.push({ equipmentId: match?.id, name: val, quantity: 1, condition: 'GOOD' });
+    }
+    rm.newEquipmentName = '';
+  }
+
+  removeRoomEquipment(rm: EditableRoomDraft, idx: number): void {
+    if (!rm.equipments) return;
+    if (!rm.removedEquipmentIds) rm.removedEquipmentIds = [];
+    const [removed] = rm.equipments.splice(idx, 1);
+    if (removed?.id) rm.removedEquipmentIds.push(removed.id);
+  }
+
+  addCustomEstateEquipment(): void {
+    const val = this.newEstateEquipName.trim();
+    if (!val) return;
+    if (!this.extraPerks.custom_equipments) this.extraPerks.custom_equipments = [];
+    if (!this.extraPerks.custom_equipments.some(x => x.toLowerCase() === val.toLowerCase())) {
+      this.extraPerks.custom_equipments.push(val);
+    }
+    this.newEstateEquipName = '';
+  }
+
+  removeCustomEstateEquipment(idx: number): void {
+    this.extraPerks.custom_equipments?.splice(idx, 1);
+  }
+
   saveAll(): void {
     if (!this.name.trim() || !this.location.trim()) {
       this.showValidation.set(true);
@@ -1208,6 +1287,29 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
                 }
                 if (rm.newFiles.length > 0) {
                   subTasks.push(this.estateService.uploadRoomImages(savedRm.id, rm.newFiles).pipe(catchError(() => of(null))));
+                }
+                for (const delEqId of (rm.removedEquipmentIds || [])) {
+                  subTasks.push(this.estateService.deleteRoomEquipment(delEqId).pipe(catchError(() => of(null))));
+                }
+                for (const eq of (rm.equipments || [])) {
+                  if (eq.id) {
+                    subTasks.push(
+                      this.estateService.updateRoomEquipment(eq.id, {
+                        quantity: Math.max(1, Number(eq.quantity) || 1),
+                        condition: eq.condition
+                      }).pipe(catchError(() => of(null)))
+                    );
+                  } else {
+                    subTasks.push(
+                      this.estateService.addRoomEquipment({
+                        room_category: savedRm.id,
+                        equipment: eq.equipmentId,
+                        custom_name: eq.equipmentId ? undefined : eq.name,
+                        quantity: Math.max(1, Number(eq.quantity) || 1),
+                        condition: eq.condition
+                      }).pipe(catchError(() => of(null)))
+                    );
+                  }
                 }
                 return subTasks.length ? forkJoin(subTasks) : of(savedRm);
               }),

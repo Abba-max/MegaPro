@@ -144,6 +144,7 @@ export interface ExtraPerksConfig {
   study_room: boolean;      // Salle d'étude calme
   laundry_area: boolean;    // Buanderie / lavoir aménagé
   shared_kitchen: boolean;  // Cuisine commune
+  custom_equipments?: string[]; // Équipements personnalisés de la cité
 }
 
 export function floorLabel(level: number): { label: string; shortLabel: string } {
@@ -162,6 +163,14 @@ export function createDefaultBuilding(index = 0): BuildingPlanConfig {
       { level: 1, label: '1er étage (R+1)', shortLabel: 'R+1', chambres: 6, studios: 2, doubles: 0, note: '' }
     ]
   };
+}
+
+export interface RoomEquipmentDraft {
+  id?: number;
+  equipmentId?: number;
+  name: string;
+  quantity: number;
+  condition: 'NEW' | 'GOOD' | 'BAD';
 }
 
 export interface EditableRoomDraft {
@@ -183,6 +192,9 @@ export interface EditableRoomDraft {
   internal_kitchen: boolean;
   balcony: boolean;
   description: string;
+  equipments?: RoomEquipmentDraft[];
+  removedEquipmentIds?: number[];
+  newEquipmentName?: string;
   existingImages: RoomImage[];
   removedImageIds: number[];
   newFiles: File[];
@@ -220,6 +232,9 @@ export function createBlankRoomDraft(opts?: {
     internal_kitchen: opts?.internal_kitchen ?? false,
     balcony: false,
     description: opts?.description ?? '',
+    equipments: [],
+    removedEquipmentIds: [],
+    newEquipmentName: '',
     existingImages: [],
     removedImageIds: [],
     newFiles: [],
