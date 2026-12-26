@@ -326,44 +326,44 @@
 }
 
 /* Dark theme overrides */
-:root[data-theme="dark"] .faq-page {
+:host-context([data-theme="dark"]) .faq-page {
   background: #0B1120;
 }
 
-:root[data-theme="dark"] .faq-terms-card,
-:root[data-theme="dark"] .faq-item,
-:root[data-theme="dark"] .faq-search-input {
+:host-context([data-theme="dark"]) .faq-terms-card,
+:host-context([data-theme="dark"]) .faq-item,
+:host-context([data-theme="dark"]) .faq-search-input {
   background: #131C31;
   border-color: #24314D;
   color: #F1F5F9;
 }
 
-:root[data-theme="dark"] .faq-title,
-:root[data-theme="dark"] .faq-terms-head,
-:root[data-theme="dark"] .faq-term-item dt,
-:root[data-theme="dark"] .faq-question {
+:host-context([data-theme="dark"]) .faq-title,
+:host-context([data-theme="dark"]) .faq-terms-head,
+:host-context([data-theme="dark"]) .faq-term-item dt,
+:host-context([data-theme="dark"]) .faq-question {
   color: #F8FAFC;
 }
 
-:root[data-theme="dark"] .faq-subtitle,
-:root[data-theme="dark"] .faq-term-item dd,
-:root[data-theme="dark"] .faq-answer p {
+:host-context([data-theme="dark"]) .faq-subtitle,
+:host-context([data-theme="dark"]) .faq-term-item dd,
+:host-context([data-theme="dark"]) .faq-answer p {
   color: #94A3B8;
 }
 
-:root[data-theme="dark"] .faq-terms-head {
+:host-context([data-theme="dark"]) .faq-terms-head {
   border-bottom-color: #24314D;
 }
 
-:root[data-theme="dark"] .faq-icon {
+:host-context([data-theme="dark"]) .faq-icon {
   background: #1E293B;
   color: #F8FAFC;
 }
 
-:root[data-theme="dark"] .faq-item.is-open {
+:host-context([data-theme="dark"]) .faq-item.is-open {
   border-color: #F07C10;
 }
 
-:root[data-theme="dark"] .faq-halo img {
+:host-context([data-theme="dark"]) .faq-halo img {
   border-color: #131C31;
 }

@@ -1918,29 +1918,6 @@
   color: #94A3B8;
 }
 
-:root[data-theme="dark"] .map-teaser-section,
-:root[data-theme="dark"] .stats-banner,
-:root[data-theme="dark"] .faq-section {
-  background: #0F172A !important;
-  border-color: #1E293B !important;
-}
-:root[data-theme="dark"] .why-icon-wrap {
-  background: #1E293B !important;
-  color: #F8FAFC !important;
-}
-:root[data-theme="dark"] .why-icon {
-  color: #F8FAFC !important;
-}
-:root[data-theme="dark"] .stat-number,
-:root[data-theme="dark"] .faq-card-question,
-:root[data-theme="dark"] .testimonial-card.featured .testimonial-text,
-:root[data-theme="dark"] .testimonial-card.featured .author-name {
-  color: #F8FAFC !important;
-}
-:root[data-theme="dark"] .stat-divider {
-  background: #1E293B !important;
-}
-
 /* ── Studapart Split Sections (3-Step Renting & Owner) ───────────────────── */
 .sp-section {
   padding: 4rem 1.5rem;
@@ -2097,41 +2074,6 @@
     width: 260px;
     height: 260px;
   }
-}
-
-:root[data-theme="dark"] .sp-section {
-  background: #0B1120 !important;
-}
-:root[data-theme="dark"] .sp-section-alt {
-  background: #0F172A !important;
-  border-color: #1E293B !important;
-}
-:root[data-theme="dark"] .sp-frame-blue,
-:root[data-theme="dark"] .sp-frame-teal {
-  background: #1E293B !important;
-}
-:root[data-theme="dark"] .sp-step-card {
-  background: #111827 !important;
-  border-color: #1E293B !important;
-}
-:root[data-theme="dark"] .sp-step-num {
-  background: #1E293B;
-  border-color: #334155;
-  color: #CBD5E1;
-}
-:root[data-theme="dark"] .sp-step-num.active {
-  background: #2563EB;
-  border-color: #2563EB;
-  color: #FFFFFF;
-}
-:root[data-theme="dark"] .sp-title,
-:root[data-theme="dark"] .sp-step-title,
-:root[data-theme="dark"] .sp-check-item {
-  color: #F8FAFC !important;
-}
-:root[data-theme="dark"] .sp-intro,
-:root[data-theme="dark"] .sp-step-desc {
-  color: #94A3B8 !important;
 }
 
 /* ── Upgraded Studapart Crescent Halo Framing ─────────────────────────────── */
@@ -2310,4 +2252,111 @@
 }
 .author-name {
   color: #062E56;
+}
+
+/* ── Uniform Dark Mode (:host-context for Angular ViewEncapsulation) ──────── */
+:host-context([data-theme="dark"]) .home-container,
+:host-context([data-theme="dark"]) .listings-section,
+:host-context([data-theme="dark"]) .sp-section,
+:host-context([data-theme="dark"]) .why-section,
+:host-context([data-theme="dark"]) .testimonials-section {
+  background: #0B1120 !important;
+  color: #E2E8F0 !important;
+}
+
+:host-context([data-theme="dark"]) .sp-section-alt,
+:host-context([data-theme="dark"]) .map-teaser-section,
+:host-context([data-theme="dark"]) .stats-banner,
+:host-context([data-theme="dark"]) .faq-section {
+  background: #0F172A !important;
+  border-color: #1E293B !important;
+}
+
+:host-context([data-theme="dark"]) .filter-bar,
+:host-context([data-theme="dark"]) .housing-card,
+:host-context([data-theme="dark"]) .sp-step-card,
+:host-context([data-theme="dark"]) .why-card,
+:host-context([data-theme="dark"]) .testimonial-card,
+:host-context([data-theme="dark"]) .testimonial-card.featured,
+:host-context([data-theme="dark"]) .rec-strip,
+:host-context([data-theme="dark"]) .rec-mini-card,
+:host-context([data-theme="dark"]) .rec-alt-item,
+:host-context([data-theme="dark"]) .empty-state {
+  background: #111827 !important;
+  border-color: #1E293B !important;
+  color: #E2E8F0 !important;
+}
+
+:host-context([data-theme="dark"]) .filter-item,
+:host-context([data-theme="dark"]) .filter-adv-btn,
+:host-context([data-theme="dark"]) .map-teaser-pill,
+:host-context([data-theme="dark"]) .page-btn,
+:host-context([data-theme="dark"]) .sp-step-num {
+  background: #1E293B !important;
+  border-color: #334155 !important;
+  color: #E2E8F0 !important;
+}
+
+:host-context([data-theme="dark"]) .filter-item.filter-on,
+:host-context([data-theme="dark"]) .filter-adv-active,
+:host-context([data-theme="dark"]) .sp-step-num.active {
+  background: #F07C10 !important;
+  border-color: #F07C10 !important;
+  color: #FFFFFF !important;
+}
+
+:host-context([data-theme="dark"]) .why-icon-wrap,
+:host-context([data-theme="dark"]) .why-icon-wrap.blue-grad,
+:host-context([data-theme="dark"]) .why-icon-wrap.green-grad,
+:host-context([data-theme="dark"]) .why-icon-wrap.orange-grad,
+:host-context([data-theme="dark"]) .why-icon-wrap.purple-grad,
+:host-context([data-theme="dark"]) .why-icon-wrap.teal-grad,
+:host-context([data-theme="dark"]) .why-icon-wrap.pink-grad {
+  background: #1E293B !important;
+  color: #F07C10 !important;
+}
+
+:host-context([data-theme="dark"]) .why-icon {
+  color: #F07C10 !important;
+}
+
+:host-context([data-theme="dark"]) .section-title,
+:host-context([data-theme="dark"]) .why-title,
+:host-context([data-theme="dark"]) .sp-title,
+:host-context([data-theme="dark"]) .sp-step-title,
+:host-context([data-theme="dark"]) .sp-check-item,
+:host-context([data-theme="dark"]) .housing-title,
+:host-context([data-theme="dark"]) .price-amount,
+:host-context([data-theme="dark"]) .map-teaser-title,
+:host-context([data-theme="dark"]) .stat-number,
+:host-context([data-theme="dark"]) .author-name,
+:host-context([data-theme="dark"]) .testimonial-text,
+:host-context([data-theme="dark"]) .testimonial-card.featured .testimonial-text,
+:host-context([data-theme="dark"]) .testimonial-card.featured .author-name {
+  color: #F8FAFC !important;
+}
+
+:host-context([data-theme="dark"]) .section-desc,
+:host-context([data-theme="dark"]) .why-desc,
+:host-context([data-theme="dark"]) .sp-intro,
+:host-context([data-theme="dark"]) .sp-step-desc,
+:host-context([data-theme="dark"]) .map-teaser-sub,
+:host-context([data-theme="dark"]) .stat-label,
+:host-context([data-theme="dark"]) .author-role,
+:host-context([data-theme="dark"]) .card-meta-row,
+:host-context([data-theme="dark"]) .card-description {
+  color: #94A3B8 !important;
+}
+
+:host-context([data-theme="dark"]) .stat-divider {
+  background: rgba(240, 124, 16, 0.45) !important;
+}
+
+:host-context([data-theme="dark"]) .sp-circle-frame img {
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+}
+
+:host-context([data-theme="dark"]) .map-teaser-btn {
+  background: #F07C10 !important;
+  color: #FFFFFF !important;
 }

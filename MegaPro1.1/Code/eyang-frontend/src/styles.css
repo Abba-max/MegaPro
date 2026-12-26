@@ -1099,3 +1099,143 @@ lucide-icon svg {
 :root[data-theme="dark"] .rec-mini-meta {
   color: #94A3B8 !important;
 }
+
+/* ── Uniform Project-Wide Dark Theme Coverage ─────────────────────────────── */
+:root[data-theme="dark"] .app-layout,
+:root[data-theme="dark"] .main-wrapper,
+:root[data-theme="dark"] .detail-container,
+:root[data-theme="dark"] .content-area,
+:root[data-theme="dark"] .he-page,
+:root[data-theme="dark"] .contact-container,
+:root[data-theme="dark"] .messages-page,
+:root[data-theme="dark"] .profile-page,
+:root[data-theme="dark"] .auth-page-wrapper,
+:root[data-theme="dark"] .an-page,
+:root[data-theme="dark"] .banned-page,
+:root[data-theme="dark"] .bd-page,
+:root[data-theme="dark"] .bookings-page,
+:root[data-theme="dark"] .journey-page,
+:root[data-theme="dark"] .logs-page,
+:root[data-theme="dark"] .monitoring-page,
+:root[data-theme="dark"] .overview-page,
+:root[data-theme="dark"] .sp-section,
+:root[data-theme="dark"] .testimonials-section,
+:root[data-theme="dark"] .faq-page,
+:root[data-theme="dark"] .legal-page {
+  background-color: #0B1120 !important;
+  color: #E2E8F0 !important;
+}
+
+:root[data-theme="dark"] .sp-section-alt,
+:root[data-theme="dark"] .map-teaser-section,
+:root[data-theme="dark"] .stats-banner,
+:root[data-theme="dark"] .contact-hero,
+:root[data-theme="dark"] .floor-band,
+:root[data-theme="dark"] .arch-preview,
+:root[data-theme="dark"] .vis-building,
+:root[data-theme="dark"] .summary-ribbon,
+:root[data-theme="dark"] .filters-bar,
+:root[data-theme="dark"] .chat-footer,
+:root[data-theme="dark"] .conv-sidebar,
+:root[data-theme="dark"] .chat-area {
+  background-color: #0F172A !important;
+  border-color: #1E293B !important;
+  color: #E2E8F0 !important;
+}
+
+:root[data-theme="dark"] .surface-card,
+:root[data-theme="dark"] .kpi-card,
+:root[data-theme="dark"] .hub-card,
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .add-card,
+:root[data-theme="dark"] .word-card,
+:root[data-theme="dark"] .surface-box,
+:root[data-theme="dark"] .form-section,
+:root[data-theme="dark"] .block,
+:root[data-theme="dark"] .quick-box,
+:root[data-theme="dark"] .readiness-box,
+:root[data-theme="dark"] .detail-sidebar,
+:root[data-theme="dark"] .sidebar-simple-summary,
+:root[data-theme="dark"] .ri-meta-box,
+:root[data-theme="dark"] .contact-quick-card,
+:root[data-theme="dark"] .contact-form-side,
+:root[data-theme="dark"] .info-panel,
+:root[data-theme="dark"] .social-panel,
+:root[data-theme="dark"] .owner-card,
+:root[data-theme="dark"] .verify-card,
+:root[data-theme="dark"] .invoice-details,
+:root[data-theme="dark"] .drawer-sheet,
+:root[data-theme="dark"] .modal-content,
+:root[data-theme="dark"] .view-box,
+:root[data-theme="dark"] .view-value-box,
+:root[data-theme="dark"] .data-table,
+:root[data-theme="dark"] .logs-table,
+:root[data-theme="dark"] .sp-step-card,
+:root[data-theme="dark"] .faq-terms-card,
+:root[data-theme="dark"] .legal-card {
+  background-color: #111827 !important;
+  border-color: #1E293B !important;
+  color: #E2E8F0 !important;
+}
+
+:root[data-theme="dark"] .table tbody tr,
+:root[data-theme="dark"] .data-table tbody tr,
+:root[data-theme="dark"] .logs-table tbody tr {
+  background-color: #111827 !important;
+  border-color: #1E293B !important;
+  color: #E2E8F0 !important;
+}
+
+:root[data-theme="dark"] .table tbody tr:hover,
+:root[data-theme="dark"] .data-table tbody tr:hover {
+  background-color: #1E293B !important;
+}
+
+:root[data-theme="dark"] .tab-btn,
+:root[data-theme="dark"] .chip-btn,
+:root[data-theme="dark"] .sr-btn,
+:root[data-theme="dark"] .btn-outline,
+:root[data-theme="dark"] .btn-outline-sm,
+:root[data-theme="dark"] .btn-secondary,
+:root[data-theme="dark"] .btn-cancel,
+:root[data-theme="dark"] .review-cancel-btn,
+:root[data-theme="dark"] .like-btn,
+:root[data-theme="dark"] .simple-tag,
+:root[data-theme="dark"] .fl-badge,
+:root[data-theme="dark"] .received-bubble,
+:root[data-theme="dark"] .bubble-recv,
+:root[data-theme="dark"] .stepper button,
+:root[data-theme="dark"] .mini-step button {
+  background-color: #1E293B !important;
+  border-color: #334155 !important;
+  color: #E2E8F0 !important;
+}
+
+:root[data-theme="dark"] .tab-btn.active,
+:root[data-theme="dark"] .period-switch button.active,
+:root[data-theme="dark"] .chip-btn.active {
+  background-color: #F07C10 !important;
+  border-color: #F07C10 !important;
+  color: #FFFFFF !important;
+}
+
+:root[data-theme="dark"] .mdi-val,
+:root[data-theme="dark"] .form-group label,
+:root[data-theme="dark"] .view-section label,
+:root[data-theme="dark"] .page-title,
+:root[data-theme="dark"] .sp-title,
+:root[data-theme="dark"] .sp-step-title,
+:root[data-theme="dark"] .sp-check-item,
+:root[data-theme="dark"] .map-teaser-title,
+:root[data-theme="dark"] .why-title,
+:root[data-theme="dark"] .author-name {
+  color: #F8FAFC !important;
+}
+
+:root[data-theme="dark"] .sp-intro,
+:root[data-theme="dark"] .sp-step-desc,
+:root[data-theme="dark"] .map-teaser-sub,
+:root[data-theme="dark"] .why-desc,
+:root[data-theme="dark"] .author-role {
+  color: #94A3B8 !important;
+}
