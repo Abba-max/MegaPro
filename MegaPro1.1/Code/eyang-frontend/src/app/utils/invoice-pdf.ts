@@ -197,7 +197,7 @@ export function openPrintableInvoicePdf(bookingId: number, f: ConfigurableInvoic
     <tbody>
       <tr><td>Loyer (${f.months} mois × ${Number(f.monthly_rent).toLocaleString('fr-FR')} FCFA)</td><td>${rentSub} FCFA</td></tr>
       ${f.deposit > 0 ? `<tr><td>Caution / Garantie locative</td><td>${Number(f.deposit).toLocaleString('fr-FR')} FCFA</td></tr>` : ''}
-      ${f.extra_fees > 0 ? `<tr><td>Frais &amp; Suppléments</td><td>${Number(f.extra_fees).toLocaleString('fr-FR')} FCFA</td></tr>` : ''}
+      ${f.extra_fees > 0 ? `<tr><td>Frais &amp; Suppléments${f.selected_supplements_items?.length ? ' (' + esc(f.selected_supplements_items.map(s => s.name).join(', ')) + ')' : ''}</td><td>${Number(f.extra_fees).toLocaleString('fr-FR')} FCFA</td></tr>` : ''}
       ${f.discount > 0 ? `<tr><td>Remise accordée</td><td>-${Number(f.discount).toLocaleString('fr-FR')} FCFA</td></tr>` : ''}
       <tr class="total-row"><td>Total à payer</td><td>${total} FCFA</td></tr>
     </tbody>

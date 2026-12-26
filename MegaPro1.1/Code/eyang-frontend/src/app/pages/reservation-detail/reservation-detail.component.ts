@@ -190,32 +190,55 @@ export class ReservationDetailComponent implements OnInit {
     if (floor) parts.push(`Étage ${floor}`);
     if (num) parts.push(`Chambre ${num}`);
     if (ext) parts.push(`Position : ${ext}`);
-    return parts.join(' · ');
+    if (parts.length > 0) return parts.join(' · ');
+    const noteRoom = this.parsedNoteItems.find(x => /chambre|room|unit/i.test(x.label));
+    return noteRoom ? noteRoom.value : '';
   }
 
   get roomEquipmentsList(): string[] {
     const rc: any = this.reservedRoomCategory || this.snapshotRoom || {};
+    const snap: any = this.snapshotRoom || {};
     const list: string[] = [];
-    if (Array.isArray(rc.equipments)) {
-      for (const eq of rc.equipments) {
-        const name = typeof eq === 'string' ? eq : (eq?.equipment_name || eq?.name || '');
-        if (name && !list.includes(name)) list.push(name);
+    const eqArrays = [rc.equipment, rc.equipments, snap.equipment, snap.equipments];
+    for (const arr of eqArrays) {
+      if (!Array.isArray(arr)) continue;
+      for (const eq of arr) {
+        if (typeof eq === 'string') {
+          if (eq && !list.includes(eq)) list.push(eq);
+          continue;
+        }
+        const base = eq?.equipment_name || eq?.name || eq?.title || '';
+        if (!base) continue;
+        const qty = Number(eq?.quantity || 1);
+        const cond = eq?.condition === 'NEW' ? 'Neuf' : eq?.condition === 'GOOD' ? 'Bon état' : '';
+        const detail = [qty > 1 ? `×${qty}` : '', cond, eq?.part || ''].filter(Boolean).join(', ');
+        const label = detail ? `${base} (${detail})` : base;
+        if (!list.includes(label)) list.push(label);
       }
     }
-    if (rc.internal_bathroom) list.push('Douche interne');
-    if (rc.balcony) list.push('Balcon');
-    if (rc.kitchen_corner) list.push('Coin cuisine');
-    if (rc.furnished) list.push('Meublée');
-    return list;
+    if (rc.wifi || snap.wifi) list.push('WiFi en chambre');
+    if (rc.tv || snap.tv) list.push('Télévision');
+    if (rc.fridge || snap.fridge) list.push('Réfrigérateur');
+    if (rc.internal_bathroom || snap.internal_bathroom) list.push('Douche interne');
+    if (rc.balcony || snap.balcony) list.push('Balcon');
+    if (rc.kitchen_corner || snap.kitchen_corner) list.push('Coin cuisine');
+    if (rc.furnished || snap.furnished) list.push('Chambre meublée');
+    return Array.from(new Set(list));
   }
 
   get estateEquipmentsList(): string[] {
     const e = (this.estate() || this.snapshotEstate) as any;
     if (!e) return [];
     const list: string[] = [];
+    if (Array.isArray(e.equipments)) {
+      for (const eq of e.equipments) {
+        const name = typeof eq === 'string' ? eq : (eq?.name || eq?.equipment_name || '');
+        if (name && !list.includes(name)) list.push(name);
+      }
+    }
     const flags: [string, string][] = [
-      ['forage', 'Forage autonome'],
-      ['borehole_forage', 'Forage autonome'],
+      ['forage', 'Forage autonome (Eau)'],
+      ['borehole_forage', 'Forage autonome (Eau)'],
       ['generator', 'Groupe électrogène'],
       ['generator_available', 'Groupe électrogène'],
       ['wifi', 'WiFi Résidence'],
@@ -310,12 +333,22 @@ export class ReservationDetailComponent implements OnInit {
   downloadInvoice(): void {
     const b = this.booking();
     if (!b) return;
-    if (this.customInvoice) {
-      openPrintableInvoicePdf(b.id, this.customInvoice);
-      return;
-    }
-    const form = buildInvoiceFormFromBooking(b);
-    openPrintableInvoicePdf(b.id, form);
+    const est = this.estate();
+    const rc = this.reservedRoomCategory;
+    const locParts = [est?.location || this.snapshotEstate?.location, est?.distance ? `${est.distance} m du campus` : ''].filter(Boolean);
+    const roomName = rc?.name || this.snapshotRoom?.name || b.room_category_name || 'Chambre';
+    const fullRoomLabel = this.roomPositionLabel ? `${roomName} · ${this.roomPositionLabel}` : roomName;
+    const enriched = buildInvoiceFormFromBooking(b, {
+      ...(this.customInvoice || {}),
+      estate_name: est?.name || this.snapshotEstate?.name || b.estate_name || 'Cité',
+      estate_location: locParts.join(' · ') || b.estate_location || '',
+      room_label: fullRoomLabel,
+      room_description: rc?.description || this.snapshotRoom?.description || '',
+      equipments_summary: this.roomEquipmentsList,
+      included_services: this.estateEquipmentsList,
+      characteristics_summary: this.characteristics().map(c => [this.charName(c), this.charDesc(c)].filter(Boolean).join(': ')).filter(Boolean),
+    });
+    openPrintableInvoicePdf(b.id, enriched);
   }
 
   cancelBooking(): void {

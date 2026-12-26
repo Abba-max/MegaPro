@@ -516,18 +516,17 @@
             <div class="o-card__top">
               <div><span class="o-card__name" style="font-size:16px;">{{ r.estate_name }}</span><span class="o-card__where" style="font-size:13px;">{{ r.room_category_name }}</span></div>
               <div class="status-badge-lg" [class]="'status-badge-lg--' + (r.status||'PENDING').toLowerCase()">
-                <div class="pulse" *ngIf="r.status === 'PENDING'"></div>
                 {{ r.status==='ACCEPTED' ? ('dashboard.status_accepted_long' | translate) : r.status==='REJECTED' ? ('dashboard.status_rejected_long' | translate) : ('dashboard.status_pending_long' | translate) }}
               </div>
             </div>
             <div class="o-card__meta" style="margin-top:8px;">
-              <span *ngIf="r.total_price" style="font-weight:700; color:var(--indigo);"><lucide-icon [img]="CreditCardIcon"></lucide-icon>{{ formatPrice(r.total_price) }}</span>
+              <span *ngIf="r.total_price" style="font-weight:700; color:#F07C10;"><lucide-icon [img]="CreditCardIcon"></lucide-icon>{{ formatPrice(r.total_price) }}</span>
               <span><lucide-icon [img]="CalendarIcon"></lucide-icon>{{ formatDate(r.created_at) }}</span>
             </div>
             <!-- Actions -->
             <div class="o-card__acts" style="margin-top:12px;">
               <button class="btn btn--ghost btn--sm" (click)="openReservationDetails(r)"><lucide-icon [img]="FileIcon" class="btn__ico"></lucide-icon> {{ 'dashboard.view_details' | translate }}</button>
-              <button *ngIf="r.status==='ACCEPTED'" class="btn btn--primary btn--sm" (click)="openBill(r)"><lucide-icon [img]="FileIcon" class="btn__ico"></lucide-icon> {{ 'admin.col_receipt' | translate }}</button>
+              <button *ngIf="r.status==='ACCEPTED'" class="btn btn--sm" style="background:#062E56;color:#fff;border-color:#062E56;" (click)="openBill(r)"><lucide-icon [img]="FileIcon" class="btn__ico"></lucide-icon> {{ 'admin.col_receipt' | translate }}</button>
               <button *ngIf="r.status==='PENDING'" class="btn btn--ghost-red btn--sm" (click)="deleteReservation(r)"><lucide-icon [img]="XIcon" class="btn__ico"></lucide-icon>{{ 'dashboard.cancel_reservation' | translate }}</button>
             </div>
           </div>
