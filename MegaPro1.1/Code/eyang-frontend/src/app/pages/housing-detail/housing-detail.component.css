@@ -3142,3 +3142,97 @@ detail-card-title {
   flex: 1;
   min-width: 0;
 }
+
+/* ── Uniform Dark Theme Overrides ─────────────────────────────────────────── */
+:host-context([data-theme="dark"]) .review-form-card {
+  background: #111827 !important;
+  border-color: #1E293B !important;
+  color: #E2E8F0 !important;
+}
+
+:host-context([data-theme="dark"]) .review-form-card h4,
+:host-context([data-theme="dark"]) .review-form-card label {
+  color: #F8FAFC !important;
+}
+
+:host-context([data-theme="dark"]) .star-pick-hint {
+  background: rgba(245, 158, 11, 0.16) !important;
+  color: #FBBF24 !important;
+}
+
+:host-context([data-theme="dark"]) .sidebar-rating {
+  background: rgba(245, 158, 11, 0.12) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+:host-context([data-theme="dark"]) .sidebar-rating-val,
+:host-context([data-theme="dark"]) .sidebar-rating-count {
+  color: #FBBF24 !important;
+}
+
+:host-context([data-theme="dark"]) .unit-tile.u-avail {
+  background: rgba(16, 185, 129, 0.12) !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+  color: #E2E8F0 !important;
+}
+
+:host-context([data-theme="dark"]) .unit-tile.u-pending {
+  background: rgba(245, 158, 11, 0.12) !important;
+  border-color: rgba(245, 158, 11, 0.4) !important;
+  color: #FDE68A !important;
+}
+
+:host-context([data-theme="dark"]) .unit-tile.u-occupied {
+  background: rgba(239, 68, 68, 0.12) !important;
+  border-color: rgba(239, 68, 68, 0.4) !important;
+  color: #FCA5A5 !important;
+}
+
+:host-context([data-theme="dark"]) .unit-tile.u-selected {
+  background: rgba(37, 99, 235, 0.22) !important;
+  border-color: #3B82F6 !important;
+}
+
+:host-context([data-theme="dark"]) .ri-status.s-avail {
+  background: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+  color: #34D399 !important;
+}
+
+:host-context([data-theme="dark"]) .ri-status.s-pending {
+  background: rgba(245, 158, 11, 0.16) !important;
+  border-color: rgba(245, 158, 11, 0.4) !important;
+  color: #FBBF24 !important;
+}
+
+:host-context([data-theme="dark"]) .ri-status.s-occ {
+  background: rgba(239, 68, 68, 0.16) !important;
+  border-color: rgba(239, 68, 68, 0.4) !important;
+  color: #F87171 !important;
+}
+
+:host-context([data-theme="dark"]) .feat-pill-generator,
+:host-context([data-theme="dark"]) .rcc-occ-shared .rcc-occ-icon,
+:host-context([data-theme="dark"]) .badge-paid {
+  background: rgba(245, 158, 11, 0.16) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+  color: #FBBF24 !important;
+}
+
+:host-context([data-theme="dark"]) .rcc-header.rcc-occ-double,
+:host-context([data-theme="dark"]) .modal-room-banner-inner.mrb-double {
+  background: rgba(16, 185, 129, 0.12) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+:host-context([data-theme="dark"]) .rcc-header.rcc-occ-shared,
+:host-context([data-theme="dark"]) .modal-room-banner-inner.mrb-shared {
+  background: rgba(245, 158, 11, 0.12) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+:host-context([data-theme="dark"]) .submit-success {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+  color: #34D399 !important;
+}
