@@ -590,7 +590,7 @@ def _call_gemini_rest(api_key: str, system_instruction: str, message: str, histo
         'contents': contents,
         'generationConfig': {'temperature': 0.5, 'maxOutputTokens': 500},
     }
-    for model_name in ('gemini-helium', 'gemini-2.5-flash'):
+    for model_name in ('gemini-helium', 'gemini-3.5-flash-lite'):
         try:
             resp = requests.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
