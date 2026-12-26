@@ -8,11 +8,11 @@
       </div>
 
       <div class="vt-tabs">
-        <button type="button" class="vt-tab" [class.active]="mode === '360'" (click)="setMode('360')" *ngIf="photos.length > 0">
+        <button type="button" class="vt-tab" [class.active]="mode === '360'" (click)="setMode('360')" *ngIf="photos.length > 0 || safeExternalUrl">
           <lucide-icon [img]="EyeIcon" class="w-4 h-4"></lucide-icon>
           <span>Visite 360°</span>
         </button>
-        <button type="button" class="vt-tab" [class.active]="mode === '3d'" (click)="setMode('3d')" *ngIf="buildingDispositions.length > 0">
+        <button type="button" class="vt-tab" [class.active]="mode === '3d'" (click)="setMode('3d')" *ngIf="hasDirectionalViews || buildingDispositions.length > 0">
           <lucide-icon [img]="BoxIcon" class="w-4 h-4"></lucide-icon>
           <span>Vue 3D Bâtiment</span>
         </button>
@@ -23,51 +23,62 @@
       </button>
     </div>
 
-    <!-- MODE 1: 360 PANORAMA -->
+    <!-- MODE 1: 360 PANORAMA OR EXTERNAL TOUR -->
     <div class="vt-body" *ngIf="mode === '360'">
-      <div
-        class="vt-pano-stage"
-        (pointerdown)="onPointerDown($event)"
-        (pointermove)="onPointerMove($event)"
-        (pointerup)="onPointerUp()"
-        (pointerleave)="onPointerUp()"
-      >
+      <iframe
+        *ngIf="safeExternalUrl; else panoStage"
+        [src]="safeExternalUrl"
+        class="vt-ext-iframe"
+        allowfullscreen
+        loading="lazy"
+        title="Visite virtuelle 360°"
+      ></iframe>
+
+      <ng-template #panoStage>
         <div
-          class="vt-pano-img"
-          [style.backgroundImage]="'url(' + photos[activePhotoIdx] + ')'"
-          [style.backgroundPosition]="panX + '% ' + panY + '%'"
-          [style.transform]="'scale(' + zoom + ')'"
-        ></div>
+          class="vt-pano-stage"
+          (pointerdown)="onPointerDown($event)"
+          (pointermove)="onPointerMove($event)"
+          (pointerup)="onPointerUp()"
+          (pointerleave)="onPointerUp()"
+        >
+          <div
+            class="vt-pano-img"
+            [style.backgroundImage]="'url(' + photos[activePhotoIdx] + ')'"
+            [style.backgroundPosition]="panX + '% ' + panY + '%'"
+            [style.transform]="'scale(' + zoom + ')'"
+          ></div>
 
-        <div class="vt-pano-hint">Glissez pour explorer à 360°</div>
+          <div class="vt-pano-hint">Glissez pour explorer à 360°</div>
 
-        <div class="vt-controls">
-          <button type="button" class="vt-ctrl-btn" [class.on]="autoRotate" (click)="toggleAutoRotate()" title="Rotation automatique">
-            <lucide-icon [img]="RotateIcon" class="w-4 h-4"></lucide-icon>
-          </button>
-          <button type="button" class="vt-ctrl-btn" (click)="zoomIn()" title="Zoomer">
-            <lucide-icon [img]="ZoomInIcon" class="w-4 h-4"></lucide-icon>
-          </button>
-          <button type="button" class="vt-ctrl-btn" (click)="zoomOut()" title="Dézoomer">
-            <lucide-icon [img]="ZoomOutIcon" class="w-4 h-4"></lucide-icon>
+          <div class="vt-controls">
+            <button type="button" class="vt-ctrl-btn" [class.on]="autoRotate" (click)="toggleAutoRotate()" title="Rotation automatique">
+              <lucide-icon [img]="RotateIcon" class="w-4 h-4"></lucide-icon>
+            </button>
+            <button type="button" class="vt-ctrl-btn" (click)="zoomIn()" title="Zoomer">
+              <lucide-icon [img]="ZoomInIcon" class="w-4 h-4"></lucide-icon>
+            </button>
+            <button type="button" class="vt-ctrl-btn" (click)="zoomOut()" title="Dézoomer">
+              <lucide-icon [img]="ZoomOutIcon" class="w-4 h-4"></lucide-icon>
+            </button>
+          </div>
+        </div>
+
+        <div class="vt-thumbs" *ngIf="photos.length > 1">
+          <button
+            type="button"
+            class="vt-thumb"
+            *ngFor="let p of photos; let i = index"
+            [class.active]="i === activePhotoIdx"
+            (click)="activePhotoIdx = i"
+          >
+            <img [src]="p" alt="Vue" />
           </button>
         </div>
-      </div>
-
-      <div class="vt-thumbs" *ngIf="photos.length > 1">
-        <button
-          type="button"
-          class="vt-thumb"
-          *ngFor="let p of photos; let i = index"
-          [class.active]="i === activePhotoIdx"
-          (click)="activePhotoIdx = i"
-        >
-          <img [src]="p" alt="Vue" />
-        </button>
-      </div>
+      </ng-template>
     </div>
 
-    <!-- MODE 2: 3D ISOMETRIC BUILDING & ROOMS -->
+    <!-- MODE 2: 3D BUILDING (DIRECTIONAL FACADES CUBE + FLOOR PLAN) -->
     <div class="vt-body vt-3d-layout" *ngIf="mode === '3d'">
       <div
         class="vt-3d-stage"
@@ -76,21 +87,72 @@
         (pointerup)="onPointerUp()"
         (pointerleave)="onPointerUp()"
       >
-        <div class="vt-3d-toolbar" *ngIf="buildingDispositions.length > 1" (pointerdown)="$event.stopPropagation()">
-          <button
-            type="button"
-            class="vt-bldg-pill"
-            *ngFor="let b of buildingDispositions; let bi = index"
-            [class.active]="bi === activeBuildingIdx"
-            (click)="activeBuildingIdx = bi; selectedSlot = null"
-          >
-            {{ b.buildingName }}
-          </button>
+        <div class="vt-3d-toolbar" (pointerdown)="$event.stopPropagation()">
+          <ng-container *ngIf="hasDirectionalViews && buildingDispositions.length > 0">
+            <button type="button" class="vt-bldg-pill" [class.active]="sub3dView === 'cube'" (click)="sub3dView = 'cube'">
+              Façades 3D
+            </button>
+            <button type="button" class="vt-bldg-pill" [class.active]="sub3dView === 'floors'" (click)="sub3dView = 'floors'">
+              Plan des étages
+            </button>
+          </ng-container>
+
+          <ng-container *ngIf="sub3dView === 'cube' && hasDirectionalViews">
+            <button type="button" class="vt-angle-pill" (click)="setCubeAngle(-6, 0)">Face</button>
+            <button type="button" class="vt-angle-pill" (click)="setCubeAngle(-6, -90)">Droite</button>
+            <button type="button" class="vt-angle-pill" (click)="setCubeAngle(-6, -180)">Arrière</button>
+            <button type="button" class="vt-angle-pill" (click)="setCubeAngle(-6, 90)">Gauche</button>
+          </ng-container>
+
+          <ng-container *ngIf="sub3dView === 'floors' && buildingDispositions.length > 1">
+            <button
+              type="button"
+              class="vt-bldg-pill"
+              *ngFor="let b of buildingDispositions; let bi = index"
+              [class.active]="bi === activeBuildingIdx"
+              (click)="activeBuildingIdx = bi; selectedSlot = null"
+            >
+              {{ b.buildingName }}
+            </button>
+          </ng-container>
         </div>
 
-        <div class="vt-3d-hint">Glissez pour pivoter le bâtiment en 3D · Cliquez sur une chambre</div>
+        <div class="vt-3d-hint" *ngIf="sub3dView === 'cube' && hasDirectionalViews">
+          Glissez pour tourner autour du bâtiment (360°)
+        </div>
+        <div class="vt-3d-hint" *ngIf="sub3dView === 'floors'">
+          Glissez pour pivoter le bâtiment en 3D · Cliquez sur une chambre
+        </div>
 
-        <div class="vt-iso-scene">
+        <!-- 3D Building Directional Facades Cube -->
+        <div class="vt-cube-scene" *ngIf="sub3dView === 'cube' && hasDirectionalViews">
+          <div class="vt-cube" [style.transform]="'rotateX(' + cubeRotX + 'deg) rotateY(' + cubeRotY + 'deg)'">
+            <div class="vt-cube-face vt-face-front">
+              <img *ngIf="tourViews.front" [src]="tourViews.front" alt="Façade avant" />
+              <span *ngIf="!tourViews.front" class="vt-face-empty">Façade avant</span>
+              <span class="vt-face-tag">Avant</span>
+            </div>
+            <div class="vt-cube-face vt-face-back">
+              <img *ngIf="tourViews.back" [src]="tourViews.back" alt="Façade arrière" />
+              <span *ngIf="!tourViews.back" class="vt-face-empty">Façade arrière</span>
+              <span class="vt-face-tag">Arrière</span>
+            </div>
+            <div class="vt-cube-face vt-face-right">
+              <img *ngIf="tourViews.right" [src]="tourViews.right" alt="Côté droit" />
+              <span *ngIf="!tourViews.right" class="vt-face-empty">Côté droit</span>
+              <span class="vt-face-tag">Droite</span>
+            </div>
+            <div class="vt-cube-face vt-face-left">
+              <img *ngIf="tourViews.left" [src]="tourViews.left" alt="Côté gauche" />
+              <span *ngIf="!tourViews.left" class="vt-face-empty">Côté gauche</span>
+              <span class="vt-face-tag">Gauche</span>
+            </div>
+            <div class="vt-cube-face vt-face-top"></div>
+          </div>
+        </div>
+
+        <!-- 3D Isometric Floor & Room Stack -->
+        <div class="vt-iso-scene" *ngIf="sub3dView === 'floors'">
           <div
             class="vt-iso-building"
             [style.transform]="'rotateX(' + rotX + 'deg) rotateZ(' + rotZ + 'deg)'"

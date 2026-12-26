@@ -1,6 +1,16 @@
-import { Component, Input, Output, EventEmitter, OnChanges, OnDestroy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { LucideAngularModule, X, RotateCw, ZoomIn, ZoomOut, Box, Eye, Bed, CheckCircle } from 'lucide-angular';
+
+export interface Tour3dViewsInput {
+  front?: string;
+  back?: string;
+  left?: string;
+  right?: string;
+  interior?: string;
+  panorama?: string;
+}
 
 @Component({
   selector: 'app-virtual-tour-3d',
@@ -15,8 +25,12 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy {
   @Input() estateName = '';
   @Input() photos: string[] = [];
   @Input() buildingDispositions: any[] = [];
+  @Input() tourViews: Tour3dViewsInput = {};
+  @Input() externalTourUrl = '';
   @Output() close = new EventEmitter<void>();
   @Output() reserveSlot = new EventEmitter<any>();
+
+  private sanitizer = inject(DomSanitizer);
 
   readonly XIcon = X;
   readonly RotateIcon = RotateCw;
@@ -40,21 +54,41 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy {
   private lastY = 0;
   private timer: any = null;
 
-  // 3D Isometric Building state
+  // 3D Isometric Building & Directional Cube state
   activeBuildingIdx = 0;
+  sub3dView: 'cube' | 'floors' = 'cube';
+  cubeRotX = -10;
+  cubeRotY = -28;
   rotX = 52;
   rotZ = -28;
   selectedSlot: any = null;
 
+  get hasDirectionalViews(): boolean {
+    const v = this.tourViews || {};
+    return !!(v.front || v.back || v.left || v.right);
+  }
+
+  get safeExternalUrl(): SafeResourceUrl | null {
+    const raw = (this.externalTourUrl || '').trim();
+    if (!raw || (!raw.startsWith('https://') && !raw.startsWith('http://'))) return null;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(raw);
+  }
+
+  setCubeAngle(rx: number, ry: number): void {
+    this.cubeRotX = rx;
+    this.cubeRotY = ry;
+  }
+
   ngOnChanges(): void {
     if (this.isOpen) {
       this.mode = this.initialMode;
-      if (this.mode === '360' && !this.photos.length && this.buildingDispositions.length) {
+      if (this.mode === '360' && !this.photos.length && !this.safeExternalUrl && (this.hasDirectionalViews || this.buildingDispositions.length)) {
         this.mode = '3d';
-      } else if (this.mode === '3d' && !this.buildingDispositions.length && this.photos.length) {
+      } else if (this.mode === '3d' && !this.hasDirectionalViews && !this.buildingDispositions.length && (this.photos.length || this.safeExternalUrl)) {
         this.mode = '360';
       }
-      if (this.mode === '360') this.startAutoRotate();
+      this.sub3dView = this.hasDirectionalViews ? 'cube' : 'floors';
+      if (this.mode === '360' && this.photos.length) this.startAutoRotate();
       else this.stopAutoRotate();
     } else {
       this.stopAutoRotate();
@@ -109,6 +143,9 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy {
     if (this.mode === '360') {
       this.panX = Math.max(0, Math.min(100, this.panX - dx * 0.18));
       this.panY = Math.max(0, Math.min(100, this.panY - dy * 0.18));
+    } else if (this.sub3dView === 'cube' && this.hasDirectionalViews) {
+      this.cubeRotY = this.cubeRotY + dx * 0.45;
+      this.cubeRotX = Math.max(-45, Math.min(25, this.cubeRotX - dy * 0.3));
     } else {
       this.rotZ = Math.max(-75, Math.min(75, this.rotZ + dx * 0.35));
       this.rotX = Math.max(20, Math.min(75, this.rotX - dy * 0.25));

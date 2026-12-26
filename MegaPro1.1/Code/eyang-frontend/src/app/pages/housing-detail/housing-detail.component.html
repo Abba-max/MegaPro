@@ -97,13 +97,13 @@
           </div>
 
           <!-- Studapart-style 360° & 3D Virtual Tour Overlay -->
-          <div class="gallery-3d-actions" (click)="$event.stopPropagation()" *ngIf="tour3dConfig.enabled">
-            <button type="button" class="tour-360-circle" *ngIf="tour3dConfig.show_360 && allTourPhotos.length > 0" (click)="openVirtualTour('360')">
+          <div class="gallery-3d-actions" (click)="$event.stopPropagation()" *ngIf="canShow360 || canShow3d">
+            <button type="button" class="tour-360-circle" *ngIf="canShow360" (click)="openVirtualTour('360')">
               <span class="tour-360-sub">Visite</span>
               <span class="tour-360-pill">360°</span>
               <span class="tour-360-sub">cliquez ici</span>
             </button>
-            <button type="button" class="tour-3d-btn" *ngIf="tour3dConfig.show_3d && floorDisposition.length > 0" (click)="openVirtualTour('3d')">
+            <button type="button" class="tour-3d-btn" *ngIf="canShow3d" (click)="openVirtualTour('3d')">
               <lucide-icon [img]="BoxIcon" class="w-4 h-4"></lucide-icon>
               <span>Vue 3D Bâtiment</span>
             </button>
@@ -834,7 +834,9 @@
         [isOpen]="showVirtualTour"
         [initialMode]="virtualTourMode"
         [estateName]="housing!.name"
-        [photos]="allTourPhotos"
+        [photos]="tour3dPhotos"
+        [tourViews]="tour3dConfig.views"
+        [externalTourUrl]="tour3dConfig.external_tour_url"
         [buildingDispositions]="floorDisposition"
         (close)="showVirtualTour = false"
         (reserveSlot)="inspectRoomSlot($event)"

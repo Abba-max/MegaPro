@@ -16,7 +16,7 @@ import {
 } from '../../services/estate.service';
 import { AuthService } from '../../services/auth.service';
 import { forkJoin, of, Observable } from 'rxjs';
-import { catchError, switchMap } from 'rxjs/operators';
+import { catchError, switchMap, map } from 'rxjs/operators';
 import {
   BuilderTab, EYANG_LOCATION_PRESETS, QuickPresetLocation,
   BuildingPlanConfig, FloorPlanConfig, FloorUnitConfig, RentalConditionsConfig, ExtraPerksConfig,
@@ -31,30 +31,54 @@ import {
   styleUrl: './housing-editor.component.css'
 })
 export class HousingEditorComponent implements OnInit, OnDestroy {
-  readonly BackIcon     = ArrowLeft;
-  readonly SaveIcon     = Save;
-  readonly PlusIcon     = Plus;
-  readonly TrashIcon    = Trash2;
-  readonly HomeIcon     = Home;
+  readonly BackIcon = ArrowLeft;
+  readonly SaveIcon = Save;
+  readonly PlusIcon = Plus;
+  readonly TrashIcon = Trash2;
+  readonly HomeIcon = Home;
   readonly BuildingIcon = Building2;
-  readonly UploadIcon   = Upload;
-  readonly LocateIcon   = LocateFixed;
+  readonly UploadIcon = Upload;
+  readonly LocateIcon = LocateFixed;
   readonly UserPlusIcon = UserPlus;
-  readonly OkIcon       = CheckCircle;
-  readonly AlertIcon    = AlertCircle;
-  readonly NextIcon     = ChevronRight;
-  readonly CopyIcon     = Copy;
-  readonly CheckIcon    = Check;
+  readonly OkIcon = CheckCircle;
+  readonly AlertIcon = AlertCircle;
+  readonly NextIcon = ChevronRight;
+  readonly CopyIcon = Copy;
+  readonly CheckIcon = Check;
   readonly SparklesIcon = Sparkles;
-  readonly BoxIcon      = Box;
-  readonly EyeIcon      = Eye;
+  readonly BoxIcon = Box;
+  readonly EyeIcon = Eye;
 
-  tour3dConfig = {
-    enabled: true,
-    show_360: true,
-    show_3d: true,
-    external_tour_url: ''
+  tour3dConfig: {
+    enabled: boolean;
+    show_360: boolean;
+    show_3d: boolean;
+    external_tour_url: string;
+    views: {
+      front: string;
+      back: string;
+      left: string;
+      right: string;
+      interior: string;
+      panorama: string;
+    };
+  } = {
+    enabled: false,
+    show_360: false,
+    show_3d: false,
+    external_tour_url: '',
+    views: { front: '', back: '', left: '', right: '', interior: '', panorama: '' }
   };
+  readonly tourViewSlots: { key: 'front' | 'back' | 'left' | 'right' | 'interior' | 'panorama'; label: string; hint: string }[] = [
+    { key: 'front', label: 'Façade avant (Front)', hint: 'Entrée principale' },
+    { key: 'back', label: 'Façade arrière (Back)', hint: 'Vue arrière du bâtiment' },
+    { key: 'left', label: 'Côté gauche (Left)', hint: 'Profil gauche' },
+    { key: 'right', label: 'Côté droit (Right)', hint: 'Profil droit' },
+    { key: 'interior', label: 'Cour / Intérieur', hint: 'Espace commun ou chambre témoin' },
+    { key: 'panorama', label: 'Photo panoramique 360°', hint: 'Image large ou équirectangulaire' }
+  ];
+  tourViewFiles: Partial<Record<'front' | 'back' | 'left' | 'right' | 'interior' | 'panorama', File>> = {};
+  tourViewPreviews: Partial<Record<'front' | 'back' | 'left' | 'right' | 'interior' | 'panorama', string>> = {};
   showTourPreview = false;
   tourPreviewMode: '360' | '3d' = '3d';
 
@@ -66,25 +90,25 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
   newEstateEquipName = '';
 
   isAdminMode = signal(true);
-  isEditMode  = signal(false);
-  editId      = signal<number | null>(null);
-  activeTab   = signal<BuilderTab>('identity');
+  isEditMode = signal(false);
+  editId = signal<number | null>(null);
+  activeTab = signal<BuilderTab>('identity');
 
   isLoading = signal(true);
-  isSaving  = signal(false);
+  isSaving = signal(false);
   showValidation = signal(false);
-  feedback  = signal<{ type: 'success' | 'error'; text: string } | null>(null);
+  feedback = signal<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // ── 1. Identity & Conditions ──────────────────────────────────────────────
-  name          = '';
-  location      = '';
-  distance      = 350;
+  name = '';
+  location = '';
+  distance = 350;
   allowedGender: 'all' | 'male' | 'female' = 'all';
   status: 'published' | 'draft' | 'archived' = 'published';
-  description   = '';
+  description = '';
   ownerId: number | null = null;
-  lat           = 3.884041;
-  lng           = 11.390736;
+  lat = 3.884041;
+  lng = 11.390736;
 
   conditions: RentalConditionsConfig = {
     landmark: '',
@@ -110,8 +134,8 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
   };
 
   // Owners & Quick Owner Creation (Admin)
-  owners         = signal<AdminUser[]>([]);
-  ownerSearch    = signal('');
+  owners = signal<AdminUser[]>([]);
+  ownerSearch = signal('');
   filteredOwners = computed(() => {
     const q = this.ownerSearch().toLowerCase().trim();
     const list = this.owners();
@@ -122,39 +146,39 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       (u.username || '').toLowerCase().includes(q)
     );
   });
-  showQuickOwner  = signal(false);
+  showQuickOwner = signal(false);
   isCreatingOwner = signal(false);
   newOwnerPassword = signal<{ email: string; password: string } | null>(null);
-  quickOwnerName  = '';
+  quickOwnerName = '';
   quickOwnerPhone = '';
   quickOwnerEmail = '';
 
   // ── 2. Buildings, Floors & Room Categories ────────────────────────────────
-  buildings          = signal<BuildingPlanConfig[]>([createDefaultBuilding(0)]);
-  activeBuildingIdx  = signal(0);
-  autoSyncRooms      = signal(true);
-  rooms              = signal<EditableRoomDraft[]>([]);
+  buildings = signal<BuildingPlanConfig[]>([createDefaultBuilding(0)]);
+  activeBuildingIdx = signal(0);
+  autoSyncRooms = signal(true);
+  rooms = signal<EditableRoomDraft[]>([]);
   deletedRoomIds: number[] = [];
-  selectedUnitRef    = signal<{ buildingIdx: number; floorLevel: number; unitUid: string } | null>(null);
-  newUnitCharText    = '';
+  selectedUnitRef = signal<{ buildingIdx: number; floorLevel: number; unitUid: string } | null>(null);
+  newUnitCharText = '';
   readonly unitQuickCharPresets = ['Calme', 'Extrémité', 'Vue cour', 'Proche escalier', 'Lumineuse', 'Rénovée'];
 
   // ── 3. Amenities & Extra Perks ────────────────────────────────────────────
-  borehole_forage     = true;
+  borehole_forage = true;
   generator_available = false;
-  wifi                = false;
-  water_bills         = false;
-  electricity_bills   = false;
-  fence               = true;
-  security_guard      = false;
-  caretaker           = true;
-  cctv                = false;
-  parking             = false;
-  cleaning_service    = false;
-  restaurant_on_site  = false;
-  tv                  = false;
-  fridge              = false;
-  Terrain_de_sport    = false;
+  wifi = false;
+  water_bills = false;
+  electricity_bills = false;
+  fence = true;
+  security_guard = false;
+  caretaker = true;
+  cctv = false;
+  parking = false;
+  cleaning_service = false;
+  restaurant_on_site = false;
+  tv = false;
+  fridge = false;
+  Terrain_de_sport = false;
 
   extraPerks: ExtraPerksConfig = {
     water_tank: true,
@@ -165,16 +189,16 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     shared_kitchen: false
   };
 
-  globalCharacteristics   = signal<any[]>([]);
+  globalCharacteristics = signal<any[]>([]);
   selectedCharacteristics = signal<number[]>([]);
-  newCharName             = '';
-  supplements             = signal<{ name: string; price: number; is_paid_service: boolean }[]>([]);
+  newCharName = '';
+  supplements = signal<{ name: string; price: number; is_paid_service: boolean }[]>([]);
 
   // ── 4. GPS & Photos ───────────────────────────────────────────────────────
   existingImages: EstateImage[] = [];
-  removedImageIds: number[]     = [];
-  selectedFiles: File[]         = [];
-  previewImages: string[]       = [];
+  removedImageIds: number[] = [];
+  selectedFiles: File[] = [];
+  previewImages: string[] = [];
 
   private map: L.Map | null = null;
   private marker: L.Marker | null = null;
@@ -187,7 +211,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     private http: HttpClient,
     private route: ActivatedRoute,
     private router: Router
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     const url = this.router.url || '';
@@ -283,21 +307,21 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     this.lat = Number(e.lat) || 3.884041;
     this.lng = Number(e.lng) || 11.390736;
 
-    this.borehole_forage     = !!(e.borehole_forage || e.forage === true || e.forage === '1');
+    this.borehole_forage = !!(e.borehole_forage || e.forage === true || e.forage === '1');
     this.generator_available = !!(e.generator_available || e.generator === true || e.generator === '1');
-    this.wifi                = !!e.wifi;
-    this.water_bills         = !!e.water_bills;
-    this.electricity_bills   = !!e.electricity_bills;
-    this.fence               = !!e.fence;
-    this.security_guard      = !!e.security_guard;
-    this.caretaker           = !!e.caretaker;
-    this.cctv                = !!e.cctv;
-    this.parking             = !!e.parking;
-    this.cleaning_service    = !!e.cleaning_service;
-    this.restaurant_on_site  = !!(e.restaurant_on_site || e.restaurant === true || e.restaurant === '1');
-    this.tv                  = !!e.tv;
-    this.fridge              = !!e.fridge;
-    this.Terrain_de_sport    = !!e.Terrain_de_sport;
+    this.wifi = !!e.wifi;
+    this.water_bills = !!e.water_bills;
+    this.electricity_bills = !!e.electricity_bills;
+    this.fence = !!e.fence;
+    this.security_guard = !!e.security_guard;
+    this.caretaker = !!e.caretaker;
+    this.cctv = !!e.cctv;
+    this.parking = !!e.parking;
+    this.cleaning_service = !!e.cleaning_service;
+    this.restaurant_on_site = !!(e.restaurant_on_site || e.restaurant === true || e.restaurant === '1');
+    this.tv = !!e.tv;
+    this.fridge = !!e.fridge;
+    this.Terrain_de_sport = !!e.Terrain_de_sport;
 
     const cc = e.custom_characteristics || {};
     if (cc.conditions) {
@@ -311,11 +335,20 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       };
     }
     if (cc.tour_3d) {
+      const rv = cc.tour_3d.views || {};
       this.tour3dConfig = {
-        enabled: cc.tour_3d.enabled !== false,
-        show_360: cc.tour_3d.show_360 !== false,
-        show_3d: cc.tour_3d.show_3d !== false,
-        external_tour_url: cc.tour_3d.external_tour_url || ''
+        enabled: cc.tour_3d.enabled === true,
+        show_360: cc.tour_3d.show_360 === true,
+        show_3d: cc.tour_3d.show_3d === true,
+        external_tour_url: cc.tour_3d.external_tour_url || '',
+        views: {
+          front: rv.front || '',
+          back: rv.back || '',
+          left: rv.left || '',
+          right: rv.right || '',
+          interior: rv.interior || '',
+          panorama: rv.panorama || ''
+        }
       };
     }
 
@@ -447,29 +480,58 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     this.showTourPreview = true;
   }
 
+  onTourViewSelected(side: 'front' | 'back' | 'left' | 'right' | 'interior' | 'panorama', event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.tourViewFiles[side] = file;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        this.tourViewPreviews[side] = reader.result;
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  clearTourView(side: 'front' | 'back' | 'left' | 'right' | 'interior' | 'panorama'): void {
+    delete this.tourViewFiles[side];
+    delete this.tourViewPreviews[side];
+    this.tour3dConfig.views[side] = '';
+  }
+
+  getTourViewPreview(side: 'front' | 'back' | 'left' | 'right' | 'interior' | 'panorama'): string {
+    if (this.tourViewPreviews[side]) return this.tourViewPreviews[side]!;
+    const raw = this.tour3dConfig.views[side];
+    return raw ? getAbsoluteUrl(raw, 500) : '';
+  }
+
+  get previewTourViews(): { front: string; back: string; left: string; right: string; interior: string; panorama: string } {
+    return {
+      front: this.getTourViewPreview('front'),
+      back: this.getTourViewPreview('back'),
+      left: this.getTourViewPreview('left'),
+      right: this.getTourViewPreview('right'),
+      interior: this.getTourViewPreview('interior'),
+      panorama: this.getTourViewPreview('panorama')
+    };
+  }
+
+  get hasConfiguredTourViews(): boolean {
+    const v = this.previewTourViews;
+    return !!(v.front || v.back || v.left || v.right || v.interior || v.panorama);
+  }
+
   get previewTourPhotos(): string[] {
-    const list: string[] = [];
-    for (const img of this.existingImages) {
-      if (img.image && !list.includes(img.image)) list.push(img.image);
-    }
-    for (const url of this.previewImages) {
-      if (url && !list.includes(url)) list.push(url);
-    }
-    for (const rd of this.rooms()) {
-      for (const img of (rd.existingImages || [])) {
-        if (img.image && !list.includes(img.image)) list.push(img.image);
-      }
-      for (const url of (rd.previewUrls || [])) {
-        if (url && !list.includes(url)) list.push(url);
-      }
-    }
-    return list;
+    const v = this.previewTourViews;
+    const list = [v.panorama, v.interior, v.front, v.back, v.left, v.right].filter(Boolean);
+    return Array.from(new Set(list));
   }
 
   get previewBuildingDispositions(): any[] {
     const drafts = this.rooms();
     const defaultPriceByKind = (kind: string): number => {
-      const match = drafts.find((d: EditableRoomDraft) => d.linkedKind === kind);
+      const match = drafts.find((d: EditableRoomDraft) => d.kind === kind);
       return Number(match?.price) || 0;
     };
 
@@ -477,18 +539,18 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       const floors = [...(b.floors || [])].reverse().map(fl => {
         const units = this.floorUnits(fl);
         const slots = units.map((u, ui) => {
-          const catMatch = drafts.find((d: EditableRoomDraft) => d.linkedKind === u.kind);
+          const catMatch = drafts.find((d: EditableRoomDraft) => d.kind === u.kind);
           const price = u.price != null ? Number(u.price) : defaultPriceByKind(u.kind);
           return {
             room: {
               id: `${bi}-${fl.level}-${ui}-${u.uid}`,
               room_number: u.name || `Ch. ${ui + 1}`,
-              status: u.status || 'AVAILABLE'
+              status: (u as any).status || 'AVAILABLE'
             },
             category: {
               name: catMatch?.name || (u.kind === 'studio' ? 'Studio' : u.kind === 'double' ? 'Chambre Double' : 'Chambre Simple'),
               price,
-              equipment: (catMatch?.equipments || []).map(eq => eq.name)
+              equipment: (u as any).equipments || catMatch?.equipments || []
             },
             buildingName: b.name || `Bâtiment ${bi + 1}`,
             floorLabel: fl.label || fl.shortLabel,
@@ -595,8 +657,8 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     const rdc = bld.floors[0];
     for (let i = 1; i < bld.floors.length; i++) {
       bld.floors[i].chambres = rdc.chambres;
-      bld.floors[i].studios  = rdc.studios;
-      bld.floors[i].doubles  = rdc.doubles;
+      bld.floors[i].studios = rdc.studios;
+      bld.floors[i].doubles = rdc.doubles;
     }
     this.buildings.set([...this.buildings()]);
     this.onArchitectureChanged();
@@ -612,8 +674,8 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     for (const b of this.buildings()) {
       for (const f of b.floors) {
         f.chambres = Math.max(0, Number(f.chambres) || 0);
-        f.studios  = Math.max(0, Number(f.studios) || 0);
-        f.doubles  = Math.max(0, Number(f.doubles) || 0);
+        f.studios = Math.max(0, Number(f.studios) || 0);
+        f.doubles = Math.max(0, Number(f.doubles) || 0);
       }
     }
     this.buildings.set([...this.buildings()]);
@@ -640,7 +702,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
         const nm = (rc.name || '').toLowerCase();
         const kind: 'chambre' | 'studio' | 'double' =
           nm.includes('studio') ? 'studio' :
-          (nm.includes('double') || rc.occupancy === 'double') ? 'double' : 'chambre';
+            (nm.includes('double') || rc.occupancy === 'double') ? 'double' : 'chambre';
         for (const pr of (rc.physical_rooms || [])) {
           queues[kind].push(pr);
         }
@@ -1403,6 +1465,33 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
               catchError(() => of(null))
             )
           );
+        }
+
+        const pendingTourSides = (Object.keys(this.tourViewFiles) as ('front' | 'back' | 'left' | 'right' | 'interior' | 'panorama')[]).filter(
+          k => !!this.tourViewFiles[k]
+        );
+        if (pendingTourSides.length > 0) {
+          const uploadTour$ = forkJoin(
+            pendingTourSides.map(side =>
+              this.estateService.uploadEstateImages(eid, [this.tourViewFiles[side]!]).pipe(
+                map(res => ({ side, url: res?.[0]?.image || '' })),
+                catchError(() => of({ side, url: '' }))
+              )
+            )
+          ).pipe(
+            switchMap(results => {
+              for (const r of results) {
+                if (r.url) this.tour3dConfig.views[r.side] = r.url;
+              }
+              return this.estateService.updateEstate(eid, {
+                custom_characteristics: {
+                  ...estatePayload.custom_characteristics,
+                  tour_3d: this.tour3dConfig
+                }
+              }).pipe(catchError(() => of(null)));
+            })
+          );
+          tasks.push(uploadTour$);
         }
 
         return tasks.length ? forkJoin(tasks).pipe(switchMap(() => of(savedEstate))) : of(savedEstate);

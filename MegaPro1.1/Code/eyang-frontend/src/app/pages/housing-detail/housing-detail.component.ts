@@ -756,14 +756,51 @@ export class HousingDetailComponent implements OnInit {
     return this.getEstateFloorDisposition();
   }
 
-  get tour3dConfig(): { enabled: boolean; show_360: boolean; show_3d: boolean; external_tour_url?: string } {
+  get tour3dConfig(): {
+    enabled: boolean;
+    show_360: boolean;
+    show_3d: boolean;
+    external_tour_url: string;
+    views: { front: string; back: string; left: string; right: string; interior: string; panorama: string };
+  } {
     const cfg = this.housing?.custom_characteristics?.['tour_3d'];
+    const rawViews = cfg?.views || {};
+    const resolve = (u: any) => (typeof u === 'string' && u.trim() ? getAbsoluteUrl(u.trim(), 1200) : '');
     return {
-      enabled: cfg?.enabled !== false,
-      show_360: cfg?.show_360 !== false,
-      show_3d: cfg?.show_3d !== false,
-      external_tour_url: cfg?.external_tour_url || ''
+      enabled: cfg?.enabled === true,
+      show_360: cfg?.show_360 === true,
+      show_3d: cfg?.show_3d === true,
+      external_tour_url: (cfg?.external_tour_url || '').trim(),
+      views: {
+        front: resolve(rawViews.front),
+        back: resolve(rawViews.back),
+        left: resolve(rawViews.left),
+        right: resolve(rawViews.right),
+        interior: resolve(rawViews.interior),
+        panorama: resolve(rawViews.panorama)
+      }
     };
+  }
+
+  get tour3dPhotos(): string[] {
+    const v = this.tour3dConfig.views;
+    const list = [v.panorama, v.interior, v.front, v.back, v.left, v.right].filter(Boolean);
+    return Array.from(new Set(list));
+  }
+
+  get hasDirectional3dViews(): boolean {
+    const v = this.tour3dConfig.views;
+    return !!(v.front || v.back || v.left || v.right);
+  }
+
+  get canShow360(): boolean {
+    const cfg = this.tour3dConfig;
+    return cfg.enabled && cfg.show_360 && (this.tour3dPhotos.length > 0 || !!cfg.external_tour_url);
+  }
+
+  get canShow3d(): boolean {
+    const cfg = this.tour3dConfig;
+    return cfg.enabled && cfg.show_3d && (this.hasDirectional3dViews || this.floorDisposition.length > 0);
   }
 
   get savedBuildings(): any[] {

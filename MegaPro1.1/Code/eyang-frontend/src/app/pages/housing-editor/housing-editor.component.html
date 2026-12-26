@@ -566,7 +566,7 @@
               <span><i class="lg-dot c"></i> Chambre</span>
               <span><i class="lg-dot s"></i> Studio</span>
               <span><i class="lg-dot d"></i> Double</span>
-              <button type="button" class="btn-outline-sm" (click)="openTourPreview('3d')" title="Prévisualiser en 3D interactive">
+              <button type="button" class="btn-outline-sm" *ngIf="tour3dConfig.enabled && tour3dConfig.show_3d" (click)="openTourPreview('3d')" title="Prévisualiser en 3D interactive">
                 <lucide-icon [img]="BoxIcon" class="ico-14"></lucide-icon>
                 <span>Aperçu 3D</span>
               </button>
@@ -1163,15 +1163,15 @@
     <div class="block">
       <div class="row-between">
         <div>
-          <h2 class="sec-h2">Visite 360° &amp; Vue 3D interactive</h2>
-          <p class="sec-p">La vue 3D est générée automatiquement depuis vos bâtiments et chambres (Étape 2), et la visite 360° depuis vos photos.</p>
+          <h2 class="sec-h2">Visite 360° &amp; Vue 3D interactive (Optionnel)</h2>
+          <p class="sec-p">Par défaut, la fiche garde l’affichage photo classique. Activez cette option uniquement si vous importez des vues 3D / 360°.</p>
         </div>
-        <div class="gps-btns">
-          <button type="button" class="btn-outline-sm" (click)="openTourPreview('360')" [disabled]="previewTourPhotos.length === 0">
+        <div class="gps-btns" *ngIf="tour3dConfig.enabled">
+          <button type="button" class="btn-outline-sm" (click)="openTourPreview('360')" [disabled]="!tour3dConfig.show_360 || (previewTourPhotos.length === 0 && !tour3dConfig.external_tour_url)">
             <lucide-icon [img]="EyeIcon" class="ico-14"></lucide-icon>
             <span>Tester 360°</span>
           </button>
-          <button type="button" class="btn-outline-sm" (click)="openTourPreview('3d')" [disabled]="previewBuildingDispositions.length === 0">
+          <button type="button" class="btn-outline-sm" (click)="openTourPreview('3d')" [disabled]="!tour3dConfig.show_3d || (!hasConfiguredTourViews && previewBuildingDispositions.length === 0)">
             <lucide-icon [img]="BoxIcon" class="ico-14"></lucide-icon>
             <span>Tester Vue 3D</span>
           </button>
@@ -1181,21 +1181,44 @@
       <div class="checks-grid mt-12">
         <label class="check-card" [class.on]="tour3dConfig.enabled">
           <input type="checkbox" [(ngModel)]="tour3dConfig.enabled" />
-          <div><strong>Activer sur la fiche cité</strong><span>Affiche les boutons de visite sur la galerie</span></div>
-        </label>
-        <label class="check-card" [class.on]="tour3dConfig.show_360" *ngIf="tour3dConfig.enabled">
-          <input type="checkbox" [(ngModel)]="tour3dConfig.show_360" />
-          <div><strong>Visite 360° (Photos)</strong><span>Panorama interactif des photos de la cité</span></div>
+          <div><strong>Proposer une visite 3D / 360°</strong><span>Affiche les boutons sur la galerie uniquement si activé</span></div>
         </label>
         <label class="check-card" [class.on]="tour3dConfig.show_3d" *ngIf="tour3dConfig.enabled">
           <input type="checkbox" [(ngModel)]="tour3dConfig.show_3d" />
-          <div><strong>Vue 3D Bâtiment</strong><span>Maquette isométrique des étages et chambres</span></div>
+          <div><strong>Vue 3D Bâtiment</strong><span>Maquette 3D avec façades avant, arrière, gauche, droite</span></div>
+        </label>
+        <label class="check-card" [class.on]="tour3dConfig.show_360" *ngIf="tour3dConfig.enabled">
+          <input type="checkbox" [(ngModel)]="tour3dConfig.show_360" />
+          <div><strong>Visite 360°</strong><span>Panorama interactif ou lien Matterport / Kuula</span></div>
         </label>
       </div>
 
-      <div class="fld mt-12" *ngIf="tour3dConfig.enabled">
-        <label>Lien visite virtuelle externe (optionnel — Matterport, Kuula, etc.)</label>
-        <input type="url" [(ngModel)]="tour3dConfig.external_tour_url" placeholder="https://... (laissez vide pour utiliser la visite 360° intégrée)" />
+      <div *ngIf="tour3dConfig.enabled" class="mt-14">
+        <p class="sec-p mb-10">Importez les différentes faces du bâtiment pour construire la vue 3D réelle (avant, arrière, côtés, intérieur, panorama) :</p>
+        <div class="tour-views-grid">
+          <div class="tv-slot" *ngFor="let slot of tourViewSlots">
+            <div class="tv-slot-head">
+              <strong>{{ slot.label }}</strong>
+              <span>{{ slot.hint }}</span>
+            </div>
+            <div class="tv-slot-preview" *ngIf="getTourViewPreview(slot.key) as prevUrl; else tvUploadSlot">
+              <img [src]="prevUrl" [alt]="slot.label" />
+              <button type="button" class="tv-remove" (click)="clearTourView(slot.key)" title="Supprimer cette vue">×</button>
+            </div>
+            <ng-template #tvUploadSlot>
+              <label class="tv-upload-btn">
+                <lucide-icon [img]="UploadIcon" class="ico-16"></lucide-icon>
+                <span>Importer</span>
+                <input type="file" accept="image/*" hidden (change)="onTourViewSelected(slot.key, $event)" />
+              </label>
+            </ng-template>
+          </div>
+        </div>
+
+        <div class="fld mt-12">
+          <label>Lien visite virtuelle externe 360° (optionnel — Matterport, Kuula, etc.)</label>
+          <input type="url" [(ngModel)]="tour3dConfig.external_tour_url" placeholder="https://... (laissez vide pour utiliser les vues importées ci-dessus)" />
+        </div>
       </div>
     </div>
 
@@ -1238,6 +1261,8 @@
     [initialMode]="tourPreviewMode"
     [estateName]="name || 'Aperçu de la cité'"
     [photos]="previewTourPhotos"
+    [tourViews]="previewTourViews"
+    [externalTourUrl]="tour3dConfig.external_tour_url"
     [buildingDispositions]="previewBuildingDispositions"
     (close)="showTourPreview = false"
   ></app-virtual-tour-3d>
