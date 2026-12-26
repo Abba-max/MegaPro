@@ -3225,6 +3225,33 @@ detail-card-title {
   border-color: rgba(16, 185, 129, 0.35) !important;
 }
 
+:host-context([data-theme="dark"]) .rcc-header.rcc-occ-single,
+:host-context([data-theme="dark"]) .modal-room-banner-inner.mrb-single {
+  background: #0F172A !important;
+  border-bottom: 1px solid #1E293B !important;
+}
+
+:host-context([data-theme="dark"]) .rcc-occ-single .rcc-occ-icon {
+  background: rgba(37, 99, 235, 0.2) !important;
+  color: #60A5FA !important;
+}
+
+:host-context([data-theme="dark"]) .rcc-occ-double .rcc-occ-icon {
+  background: rgba(16, 185, 129, 0.2) !important;
+  color: #34D399 !important;
+}
+
+:host-context([data-theme="dark"]) .rc-gallery-trigger {
+  background: #1E293B !important;
+  border-color: #334155 !important;
+  color: #E2E8F0 !important;
+}
+
+:host-context([data-theme="dark"]) .sidebar-no-rating {
+  background: #0F172A !important;
+  border-color: #1E293B !important;
+}
+
 :host-context([data-theme="dark"]) .rcc-header.rcc-occ-shared,
 :host-context([data-theme="dark"]) .modal-room-banner-inner.mrb-shared {
   background: rgba(245, 158, 11, 0.12) !important;
