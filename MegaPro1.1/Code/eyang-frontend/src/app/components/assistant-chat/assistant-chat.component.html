@@ -24,7 +24,7 @@
       </button>
     </div>
 
-    <div class="ac-body">
+    <div class="ac-body" #chatBody>
       <div class="ac-turn" *ngFor="let m of messages()" [class.user]="m.role === 'user'">
         <div class="ac-bubble">{{ m.text }}</div>
 

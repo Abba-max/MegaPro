@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, ElementRef, ViewChild, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -25,6 +25,8 @@ export class AssistantChatComponent {
   readonly PinIcon = MapPin;
   readonly ArrowIcon = ArrowRight;
   readonly SparkIcon = Sparkles;
+
+  @ViewChild('chatBody') chatBody?: ElementRef<HTMLElement>;
 
   isOpen = signal(false);
   isSending = signal(false);
@@ -86,6 +88,7 @@ export class AssistantChatComponent {
             recommendations: res.recommendations || [],
           }
         ]);
+        this.scrollToBottom();
       },
       error: () => {
         this.isSending.set(false);
@@ -96,6 +99,7 @@ export class AssistantChatComponent {
             text: 'Désolé, une erreur est survenue. Veuillez réessayer dans un instant.'
           }
         ]);
+        this.scrollToBottom();
       }
     });
   }
@@ -103,5 +107,12 @@ export class AssistantChatComponent {
   openEstate(id: number): void {
     this.isOpen.set(false);
     this.router.navigate(['/housing', id]);
+  }
+
+  private scrollToBottom(): void {
+    setTimeout(() => {
+      const el = this.chatBody?.nativeElement;
+      if (el) el.scrollTop = el.scrollHeight;
+    }, 40);
   }
 }
