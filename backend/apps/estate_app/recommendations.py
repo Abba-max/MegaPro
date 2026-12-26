@@ -596,7 +596,7 @@ def _call_gemini_rest(api_key: str, system_instruction: str, message: str, histo
             "https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent",
             params={'key': api_key},
             json=payload,
-            timeout=8,
+            timeout=25,
         )
         if resp.ok:
             data = resp.json()

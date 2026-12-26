@@ -80,7 +80,7 @@ export class AssistantChatComponent {
       session_key: sessionKey,
       previous_interaction_id: this.interactionId,
       history,
-    }).pipe(timeout(15000)).subscribe({
+    }).pipe(timeout(30000)).subscribe({
       next: (res) => {
         this.isSending.set(false);
         this.activeSub = null;
