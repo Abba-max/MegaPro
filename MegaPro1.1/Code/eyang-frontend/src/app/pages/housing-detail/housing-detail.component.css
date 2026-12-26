@@ -3488,3 +3488,263 @@ detail-card-title {
   padding: 10px 12px;
   border-radius: 10px;
 }
+
+/* Studapart-style Spacious Horizontal Room Category Card */
+.sp-rc-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.sp-rc-card {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--card-bg);
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.sp-rc-card:hover:not(.unavailable) {
+  border-color: #93C5FD;
+  box-shadow: 0 6px 22px rgba(6, 46, 86, 0.08);
+}
+
+.sp-rc-card.selected {
+  border-color: #062E56;
+  box-shadow: 0 0 0 3px rgba(6, 46, 86, 0.12);
+}
+
+.sp-rc-card.unavailable {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.sp-rc-media {
+  position: relative;
+  min-height: 185px;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-main);
+}
+
+.sp-rc-media .rcc-swiper-track,
+.sp-rc-media .rcc-swiper-slide,
+.sp-rc-media img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+
+.sp-rc-media-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.sp-rc-photo-badge {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sp-rc-body {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sp-rc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.sp-rc-title {
+  margin: 0 0 4px;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.sp-rc-surf {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.sp-rc-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.sp-rc-price-box {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.sp-rc-price-box strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.sp-rc-price-box span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.sp-rc-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-main);
+}
+
+.sp-rc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.sp-rc-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sp-rc-btn-outline {
+  padding: 8px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong, var(--border));
+  background: transparent;
+  color: var(--heading);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sp-rc-btn-outline:hover {
+  border-color: #F07C10;
+  color: #F07C10;
+}
+
+.sp-rc-btn-primary {
+  padding: 8px 16px;
+  border-radius: 9px;
+  border: none;
+  background: #F07C10;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sp-rc-btn-primary.is-sel {
+  background: #062E56;
+}
+
+/* Independent Room Equipments Section (Studapart style) */
+.sp-eq-count {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.sp-eq-cat-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.sp-eq-cat-tab {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-main);
+  color: var(--text-main);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sp-eq-cat-tab.active {
+  background: #062E56;
+  border-color: #062E56;
+  color: #FFFFFF;
+}
+
+.sp-eq-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 12px;
+}
+
+.sp-eq-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-main);
+}
+
+.sp-eq-info strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--heading);
+}
+
+.sp-eq-info span {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+@media (max-width: 680px) {
+  .sp-rc-card {
+    grid-template-columns: 1fr;
+  }
+  .sp-rc-media {
+    height: 190px;
+  }
+  .sp-rc-top {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sp-rc-price-box {
+    text-align: left;
+  }
+  .sp-rc-actions {
+    width: 100%;
+  }
+  .sp-rc-actions button {
+    flex: 1;
+    justify-content: center;
+  }
+}

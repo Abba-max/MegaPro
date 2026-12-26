@@ -756,6 +756,16 @@ export class HousingDetailComponent implements OnInit {
     return this.getEstateFloorDisposition();
   }
 
+  get activeEquipCategory(): RoomCategory | null {
+    return this.selectedRoomCategory || this.housing?.room_categories?.[0] || null;
+  }
+
+  get hasAnyRoomEquipments(): boolean {
+    return (this.housing?.room_categories || []).some(
+      rc => (rc.equipment?.length || 0) > 0 || rc.wifi || rc.tv || rc.fridge
+    );
+  }
+
   get tour3dConfig(): {
     enabled: boolean;
     show_360: boolean;

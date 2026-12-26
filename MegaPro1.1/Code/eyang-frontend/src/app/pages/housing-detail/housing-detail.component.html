@@ -253,53 +253,26 @@
                   <p class="rc-sec-sub">Types de logements disponibles dans cette cité (chambre individuelle, studio, double...).</p>
                 </div>
               </div>
-              <div class="room-cats-grid">
-                <div class="rc-card" *ngFor="let rc of pagedRoomCategories" 
+              <div class="sp-rc-stack">
+                <div class="sp-rc-card" *ngFor="let rc of pagedRoomCategories"
                      [class.selected]="selectedRoomCategory?.id === rc.id"
                      [class.unavailable]="rc.quantity_available === 0"
                      (click)="selectRoomCategory(rc)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
-                    
-                    <div class="rc-gallery-trigger" *ngIf="rc.images.length" (click)="$event.stopPropagation(); openRoomGallery(rc)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
-                        <lucide-icon [img]="ImagesIcon" class="icon-sm"></lucide-icon>
-                        <span>{{ rc.images.length }} photos</span>
-                    </div>
 
-                    <div class="rc-image-swiper" *ngIf="rc.images.length">
-                    </div>
-
-                  <div class="rcc-header" [ngClass]="'rcc-occ-' + rc.occupancy">
-                    <div class="rcc-occ-icon">
-                      <lucide-icon *ngIf="rc.occupancy === 'single'" [img]="BedIcon" class="rcc-ico"></lucide-icon>
-                      <lucide-icon *ngIf="rc.occupancy === 'double'" [img]="BedDoubleIcon" class="rcc-ico"></lucide-icon>
-                      <lucide-icon *ngIf="rc.occupancy === 'shared'" [img]="UsersIcon" class="rcc-ico"></lucide-icon>
-                    </div>
-                    <div class="rcc-header-text">
-                      <span class="rcc-name">{{ rc.name }}</span>
-                      <span class="rcc-occ-label">
-                        {{ rc.occupancy === 'single' ? ('detail.single' | translate) : rc.occupancy === 'double' ? ('detail.double' | translate) : ('detail.shared' | translate) }}
-                        · {{ rc.room_size === '1' ? ('detail.large' | translate) : rc.room_size === '2' ? ('detail.medium' | translate) : ('detail.small' | translate) }}
-                      </span>
-                    </div>
-                    <span class="rcc-full-badge" *ngIf="rc.quantity_available === 0">{{ 'detail.full' | translate }}</span>
-                    <span class="rcc-selected-check" *ngIf="selectedRoomCategory?.id === rc.id">
-                      <lucide-icon [img]="CheckCircleIcon" class="rcc-check-ico"></lucide-icon>
-                    </span>
-                  </div>
-
-                  <!-- Room category image swiper -->
-                  <div class="rcc-images" *ngIf="rc.images && rc.images.length > 0"
+                  <!-- Left: Room Category Image Swiper -->
+                  <div class="sp-rc-media" *ngIf="rc.images && rc.images.length > 0; else noRcImg"
                        (touchstart)="onRccTouchStart($event, rc)"
                        (touchend)="onRccTouchEnd($event, rc)"
                        (mousedown)="onRccMouseDown($event, rc)"
-                       (mouseup)="onRccMouseUp($event, rc)">
-
+                       (mouseup)="onRccMouseUp($event, rc)"
+                       (click)="$event.stopPropagation(); openRoomGallery(rc)">
                     <div class="rcc-swiper-track"
                          [style.transform]="'translateX(-' + getRccActiveIndex(rc) * 100 + '%)'">
                       <div class="rcc-swiper-slide" *ngFor="let img of rc.images">
                         <img [src]="img.image" [alt]="rc.name" loading="lazy">
                       </div>
                     </div>
-
+                    <span class="sp-rc-photo-badge" *ngIf="rc.images.length > 1">+{{ rc.images.length }}</span>
                     <ng-container *ngIf="rc.images.length > 1">
                       <button class="rcc-arrow rcc-arrow-left"
                               (click)="$event.stopPropagation(); prevRccSlide(rc)"
@@ -315,82 +288,63 @@
                           <polyline points="9 18 15 12 9 6"></polyline>
                         </svg>
                       </button>
-                      <div class="rcc-dots">
-                        <span *ngFor="let img of rc.images; let i = index"
-                              class="rcc-dot"
-                              [class.active]="i === getRccActiveIndex(rc)">
-                        </span>
-                      </div>
                     </ng-container>
                   </div>
-
-                  <p class="rcc-desc" *ngIf="rc.description">{{ rc.description }}</p>
-
-                  <div class="rcc-amenities" *ngIf="rc.wifi || rc.tv || rc.fridge || rc.surface_area || !(rc.equipment?.length)">
-                    <span class="rcc-amenity" *ngIf="rc.surface_area">
-                      {{ rc.surface_area }} m²
-                    </span>
-                    <span class="rcc-amenity rcc-wifi" *ngIf="rc.wifi">
-                      <lucide-icon [img]="WifiIcon" class="rcc-am-ico"></lucide-icon> WiFi
-                    </span>
-                    <span class="rcc-amenity rcc-tv" *ngIf="rc.tv">
-                      <lucide-icon [img]="TvIcon" class="rcc-am-ico"></lucide-icon> TV
-                    </span>
-                    <span class="rcc-amenity rcc-fridge" *ngIf="rc.fridge">
-                      <lucide-icon [img]="FridgeIcon" class="rcc-am-ico"></lucide-icon> {{ 'filters.fridge_label' | translate }}
-                    </span>
-                    <span class="rcc-amenity rcc-none"
-                          *ngIf="!rc.wifi && !rc.tv && !rc.fridge && !rc.surface_area && !(rc.equipment?.length)">
-                      {{ 'listings.no_features' | translate }}
-                    </span>
-                  </div>
-
-                  <!-- ══ ROOM EQUIPMENT (always visible, clean pill grid) ══ -->
-                  <div class="rcc-equip-block" *ngIf="rc.equipment && rc.equipment.length > 0" (click)="$event.stopPropagation()">
-                    <div class="rcc-equip-head">
-                      <lucide-icon [img]="LayoutIcon" class="rcc-equip-ico"></lucide-icon>
-                      <span>Équipements inclus ({{ rc.equipment.length }})</span>
+                  <ng-template #noRcImg>
+                    <div class="sp-rc-media sp-rc-media-empty">
+                      <lucide-icon [img]="BedIcon" class="w-8 h-8"></lucide-icon>
                     </div>
-                    <div class="rcc-equip-pills">
-                      <div class="rcc-equip-pill" *ngFor="let eq of rc.equipment" [title]="eq.note || ''">
-                        <span class="rcc-equip-dot"
-                              [class.dot-new]="eq.condition === 'NEW'"
-                              [class.dot-good]="eq.condition === 'GOOD'"
-                              [class.dot-bad]="eq.condition === 'BAD'"></span>
-                        <span class="rcc-eq-name">{{ eq.equipment_name || eq.part }}</span>
-                        <span class="rcc-equip-qty" *ngIf="eq.quantity > 1">×{{ eq.quantity }}</span>
-                        <span class="rcc-equip-cond"
-                              [class.cond-new]="eq.condition === 'NEW'"
-                              [class.cond-good]="eq.condition === 'GOOD'"
-                              [class.cond-bad]="eq.condition === 'BAD'">
-                          {{ eq.condition === 'NEW' ? 'Neuf' : eq.condition === 'GOOD' ? 'Bon état' : 'À remplacer' }}
+                  </ng-template>
+
+                  <!-- Right: Spacious Studapart-Style Body -->
+                  <div class="sp-rc-body">
+                    <div class="sp-rc-top">
+                      <div>
+                        <h4 class="sp-rc-title">
+                          {{ rc.name }}
+                          <span *ngIf="rc.surface_area" class="sp-rc-surf">· {{ rc.surface_area }} m²</span>
+                        </h4>
+                        <div class="sp-rc-specs">
+                          <span>{{ rc.occupancy === 'single' ? ('detail.single' | translate) : rc.occupancy === 'double' ? ('detail.double' | translate) : ('detail.shared' | translate) }}</span>
+                          <span>·</span>
+                          <span>{{ rc.room_size === '1' ? ('detail.large' | translate) : rc.room_size === '2' ? ('detail.medium' | translate) : ('detail.small' | translate) }}</span>
+                          <span *ngIf="rc.wifi">· WiFi</span>
+                          <span *ngIf="rc.tv">· TV</span>
+                          <span *ngIf="rc.fridge">· {{ 'filters.fridge_label' | translate }}</span>
+                        </div>
+                      </div>
+                      <div class="sp-rc-price-box">
+                        <strong>{{ rc.price | number }} FCFA</strong>
+                        <span>/ mois</span>
+                      </div>
+                    </div>
+
+                    <p class="sp-rc-desc" *ngIf="rc.description">{{ rc.description }}</p>
+
+                    <div class="sp-rc-foot">
+                      <div class="rcc-avail" [class.rcc-avail-full]="rc.quantity_available === 0">
+                        <lucide-icon [img]="UsersIcon" class="rcc-avail-ico"></lucide-icon>
+                        <span *ngIf="rc.quantity_available > 0">
+                          {{ rc.quantity_available }} / {{ rc.total_rooms }} {{ 'admin.available_rooms' | translate | lowercase }}
                         </span>
-                        <span class="rcc-equip-surface" *ngIf="eq.surface_area_m2">{{ eq.surface_area_m2 }} m²</span>
+                        <span *ngIf="rc.quantity_available === 0">{{ 'detail.full' | translate }}</span>
+                      </div>
+
+                      <div class="sp-rc-actions">
+                        <button type="button" class="sp-rc-btn-outline"
+                                *ngIf="(rc.equipment?.length || 0) > 0"
+                                (click)="$event.stopPropagation(); selectRoomCategory(rc); scrollToSection('sec-room-equipments')">
+                          Voir équipements ({{ rc.equipment!.length }})
+                        </button>
+                        <button type="button" class="sp-rc-btn-primary"
+                                [class.is-sel]="selectedRoomCategory?.id === rc.id"
+                                *ngIf="rc.quantity_available > 0"
+                                (click)="$event.stopPropagation(); selectRoomCategory(rc)">
+                          {{ selectedRoomCategory?.id === rc.id ? 'Sélectionnée ✓' : 'Choisir' }}
+                        </button>
                       </div>
                     </div>
                   </div>
-
-                  <div class="rcc-footer">
-                    <div class="rcc-avail" [class.rcc-avail-full]="rc.quantity_available === 0">
-                      <lucide-icon [img]="UsersIcon" class="rcc-avail-ico"></lucide-icon>
-                      <span *ngIf="rc.quantity_available > 0">
-                        {{ rc.quantity_available }} / {{ rc.total_rooms }} {{ 'admin.available_rooms' | translate | lowercase }}
-                      </span>
-                      <span *ngIf="rc.quantity_available === 0">{{ 'detail.full' | translate }}</span>
-                    </div>
-                    <div class="rcc-price-wrap">
-                      <span class="rcc-price">{{ rc.price | number }}</span>
-                      <span class="rcc-price-unit">{{ 'price.per_month' | translate }}</span>
-                    </div>
-                  </div>
-
-                  <div class="rcc-select-hint" *ngIf="rc.quantity_available > 0 && selectedRoomCategory?.id !== rc.id">
-                    {{ 'detail.click_to_select' | translate }}
-                  </div>
-                  <div class="rcc-select-hint selected-hint" *ngIf="selectedRoomCategory?.id === rc.id">
-                    {{ selectedRoom ? ('Chambre sélectionnée : ' + selectedRoom.room_number) : ('detail.selected' | translate) }}
-                  </div>
-
                 </div>
               </div>
 
@@ -499,6 +453,63 @@
                       </div>
                     </div>
                   </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ══ INDEPENDENT SECTION: ROOM EQUIPMENTS & CHARACTERISTICS (STUDAPART STYLE) ══ -->
+            <div class="detail-card" id="sec-room-equipments" *ngIf="hasAnyRoomEquipments && activeEquipCategory as eqCat">
+              <div class="rc-sec-head">
+                <div>
+                  <h3 class="detail-card-title">
+                    <lucide-icon [img]="LayoutIcon" class="detail-card-title-icon"></lucide-icon>
+                    Équipements des logements
+                    <span class="sp-eq-count" *ngIf="eqCat.equipment?.length">({{ eqCat.equipment!.length }})</span>
+                  </h3>
+                  <p class="rc-sec-sub">Détail complet des équipements inclus dans le type de logement sélectionné.</p>
+                </div>
+              </div>
+
+              <div class="sp-eq-cat-tabs" *ngIf="(housing!.room_categories?.length || 0) > 1">
+                <button type="button"
+                        class="sp-eq-cat-tab"
+                        *ngFor="let rc of housing!.room_categories"
+                        [class.active]="eqCat.id === rc.id"
+                        (click)="selectRoomCategory(rc)">
+                  {{ rc.name }}
+                </button>
+              </div>
+
+              <div class="sp-eq-grid">
+                <div class="sp-eq-item" *ngFor="let eq of eqCat.equipment">
+                  <span class="rcc-equip-dot"
+                        [class.dot-new]="eq.condition === 'NEW'"
+                        [class.dot-good]="eq.condition === 'GOOD'"
+                        [class.dot-bad]="eq.condition === 'BAD'"></span>
+                  <div class="sp-eq-info">
+                    <strong>
+                      {{ eq.equipment_name || eq.part }}
+                      <span class="rcc-equip-qty" *ngIf="eq.quantity > 1">×{{ eq.quantity }}</span>
+                    </strong>
+                    <span>
+                      {{ eq.condition === 'NEW' ? 'Neuf' : eq.condition === 'GOOD' ? 'Bon état' : 'À remplacer' }}
+                      <ng-container *ngIf="eq.surface_area_m2"> · {{ eq.surface_area_m2 }} m²</ng-container>
+                      <ng-container *ngIf="eq.note"> · {{ eq.note }}</ng-container>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="sp-eq-item" *ngIf="eqCat.wifi">
+                  <lucide-icon [img]="WifiIcon" class="w-4 h-4 text-blue-500"></lucide-icon>
+                  <div class="sp-eq-info"><strong>WiFi en chambre</strong><span>Inclus</span></div>
+                </div>
+                <div class="sp-eq-item" *ngIf="eqCat.tv">
+                  <lucide-icon [img]="TvIcon" class="w-4 h-4 text-purple-500"></lucide-icon>
+                  <div class="sp-eq-info"><strong>Télévision</strong><span>Inclus</span></div>
+                </div>
+                <div class="sp-eq-item" *ngIf="eqCat.fridge">
+                  <lucide-icon [img]="FridgeIcon" class="w-4 h-4 text-emerald-500"></lucide-icon>
+                  <div class="sp-eq-info"><strong>Réfrigérateur</strong><span>Inclus</span></div>
                 </div>
               </div>
             </div>
