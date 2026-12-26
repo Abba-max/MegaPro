@@ -339,6 +339,18 @@
     border-color: #334155 !important;
     color: #E2E8F0 !important;
 }
+:host-context([data-theme="dark"]) .mobile-lang-current {
+    background: rgba(240, 124, 16, 0.16) !important;
+    border-color: rgba(240, 124, 16, 0.4) !important;
+    color: #F07C10 !important;
+}
+:host-context([data-theme="dark"]) .mobile-nav-divider {
+    background: #1E293B !important;
+}
+:host-context([data-theme="dark"]) .mobile-drawer-nav {
+    scrollbar-width: thin;
+    scrollbar-color: #334155 #111827;
+}
 
 .btn-primary,
 .btn.btn-primary {
@@ -1207,7 +1219,7 @@
 
 /* Drawer nav section */
 .mobile-drawer-nav {
-    padding: 0.5rem 0;
+    padding: 12px 14px;
     flex: 1;
     overflow-y: auto;
 }
@@ -1215,29 +1227,26 @@
 .mobile-nav-links {
     display: flex;
     flex-direction: column;
-    gap: 0px;
+    gap: 6px;
 }
 
 .mobile-nav-link {
     display: flex;
     align-items: center;
-    padding: 14px 18px;
-    border-radius: 0;
-    font-size: 15px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-size: 14.5px;
     font-weight: 600;
     color: #374151;
     text-decoration: none;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background 0.2s ease, color 0.2s ease;
     gap: 12px;
-    border-left: 3px solid transparent;
 }
 
 .mobile-nav-link:hover {
     background: #EEF3FF;
     color: #1D4ED8;
-    border-left-color: #1D4ED8;
-    padding-left: 15px;
 }
 
 .mobile-nav-link:active {
@@ -1251,14 +1260,14 @@
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: #9CA3AF;
-    padding: 16px 18px 8px;
+    padding: 12px 14px 4px;
     margin-top: 4px;
 }
 
 .mobile-nav-divider {
     height: 1px;
     background: #E5E7EB;
-    margin: 0.5rem 0;
+    margin: 10px 0;
 }
 
 /* Map CTA in mobile drawer */
@@ -1266,11 +1275,11 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 18px;
-    margin: 8px 12px;
+    padding: 12px 14px;
+    margin: 4px 0 8px;
     background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
     border: 1.5px solid #93C5FD;
-    border-radius: 12px;
+    border-radius: 10px;
     cursor: pointer;
     transition: all 0.2s ease;
 }
@@ -1398,12 +1407,15 @@
     background: none !important;
     border: 1px solid #E5E7EB !important;
     width: 100%;
-    padding: 14px 18px !important;
+    padding: 11px 14px !important;
     text-align: left;
     cursor: pointer;
+    display: flex !important;
+    align-items: center !important;
     justify-content: flex-start;
+    gap: 12px;
     border-radius: 10px !important;
-    font-size: 15px !important;
+    font-size: 14.5px !important;
     font-weight: 600 !important;
     color: #374151 !important;
     transition: all 0.2s ease !important;
