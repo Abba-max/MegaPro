@@ -5,10 +5,11 @@
       <div class="vt-title-wrap">
         <span class="vt-badge">360° &amp; 3D</span>
         <h2>{{ estateName }}</h2>
+        <span class="vt-scene-pill" *ngIf="mode === '360' && currentScene">{{ currentScene.name }}</span>
       </div>
 
       <div class="vt-tabs">
-        <button type="button" class="vt-tab" [class.active]="mode === '360'" (click)="setMode('360')" *ngIf="photos.length > 0 || safeExternalUrl">
+        <button type="button" class="vt-tab" [class.active]="mode === '360'" (click)="setMode('360')" *ngIf="activeScenes.length > 0 || safeExternalUrl">
           <lucide-icon [img]="EyeIcon" class="w-4 h-4"></lucide-icon>
           <span>Visite 360°</span>
         </button>
@@ -23,7 +24,7 @@
       </button>
     </div>
 
-    <!-- MODE 1: 360 PANORAMA OR EXTERNAL TOUR -->
+    <!-- MODE 1: STUDAPART-STYLE INTERACTIVE 360° WALKTHROUGH -->
     <div class="vt-body" *ngIf="mode === '360'">
       <iframe
         *ngIf="safeExternalUrl; else panoStage"
@@ -41,38 +42,122 @@
           (pointermove)="onPointerMove($event)"
           (pointerup)="onPointerUp()"
           (pointerleave)="onPointerUp()"
+          (wheel)="onWheel($event)"
         >
+          <!-- WebGL 360° Sphere Canvas -->
+          <canvas #glCanvas class="vt-gl-canvas" *ngIf="webglSupported"></canvas>
+
+          <!-- CSS Fallback if WebGL unavailable or CORS blocks texture -->
           <div
+            *ngIf="!webglSupported || !webglReady"
             class="vt-pano-img"
-            [style.backgroundImage]="'url(' + photos[activePhotoIdx] + ')'"
-            [style.backgroundPosition]="panX + '% ' + panY + '%'"
-            [style.transform]="'scale(' + zoom + ')'"
+            [style.backgroundImage]="'url(' + currentImageUrl + ')'"
+            [style.backgroundPosition]="(50 + (yaw / 3.6)) + '% ' + (50 - (pitch * 0.5)) + '%'"
+            [style.transform]="'scale(' + (1 + (100 - fov) / 60) + ')'"
           ></div>
 
-          <div class="vt-pano-hint">Glissez pour explorer à 360°</div>
+          <!-- Interactive Scene-to-Scene Navigation Hotspots -->
+          <ng-container *ngFor="let ph of projectedHotspots">
+            <button
+              *ngIf="ph.visible"
+              type="button"
+              class="vt-hotspot"
+              [style.left.%]="ph.xPercent"
+              [style.top.%]="ph.yPercent"
+              (pointerdown)="$event.stopPropagation()"
+              (click)="goToSceneById(ph.hotspot.targetSceneId)"
+            >
+              <span class="vt-hs-chev">
+                <lucide-icon [img]="UpIcon" class="w-4 h-4"></lucide-icon>
+              </span>
+              <span class="vt-hs-label">{{ ph.hotspot.label }}</span>
+            </button>
+          </ng-container>
 
-          <div class="vt-controls">
-            <button type="button" class="vt-ctrl-btn" [class.on]="autoRotate" (click)="toggleAutoRotate()" title="Rotation automatique">
+          <!-- Left Scene Drawer Toggle (like Studapart) -->
+          <button
+            type="button"
+            class="vt-drawer-btn"
+            *ngIf="activeScenes.length > 1"
+            (pointerdown)="$event.stopPropagation()"
+            (click)="showSceneDrawer = !showSceneDrawer"
+            title="Liste des espaces"
+          >
+            <lucide-icon [img]="ListIcon" class="w-5 h-5"></lucide-icon>
+          </button>
+
+          <!-- Left Scene Drawer Panel -->
+          <div class="vt-scene-drawer" *ngIf="showSceneDrawer && activeScenes.length > 1" (pointerdown)="$event.stopPropagation()">
+            <div class="vt-sd-head">
+              <strong>Espaces de la résidence</strong>
+              <button type="button" (click)="showSceneDrawer = false">×</button>
+            </div>
+            <div class="vt-sd-list">
+              <button
+                type="button"
+                class="vt-sd-item"
+                *ngFor="let sc of activeScenes; let si = index"
+                [class.active]="si === activeSceneIdx"
+                (click)="selectScene(si); showSceneDrawer = false"
+              >
+                <img [src]="sc.image" [alt]="sc.name" />
+                <div>
+                  <strong>{{ sc.name }}</strong>
+                  <span *ngIf="sc.hotspots.length">{{ sc.hotspots.length }} passage(s)</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Studapart-style Bottom Circular Control Bar -->
+          <div class="vt-hud-bar" (pointerdown)="$event.stopPropagation()">
+            <button type="button" class="vt-hud-btn" *ngIf="activeScenes.length > 1" (click)="prevScene()" title="Espace précédent">
+              <lucide-icon [img]="PrevSceneIcon" class="w-4 h-4"></lucide-icon>
+            </button>
+            <button type="button" class="vt-hud-btn" [class.on]="autoRotate" (click)="toggleAutoRotate()" title="Rotation automatique 360°">
               <lucide-icon [img]="RotateIcon" class="w-4 h-4"></lucide-icon>
             </button>
-            <button type="button" class="vt-ctrl-btn" (click)="zoomIn()" title="Zoomer">
+
+            <span class="vt-hud-sep"></span>
+
+            <button type="button" class="vt-hud-btn" (click)="nudgeCamera(-25, 0)" title="Tourner à gauche">
+              <lucide-icon [img]="LeftIcon" class="w-4 h-4"></lucide-icon>
+            </button>
+            <button type="button" class="vt-hud-btn" (click)="nudgeCamera(25, 0)" title="Tourner à droite">
+              <lucide-icon [img]="RightIcon" class="w-4 h-4"></lucide-icon>
+            </button>
+            <button type="button" class="vt-hud-btn" (click)="nudgeCamera(0, 15)" title="Regarder en haut">
+              <lucide-icon [img]="UpIcon" class="w-4 h-4"></lucide-icon>
+            </button>
+            <button type="button" class="vt-hud-btn" (click)="nudgeCamera(0, -15)" title="Regarder en bas">
+              <lucide-icon [img]="DownIcon" class="w-4 h-4"></lucide-icon>
+            </button>
+            <button type="button" class="vt-hud-btn" (click)="zoomIn()" title="Zoomer">
               <lucide-icon [img]="ZoomInIcon" class="w-4 h-4"></lucide-icon>
             </button>
-            <button type="button" class="vt-ctrl-btn" (click)="zoomOut()" title="Dézoomer">
+            <button type="button" class="vt-hud-btn" (click)="zoomOut()" title="Dézoomer">
               <lucide-icon [img]="ZoomOutIcon" class="w-4 h-4"></lucide-icon>
+            </button>
+
+            <span class="vt-hud-sep" *ngIf="activeScenes.length > 1"></span>
+
+            <button type="button" class="vt-hud-btn" *ngIf="activeScenes.length > 1" (click)="nextScene()" title="Espace suivant">
+              <lucide-icon [img]="NextSceneIcon" class="w-4 h-4"></lucide-icon>
             </button>
           </div>
         </div>
 
-        <div class="vt-thumbs" *ngIf="photos.length > 1">
+        <!-- Bottom Scene Strip -->
+        <div class="vt-thumbs" *ngIf="activeScenes.length > 1">
           <button
             type="button"
-            class="vt-thumb"
-            *ngFor="let p of photos; let i = index"
-            [class.active]="i === activePhotoIdx"
-            (click)="activePhotoIdx = i"
+            class="vt-thumb-card"
+            *ngFor="let sc of activeScenes; let i = index"
+            [class.active]="i === activeSceneIdx"
+            (click)="selectScene(i)"
           >
-            <img [src]="p" alt="Vue" />
+            <img [src]="sc.image" [alt]="sc.name" />
+            <span>{{ sc.name }}</span>
           </button>
         </div>
       </ng-template>
@@ -180,35 +265,37 @@
         </div>
       </div>
 
-      <!-- 3D Selected Room Panel -->
-      <aside class="vt-3d-panel">
-        <ng-container *ngIf="selectedSlot as s; else pickPrompt">
-          <span class="vt-p-badge">{{ s.category?.name }}</span>
-          <h3>Chambre {{ s.room.room_number }}</h3>
-          <p class="vt-p-price">{{ (s.category?.price || 0) | number:'1.0-0' }} FCFA / mois</p>
-          <p class="vt-p-desc" *ngIf="s.category?.description">{{ s.category.description }}</p>
-          <div class="vt-p-equips" *ngIf="getSlotEquipments(s).length > 0">
-            <span class="vt-p-eq" *ngFor="let eq of getSlotEquipments(s)">
-              <lucide-icon [img]="CheckIcon" class="w-3.5 h-3.5"></lucide-icon>
-              {{ eq }}
-            </span>
+      <!-- Room Details Side Panel (only in floor plan mode) -->
+      <div class="vt-3d-panel" *ngIf="sub3dView === 'floors'">
+        <ng-container *ngIf="selectedSlot; else noSlotSel">
+          <div class="vt-sp-badge"
+               [class.avail]="selectedSlot.room.status === 'AVAILABLE'"
+               [class.wait]="selectedSlot.room.status === 'PENDING'"
+               [class.occ]="selectedSlot.room.status === 'OCCUPIED'">
+            {{ selectedSlot.room.status === 'AVAILABLE' ? 'Disponible' : selectedSlot.room.status === 'PENDING' ? 'En attente' : 'Occupée' }}
           </div>
+          <h3>{{ selectedSlot.room.room_number }}</h3>
+          <p class="vt-sp-cat">{{ selectedSlot.category?.name }} · {{ selectedSlot.shortLabel }}</p>
+          <div class="vt-sp-price">{{ (selectedSlot.category?.price || 0) | number:'1.0-0' }} FCFA <span>/ mois</span></div>
+
+          <div class="vt-sp-equips" *ngIf="getSlotEquipments(selectedSlot).length > 0">
+            <span class="vt-eq-chip" *ngFor="let eq of getSlotEquipments(selectedSlot)">{{ eq }}</span>
+          </div>
+
           <button
             type="button"
-            class="vt-reserve-btn"
-            *ngIf="s.room.status === 'AVAILABLE'"
-            (click)="reserveSlot.emit(s); close.emit()"
+            class="vt-sp-cta"
+            (click)="reserveSlot.emit(selectedSlot); close.emit()"
           >
-            Réserver cette chambre
+            {{ selectedSlot.room.status === 'AVAILABLE' ? 'Réserver cette chambre' : 'Voir les détails' }}
           </button>
         </ng-container>
-        <ng-template #pickPrompt>
-          <div class="vt-pick-empty">
-            <lucide-icon [img]="BedIcon" class="w-8 h-8"></lucide-icon>
-            <p>Cliquez sur une chambre du plan 3D pour voir ses détails, ses équipements et la réserver.</p>
+        <ng-template #noSlotSel>
+          <div class="vt-sp-empty">
+            Cliquez sur une chambre dans la maquette 3D pour voir son loyer, son statut et ses équipements.
           </div>
         </ng-template>
-      </aside>
+      </div>
     </div>
   </div>
 </div>

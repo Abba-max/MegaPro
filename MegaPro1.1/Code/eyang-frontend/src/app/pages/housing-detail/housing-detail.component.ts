@@ -15,7 +15,7 @@ import { EstateService, Estate, Review, Conversation, RoomCategory, PhysicalRoom
 import { AuthService, User } from '../../services/auth.service';
 import { ActivityTrackerService } from '../../services/activity-tracker.service';
 import { RoomGalleryComponent } from '../../components/room-gallery/room-gallery.component';
-import { VirtualTour3dComponent } from '../../components/virtual-tour-3d/virtual-tour-3d.component';
+import { VirtualTour3dComponent, TourScene } from '../../components/virtual-tour-3d/virtual-tour-3d.component';
 export interface Toast {
   id: number;
   type: 'success' | 'error' | 'warning' | 'info';
@@ -793,9 +793,23 @@ export class HousingDetailComponent implements OnInit {
     return !!(v.front || v.back || v.left || v.right);
   }
 
+  get tour3dScenes(): TourScene[] {
+    const cfg = this.housing?.custom_characteristics?.['tour_3d'];
+    const rawScenes = Array.isArray(cfg?.scenes) ? cfg.scenes : [];
+    return rawScenes
+      .filter((s: any) => s && typeof s.image === 'string' && s.image.trim().length > 0)
+      .map((s: any) => ({
+        id: s.id || `sc-${Math.random().toString(36).slice(2, 7)}`,
+        name: s.name || 'Espace',
+        category: s.category || 'other',
+        image: getAbsoluteUrl(s.image.trim(), 1600),
+        hotspots: Array.isArray(s.hotspots) ? s.hotspots : []
+      }));
+  }
+
   get canShow360(): boolean {
     const cfg = this.tour3dConfig;
-    return cfg.enabled && cfg.show_360 && (this.tour3dPhotos.length > 0 || !!cfg.external_tour_url);
+    return cfg.enabled && cfg.show_360 && (this.tour3dScenes.length > 0 || this.tour3dPhotos.length > 0 || !!cfg.external_tour_url);
   }
 
   get canShow3d(): boolean {

@@ -10,7 +10,7 @@ import {
   ArrowLeft, Save, Plus, Trash2, Home, Building2, Upload,
   LocateFixed, UserPlus, CheckCircle, AlertCircle, ChevronRight, Copy, Check, Sparkles, Box, Eye
 } from 'lucide-angular';
-import { VirtualTour3dComponent } from '../../components/virtual-tour-3d/virtual-tour-3d.component';
+import { VirtualTour3dComponent, TourScene, TourHotspot } from '../../components/virtual-tour-3d/virtual-tour-3d.component';
 import {
   EstateService, EstateImage, AdminUser, Equipment, getAbsoluteUrl
 } from '../../services/estate.service';
@@ -54,6 +54,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     show_360: boolean;
     show_3d: boolean;
     external_tour_url: string;
+    scenes: TourScene[];
     views: {
       front: string;
       back: string;
@@ -67,8 +68,14 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       show_360: false,
       show_3d: false,
       external_tour_url: '',
+      scenes: [],
       views: { front: '', back: '', left: '', right: '', interior: '', panorama: '' }
     };
+  tourSceneFiles: Record<string, File> = {};
+  tourScenePreviews: Record<string, string> = {};
+  activeEditorSceneId: string | null = null;
+  newHotspotTargetId = '';
+  newHotspotLabel = '';
   readonly tourViewSlots: { key: 'front' | 'back' | 'left' | 'right' | 'interior' | 'panorama'; label: string; hint: string }[] = [
     { key: 'front', label: 'Façade avant (Front)', hint: 'Entrée principale' },
     { key: 'back', label: 'Façade arrière (Back)', hint: 'Vue arrière du bâtiment' },
@@ -341,6 +348,13 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
         show_360: cc.tour_3d.show_360 === true,
         show_3d: cc.tour_3d.show_3d === true,
         external_tour_url: cc.tour_3d.external_tour_url || '',
+        scenes: Array.isArray(cc.tour_3d.scenes) ? cc.tour_3d.scenes.map((s: any) => ({
+          id: s.id || `sc-${Math.random().toString(36).slice(2, 7)}`,
+          name: s.name || 'Espace',
+          category: s.category || 'other',
+          image: s.image || '',
+          hotspots: Array.isArray(s.hotspots) ? [...s.hotspots] : []
+        })) : [],
         views: {
           front: rv.front || '',
           back: rv.back || '',
@@ -350,6 +364,9 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
           panorama: rv.panorama || ''
         }
       };
+      if (this.tour3dConfig.scenes.length) {
+        this.activeEditorSceneId = this.tour3dConfig.scenes[0].id;
+      }
     }
 
     this.existingImages = [...(e.images || [])].map(img => ({
@@ -473,6 +490,86 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     const list = this.buildings();
     const idx = Math.min(this.activeBuildingIdx(), Math.max(0, list.length - 1));
     return list[idx];
+  }
+
+  addTourScene(category: TourScene['category'], defaultName: string): void {
+    const id = `sc-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+    const count = this.tour3dConfig.scenes.filter(s => s.category === category).length + 1;
+    const name = count > 1 ? `${defaultName} ${count}` : defaultName;
+    this.tour3dConfig.scenes.push({ id, name, category, image: '', hotspots: [] });
+    this.activeEditorSceneId = id;
+  }
+
+  removeTourScene(idx: number): void {
+    const [removed] = this.tour3dConfig.scenes.splice(idx, 1);
+    if (removed) {
+      delete this.tourSceneFiles[removed.id];
+      delete this.tourScenePreviews[removed.id];
+      for (const sc of this.tour3dConfig.scenes) {
+        sc.hotspots = sc.hotspots.filter(h => h.targetSceneId !== removed.id);
+      }
+      if (this.activeEditorSceneId === removed.id) {
+        this.activeEditorSceneId = this.tour3dConfig.scenes[0]?.id || null;
+      }
+    }
+  }
+
+  get activeEditorScene(): TourScene | null {
+    return this.tour3dConfig.scenes.find(s => s.id === this.activeEditorSceneId) || this.tour3dConfig.scenes[0] || null;
+  }
+
+  onSceneImageSelected(sceneId: string, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.tourSceneFiles[sceneId] = file;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        this.tourScenePreviews[sceneId] = reader.result;
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  getScenePreviewUrl(sc: TourScene): string {
+    if (this.tourScenePreviews[sc.id]) return this.tourScenePreviews[sc.id];
+    return sc.image ? getAbsoluteUrl(sc.image, 800) : '';
+  }
+
+  placeHotspotOnScene(sc: TourScene, event: MouseEvent): void {
+    if (!this.newHotspotTargetId) {
+      this.showNotice('error', 'Sélectionnez d’abord la scène de destination pour ce point de passage.');
+      return;
+    }
+    const target = event.currentTarget as HTMLElement;
+    const rect = target.getBoundingClientRect();
+    const xRatio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const yRatio = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+    const yaw = Math.round((xRatio - 0.5) * 360);
+    const pitch = Math.round((0.5 - yRatio) * 120);
+    const targetScene = this.tour3dConfig.scenes.find(s => s.id === this.newHotspotTargetId);
+    const label = this.newHotspotLabel.trim() || (targetScene ? `Aller à : ${targetScene.name}` : 'Continuer');
+
+    const hs: TourHotspot = {
+      id: `hs-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      targetSceneId: this.newHotspotTargetId,
+      label,
+      yaw,
+      pitch
+    };
+    sc.hotspots.push(hs);
+    this.newHotspotLabel = '';
+  }
+
+  removeSceneHotspot(sc: TourScene, hsIdx: number): void {
+    sc.hotspots.splice(hsIdx, 1);
+  }
+
+  get previewTourScenes(): TourScene[] {
+    return this.tour3dConfig.scenes
+      .map(s => ({ ...s, image: this.getScenePreviewUrl(s) }))
+      .filter(s => !!s.image);
   }
 
   openTourPreview(mode: '360' | '3d' = '3d'): void {
@@ -1470,18 +1567,32 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
         const pendingTourSides = (Object.keys(this.tourViewFiles) as ('front' | 'back' | 'left' | 'right' | 'interior' | 'panorama')[]).filter(
           k => !!this.tourViewFiles[k]
         );
-        if (pendingTourSides.length > 0) {
-          const uploadTour$ = forkJoin(
-            pendingTourSides.map(side =>
-              this.estateService.uploadEstateImages(eid, [this.tourViewFiles[side]!]).pipe(
-                map(res => ({ side, url: res?.[0]?.image || '' })),
-                catchError(() => of({ side, url: '' }))
-              )
+        const pendingSceneIds = Object.keys(this.tourSceneFiles).filter(id => !!this.tourSceneFiles[id]);
+
+        if (pendingTourSides.length > 0 || pendingSceneIds.length > 0) {
+          const viewUploads$ = pendingTourSides.map(side =>
+            this.estateService.uploadEstateImages(eid, [this.tourViewFiles[side]!]).pipe(
+              map(res => ({ kind: 'view' as const, key: side, url: res?.[0]?.image || '' })),
+              catchError(() => of({ kind: 'view' as const, key: side, url: '' }))
             )
-          ).pipe(
+          );
+          const sceneUploads$ = pendingSceneIds.map(sceneId =>
+            this.estateService.uploadEstateImages(eid, [this.tourSceneFiles[sceneId]]).pipe(
+              map(res => ({ kind: 'scene' as const, key: sceneId, url: res?.[0]?.image || '' })),
+              catchError(() => of({ kind: 'scene' as const, key: sceneId, url: '' }))
+            )
+          );
+
+          const uploadTour$ = forkJoin([...viewUploads$, ...sceneUploads$]).pipe(
             switchMap(results => {
               for (const r of results) {
-                if (r.url) this.tour3dConfig.views[r.side] = r.url;
+                if (!r.url) continue;
+                if (r.kind === 'view') {
+                  this.tour3dConfig.views[r.key] = r.url;
+                } else {
+                  const sc = this.tour3dConfig.scenes.find(s => s.id === r.key);
+                  if (sc) sc.image = r.url;
+                }
               }
               return this.estateService.updateEstate(eid, {
                 custom_characteristics: {

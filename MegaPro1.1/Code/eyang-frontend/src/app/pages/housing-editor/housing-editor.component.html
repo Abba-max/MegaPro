@@ -1167,13 +1167,13 @@
           <p class="sec-p">Par défaut, la fiche garde l’affichage photo classique. Activez cette option uniquement si vous importez des vues 3D / 360°.</p>
         </div>
         <div class="gps-btns" *ngIf="tour3dConfig.enabled">
-          <button type="button" class="btn-outline-sm" (click)="openTourPreview('360')" [disabled]="!tour3dConfig.show_360 || (previewTourPhotos.length === 0 && !tour3dConfig.external_tour_url)">
+          <button type="button" class="btn-outline-sm" (click)="openTourPreview('360')" [disabled]="!tour3dConfig.show_360 || (previewTourScenes.length === 0 && previewTourPhotos.length === 0 && !tour3dConfig.external_tour_url)">
             <lucide-icon [img]="EyeIcon" class="ico-14"></lucide-icon>
-            <span>Tester 360°</span>
+            <span>Aperçu complet 360°</span>
           </button>
           <button type="button" class="btn-outline-sm" (click)="openTourPreview('3d')" [disabled]="!tour3dConfig.show_3d || (!hasConfiguredTourViews && previewBuildingDispositions.length === 0)">
             <lucide-icon [img]="BoxIcon" class="ico-14"></lucide-icon>
-            <span>Tester Vue 3D</span>
+            <span>Aperçu Vue 3D</span>
           </button>
         </div>
       </div>
@@ -1194,7 +1194,91 @@
       </div>
 
       <div *ngIf="tour3dConfig.enabled" class="mt-14">
-        <p class="sec-p mb-10">Importez les différentes faces du bâtiment pour construire la vue 3D réelle (avant, arrière, côtés, intérieur, panorama) :</p>
+        <!-- 1. Interactive 360° Scenes & Navigation Hotspots -->
+        <div class="scenes-builder" *ngIf="tour3dConfig.show_360">
+          <div class="sb-head">
+            <div>
+              <strong>Scènes 360° &amp; points de passage (Couloir, Chambre, Extérieur...)</strong>
+              <p class="sec-p">Ajoutez chaque espace, importez sa photo 360°, puis cliquez sur l’image pour placer les flèches permettant d’entrer dans une chambre, aller au couloir ou sortir.</p>
+            </div>
+            <div class="sb-quick-adds">
+              <button type="button" class="btn-outline-sm" (click)="addTourScene('exterior', 'Extérieur / Façade')">+ Extérieur</button>
+              <button type="button" class="btn-outline-sm" (click)="addTourScene('corridor', 'Couloir')">+ Couloir</button>
+              <button type="button" class="btn-outline-sm" (click)="addTourScene('room', 'Chambre')">+ Chambre</button>
+              <button type="button" class="btn-outline-sm" (click)="addTourScene('bathroom', 'Salle de bain')">+ Salle de bain</button>
+              <button type="button" class="btn-outline-sm" (click)="addTourScene('common', 'Espace commun')">+ Espace commun</button>
+            </div>
+          </div>
+
+          <div class="sb-tabs" *ngIf="tour3dConfig.scenes.length > 0">
+            <div class="sb-tab" *ngFor="let sc of tour3dConfig.scenes; let si = index" [class.active]="activeEditorScene?.id === sc.id">
+              <button type="button" class="sb-tab-btn" (click)="activeEditorSceneId = sc.id">{{ sc.name }}</button>
+              <button type="button" class="sb-tab-del" (click)="removeTourScene(si)" title="Supprimer cette scène">×</button>
+            </div>
+          </div>
+
+          <div class="sb-editor" *ngIf="activeEditorScene as asc">
+            <div class="grid-2">
+              <div class="fld">
+                <label>Nom de la scène</label>
+                <input type="text" [(ngModel)]="asc.name" placeholder="Ex : Couloir R+1, Chambre 102, Cour..." />
+              </div>
+              <div class="fld">
+                <label>Type d’espace</label>
+                <select [(ngModel)]="asc.category">
+                  <option value="exterior">Extérieur / Façade</option>
+                  <option value="corridor">Couloir / Hall</option>
+                  <option value="room">Chambre / Studio</option>
+                  <option value="bathroom">Salle de bain</option>
+                  <option value="common">Espace commun / Cour</option>
+                  <option value="other">Autre</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="sb-stage-wrap mt-10">
+              <div *ngIf="getScenePreviewUrl(asc) as scImg; else uploadSceneTpl">
+                <div class="sb-hs-controls">
+                  <select [(ngModel)]="newHotspotTargetId">
+                    <option value="">Destination du point de passage...</option>
+                    <option *ngFor="let opt of tour3dConfig.scenes" [value]="opt.id" [disabled]="opt.id === asc.id">{{ opt.name }}</option>
+                  </select>
+                  <input type="text" [(ngModel)]="newHotspotLabel" placeholder="Libellé (ex : Entrer dans la chambre)" />
+                  <label class="btn-outline-sm">
+                    <lucide-icon [img]="UploadIcon" class="ico-14"></lucide-icon>
+                    <span>Changer photo</span>
+                    <input type="file" accept="image/*" hidden (change)="onSceneImageSelected(asc.id, $event)" />
+                  </label>
+                </div>
+                <p class="sec-p mt-6">Cliquez sur la photo ci-dessous pour placer la flèche de passage vers la destination choisie :</p>
+                <div class="sb-canvas" (click)="placeHotspotOnScene(asc, $event)">
+                  <img [src]="scImg" [alt]="asc.name" />
+                  <div
+                    class="sb-pin"
+                    *ngFor="let hs of asc.hotspots; let hi = index"
+                    [style.left.%]="50 + (hs.yaw / 3.6)"
+                    [style.top.%]="50 - (hs.pitch / 1.2)"
+                    (click)="$event.stopPropagation()"
+                  >
+                    <span>{{ hs.label }}</span>
+                    <button type="button" (click)="removeSceneHotspot(asc, hi)" title="Retirer">×</button>
+                  </div>
+                </div>
+              </div>
+              <ng-template #uploadSceneTpl>
+                <label class="upload-zone">
+                  <lucide-icon [img]="UploadIcon" class="ico-22"></lucide-icon>
+                  <strong>Importer la photo 360° / panoramique pour « {{ asc.name }} »</strong>
+                  <span>Image équirectangulaire 360° ou photo grand angle</span>
+                  <input type="file" accept="image/*" hidden (change)="onSceneImageSelected(asc.id, $event)" />
+                </label>
+              </ng-template>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Directional 3D Building Facades -->
+        <p class="sec-p mb-10 mt-14">Façades du bâtiment pour la maquette 3D (avant, arrière, côtés) :</p>
         <div class="tour-views-grid">
           <div class="tv-slot" *ngFor="let slot of tourViewSlots">
             <div class="tv-slot-head">
@@ -1261,6 +1345,7 @@
     [initialMode]="tourPreviewMode"
     [estateName]="name || 'Aperçu de la cité'"
     [photos]="previewTourPhotos"
+    [scenes]="previewTourScenes"
     [tourViews]="previewTourViews"
     [externalTourUrl]="tour3dConfig.external_tour_url"
     [buildingDispositions]="previewBuildingDispositions"
