@@ -135,7 +135,7 @@ def extract_user_habit_profile(user=None, session_key: Optional[str] = None) -> 
     searches: List[str] = []
 
     for ev in events:
-        meta = ev.metadata or {}
+        meta = ev.metadata if isinstance(ev.metadata, dict) else {}
         weight = 3 if ev.event_type in ('favorite_add', 'booking_created') else (2 if ev.event_type == 'room_view' else 1)
 
         if ev.estate:
