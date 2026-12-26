@@ -399,7 +399,7 @@ def ensure_physical_rooms(category):
 
 class RoomCategorySerializer(serializers.ModelSerializer):
     images         = RoomImageSerializer(many=True, read_only=True)
-    equipment      = RoomEquipmentReadSerializer(many=True, read_only=True)
+    equipment      = RoomEquipmentReadSerializer(source='equipment_set', many=True, read_only=True)
     physical_rooms = serializers.SerializerMethodField()
 
     class Meta:

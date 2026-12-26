@@ -270,16 +270,18 @@
 
     <!-- Theme & Language switch -->
     <span class="mobile-nav-section-label">{{ 'theme.appearance' | translate }} &amp; {{ 'footer.lang_title' | translate }}</span>
-    <button type="button" class="mobile-nav-link mobile-lang-toggle" (click)="toggleTheme()">
-      <lucide-icon [img]="themeService.isDark ? SunIcon : MoonIcon" class="mobile-nav-lucide-icon"></lucide-icon>
-      <span>{{ (themeService.isDark ? 'theme.dark' : 'theme.light') | translate }}</span>
-      <span class="mobile-lang-current">{{ (themeService.isDark ? 'theme.switch_light' : 'theme.switch_dark') | translate }}</span>
-    </button>
-    <button class="mobile-nav-link mobile-lang-toggle" (click)="toggleLang()">
-      <span class="mobile-lang-flag">🌐</span>
-      <span>{{ currentLang === 'fr' ? ('nav.switch_en' | translate) : ('nav.switch_fr' | translate) }}</span>
-      <span class="mobile-lang-current">{{ currentLang === 'fr' ? 'EN' : 'FR' }}</span>
-    </button>
+    <div class="mobile-prefs-stack">
+      <button type="button" class="mobile-nav-link mobile-lang-toggle" (click)="toggleTheme()">
+        <lucide-icon [img]="themeService.isDark ? SunIcon : MoonIcon" class="mobile-nav-lucide-icon"></lucide-icon>
+        <span>{{ (themeService.isDark ? 'theme.dark' : 'theme.light') | translate }}</span>
+        <span class="mobile-lang-current">{{ (themeService.isDark ? 'theme.switch_light' : 'theme.switch_dark') | translate }}</span>
+      </button>
+      <button type="button" class="mobile-nav-link mobile-lang-toggle" (click)="toggleLang()">
+        <lucide-icon [img]="GlobeIcon" class="mobile-nav-lucide-icon"></lucide-icon>
+        <span>{{ currentLang === 'fr' ? ('nav.switch_en' | translate) : ('nav.switch_fr' | translate) }}</span>
+        <span class="mobile-lang-current">{{ currentLang === 'fr' ? 'EN' : 'FR' }}</span>
+      </button>
+    </div>
   </div>
 
   <!-- Drawer footer: auth buttons (guest) or logout (logged in) -->

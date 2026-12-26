@@ -1056,7 +1056,7 @@
     inset: 0;
     background: rgba(15, 23, 42, 0.45);
     backdrop-filter: blur(4px);
-    z-index: 1050;
+    z-index: 1440;
     animation: fadeOverlay 0.25s ease;
 }
 
@@ -1078,7 +1078,7 @@
     bottom: 0;
     width: min(360px, 92vw);
     background: var(--card-bg);
-    z-index: 1060;
+    z-index: 1450;
     box-shadow: -8px 0 40px rgba(0, 0, 0, 0.16);
     padding: 0;
     display: none;
@@ -1400,6 +1400,13 @@
     background: #FEE2E2;
     border-color: #FCA5A5;
     transform: translateY(-2px);
+}
+
+.mobile-prefs-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 8px;
 }
 
 /* Language toggle button inside drawer */

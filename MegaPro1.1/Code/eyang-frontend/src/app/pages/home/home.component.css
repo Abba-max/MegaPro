@@ -2406,9 +2406,25 @@
   border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: 0 18px 40px rgba(6, 46, 86, 0.18);
-  overflow: hidden;
-  z-index: 60;
+  overflow-y: auto;
+  max-height: 260px;
+  z-index: 90;
   text-align: left;
+}
+
+.hero-section {
+  overflow: visible !important;
+  z-index: 30;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 35;
+}
+
+.filter-bar-container {
+  position: relative;
+  z-index: 10;
 }
 
 .hsd-item {

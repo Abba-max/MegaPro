@@ -181,6 +181,7 @@ export class ReservationDetailComponent implements OnInit {
   get roomPositionLabel(): string {
     const u = this.snapshotUnit;
     const d = this.detailsJson;
+    const noteRoom = this.parsedNoteItems.find(x => /chambre|room|unit/i.test(x.label))?.value || '';
     const parts: string[] = [];
     const bldg = u.building || d.building || u.building_name;
     const floor = u.floor || d.floor || u.floor_label;
@@ -190,9 +191,8 @@ export class ReservationDetailComponent implements OnInit {
     if (floor) parts.push(`Étage ${floor}`);
     if (num) parts.push(`Chambre ${num}`);
     if (ext) parts.push(`Position : ${ext}`);
-    if (parts.length > 0) return parts.join(' · ');
-    const noteRoom = this.parsedNoteItems.find(x => /chambre|room|unit/i.test(x.label));
-    return noteRoom ? noteRoom.value : '';
+    if (noteRoom && (!bldg || !floor)) return noteRoom;
+    return parts.join(' · ') || noteRoom;
   }
 
   get roomEquipmentsList(): string[] {
