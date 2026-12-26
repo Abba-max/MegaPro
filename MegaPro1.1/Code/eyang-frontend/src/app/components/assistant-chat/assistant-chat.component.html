@@ -30,6 +30,7 @@
 
         <div class="ac-recs" *ngIf="m.recommendations?.length">
           <div class="ac-rec-card" *ngFor="let r of m.recommendations" (click)="openEstate(r.id)">
+            <img *ngIf="r.image" [src]="r.image" [alt]="r.name" class="ac-rec-thumb" />
             <div class="ac-rec-info">
               <strong>{{ r.name }}</strong>
               <span class="ac-rec-meta">

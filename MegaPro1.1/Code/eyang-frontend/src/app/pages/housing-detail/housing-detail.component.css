@@ -3129,3 +3129,16 @@ detail-card-title {
   color: #059669;
   margin-top: 0.12rem;
 }
+
+.rec-alt-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #E2E8F0;
+}
+.rec-alt-info {
+  flex: 1;
+  min-width: 0;
+}

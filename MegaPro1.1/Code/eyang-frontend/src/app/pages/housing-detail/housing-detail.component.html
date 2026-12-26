@@ -748,7 +748,8 @@
                 <div class="rec-alt-title">Cité complète — Alternatives disponibles</div>
                 <div class="rec-alt-list">
                   <div class="rec-alt-item" *ngFor="let rec of recommendedEstates" (click)="openRecommendedEstate(rec.id)">
-                    <div>
+                    <img *ngIf="rec.image" [src]="rec.image" [alt]="rec.name" class="rec-alt-thumb" />
+                    <div class="rec-alt-info">
                       <strong>{{ rec.name }}</strong>
                       <div class="rec-alt-meta">{{ rec.location }} · {{ rec.min_price | number:'1.0-0' }} FCFA/mois · {{ rec.available_rooms }} libre(s)</div>
                       <small class="rec-alt-reason" *ngIf="rec.reason">{{ rec.reason }}</small>

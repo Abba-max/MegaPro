@@ -1,608 +1,706 @@
 <div class="home-container fade-in">
-<!-- ════ TOAST ════ -->
-<div class="toast-container">
-  <div *ngFor="let t of toasts" class="toast" [class]="'toast-' + t.type" (click)="dismissToast(t.id)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
-    <lucide-icon *ngIf="t.type==='success'" [img]="CheckCircleIcon" class="toast-icon"></lucide-icon>
-    <lucide-icon *ngIf="t.type==='error'" [img]="XCircleIcon" class="toast-icon"></lucide-icon>
-    <lucide-icon *ngIf="t.type==='warning'" [img]="AlertCircleIcon" class="toast-icon"></lucide-icon>
-    <lucide-icon *ngIf="t.type==='info'" [img]="InfoIcon" class="toast-icon"></lucide-icon>
-    <span class="toast-msg">{{ t.message }}</span>
-    <span class="toast-close">×</span>
-  </div>
-</div>
+    <!-- ════ TOAST ════ -->
+    <div class="toast-container">
+        <div *ngFor="let t of toasts" class="toast" [class]="'toast-' + t.type" (click)="dismissToast(t.id)"
+            role="button" tabindex="0"
+            (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
+            <lucide-icon *ngIf="t.type==='success'" [img]="CheckCircleIcon" class="toast-icon"></lucide-icon>
+            <lucide-icon *ngIf="t.type==='error'" [img]="XCircleIcon" class="toast-icon"></lucide-icon>
+            <lucide-icon *ngIf="t.type==='warning'" [img]="AlertCircleIcon" class="toast-icon"></lucide-icon>
+            <lucide-icon *ngIf="t.type==='info'" [img]="InfoIcon" class="toast-icon"></lucide-icon>
+            <span class="toast-msg">{{ t.message }}</span>
+            <span class="toast-close">×</span>
+        </div>
+    </div>
 
-<!-- ════ HERO ════ -->
-<section class="hero-section">
-    <div class="hero-bg-image"></div>
-    <div class="hero-overlay"></div>
-    <div class="hero-content">
-        <h1 class="hero-title">{{ 'hero.title' | translate }}</h1>
-        <p class="hero-subtitle">{{ 'hero.subtitle' | translate }}</p>
+    <!-- ════ HERO ════ -->
+    <section class="hero-section">
+        <div class="hero-bg-image"></div>
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <h1 class="hero-title">{{ 'hero.title' | translate }}</h1>
+            <p class="hero-subtitle">{{ 'hero.subtitle' | translate }}</p>
 
-    <div class="hero-search-wrapper mt-6">
-        <div class="hero-search-bar">
-            <lucide-icon [img]="SearchIcon" class="hero-search-icon"></lucide-icon>
-            <input type="text" [(ngModel)]="searchQuery" (input)="onSearchInput()"
-                [placeholder]="'hero.search_placeholder' | translate">
-            <button class="hero-search-btn" (click)="onSearch()">
-                <lucide-icon [img]="SearchIcon" class="btn-search-icon"></lucide-icon>
-                <span>{{ 'hero.search_btn' | translate }}</span>
+            <div class="hero-search-wrapper mt-6">
+                <div class="hero-search-bar">
+                    <lucide-icon [img]="SearchIcon" class="hero-search-icon"></lucide-icon>
+                    <input type="text" [(ngModel)]="searchQuery" (input)="onSearchInput()"
+                        [placeholder]="'hero.search_placeholder' | translate">
+                    <button class="hero-search-btn" (click)="onSearch()">
+                        <lucide-icon [img]="SearchIcon" class="btn-search-icon"></lucide-icon>
+                        <span>{{ 'hero.search_btn' | translate }}</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="hero-tags mt-5">
+                <div class="hero-tag">
+                    <lucide-icon [img]="CheckIcon" class="tag-icon"></lucide-icon>
+                    <span>{{ 'hero.tag_verified' | translate }}</span>
+                </div>
+                <div class="hero-tag">
+                    <lucide-icon [img]="LockIcon" class="tag-icon"></lucide-icon>
+                    <span>{{ 'hero.tag_secure' | translate }}</span>
+                </div>
+                <div class="hero-tag">
+                    <lucide-icon [img]="ZapIcon" class="tag-icon"></lucide-icon>
+                    <span>{{ 'hero.tag_fast' | translate }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            <div class="scroll-dot"></div>
+        </div>
+    </section>
+
+    <!-- ════ FILTER BAR ════ -->
+    <div class="filter-bar-container">
+        <div class="filter-bar">
+            <div class="filter-items">
+                <button class="filter-item filter-adv-btn"
+                    [class.filter-adv-active]="showAdvanced || activeFilterCount > 0" (click)="toggleAdvanced()"
+                    [attr.aria-expanded]="showAdvanced" [title]="'filters.open_advanced' | translate">
+                    <lucide-icon [img]="FilterIcon" class="filter-icon"></lucide-icon>
+                    <span>{{ 'filters.advanced' | translate }}</span>
+                    <span class="filter-badge" *ngIf="activeFilterCount > 0">{{ activeFilterCount }}</span>
+                    <span class="adv-btn-arrow" [class.rotated]="showAdvanced">▾</span>
+                </button>
+                <button class="filter-item" [class.filter-on]="filterWifi"
+                    (click)="filterWifi=!filterWifi; applyFilters()">
+                    <lucide-icon [img]="WifiIcon" class="filter-icon orange"></lucide-icon><span>{{ 'filters.wifi_label'
+                        | translate }}</span>
+                </button>
+                <button class="filter-item" [class.filter-on]="filterGenerator"
+                    (click)="filterGenerator=!filterGenerator; applyFilters()">
+                    <lucide-icon [img]="ZapIcon" class="filter-icon yellow"></lucide-icon>
+                    <span>{{ 'filters.generator' | translate }}</span>
+                </button>
+                <button class="filter-item" [class.filter-on]="filterForage"
+                    (click)="filterForage=!filterForage; applyFilters()">
+                    <lucide-icon [img]="DropletsIcon" class="filter-icon blue"></lucide-icon>
+                    <span>{{ 'filters.water' | translate }}</span>
+                </button>
+                <button class="filter-item" [class.filter-on]="filterRestaurant"
+                    (click)="filterRestaurant=!filterRestaurant; applyFilters()">
+                    <lucide-icon [img]="CoffeeIcon" class="filter-icon brown"></lucide-icon>
+                    <span>{{ 'filters.restaurant' | translate }}</span>
+                </button>
+                <button class="filter-item" [class.filter-on]="filterTv" (click)="filterTv=!filterTv; applyFilters()">
+                    <lucide-icon [img]="TvIcon" class="filter-icon purple"></lucide-icon><span>{{ 'filters.tv_label' |
+                        translate }}</span>
+                </button>
+                <button class="filter-item" [class.filter-on]="filterFridge"
+                    (click)="filterFridge=!filterFridge; applyFilters()">
+                    <lucide-icon [img]="FridgeIcon" class="filter-icon teal"></lucide-icon><span>{{
+                        'filters.fridge_label' | translate }}</span>
+                </button>
+                <button class="filter-item" [class.filter-on]="filterPlayground"
+                    (click)="filterPlayground=!filterPlayground; applyFilters()">
+                    <lucide-icon [img]="Gamepad2Icon" class="filter-icon red"></lucide-icon><span>{{ 'admin.playground'
+                        | translate }}</span>
+                </button>
+                <button class="filter-item filter-reset-btn" *ngIf="activeFilterCount>0" (click)="resetFilters()">
+                    <lucide-icon [img]="XIcon" class="filter-icon red"></lucide-icon><span>{{ 'common.reset' | translate
+                        }}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ════ LISTINGS ════ -->
+    <section class="listings-section">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">{{ 'listings.title' | translate }}</h2>
+                <p class="section-desc">{{ 'listings.desc' | translate }}</p>
+            </div>
+            <span class="listing-count-badge">{{ filteredHousings.length }} {{ 'listings.title' | translate }}</span>
+        </div>
+
+        <div *ngIf="isLoading" style="display:flex;justify-content:center;padding:3rem;">
+            <lucide-icon [img]="LoaderIcon"
+                style="width:32px;height:32px;animation:spin 1s linear infinite;color:#2563EB"></lucide-icon>
+        </div>
+        <div *ngIf="!isLoading && errorMessage" style="text-align:center;padding:2rem;color:#DC2626;">{{ errorMessage }}
+        </div>
+
+        <!-- Minimalistic personalized recommendations -->
+        <div class="rec-strip" *ngIf="!isLoading && !errorMessage && (recommendedEstates.length > 0 || recQuery)">
+            <div class="rec-strip-head">
+                <div>
+                    <span class="rec-strip-title">
+                        <lucide-icon [img]="SparklesIcon" class="rec-strip-ico"></lucide-icon>
+                        {{ filteredHousings.length === 0 ? 'Aucun résultat exact — Alternatives recommandées' :
+                        'Recommandé pour vous' }}
+                    </span>
+                    <p class="rec-strip-sub">Décrivez vos besoins ou choisissez un critère rapide.</p>
+                </div>
+                <form class="rec-ask-form" (ngSubmit)="loadRecommendations(recQuery)">
+                    <input type="text" name="recQuery" [(ngModel)]="recQuery"
+                        placeholder="Ex: 60 000 max, 3 min du campus, groupe..." class="rec-ask-input" />
+                    <button type="submit" class="rec-ask-btn" [disabled]="isSearchingRecs">
+                        {{ isSearchingRecs ? '...' : 'Trouver' }}
+                    </button>
+                    <button *ngIf="recQuery" type="button" class="rec-clear-btn" (click)="clearRecQuery()"
+                        title="Effacer">×</button>
+                </form>
+            </div>
+
+            <div class="rec-presets">
+                <button type="button" class="rec-preset-pill" *ngFor="let p of recQuickPresets"
+                    (click)="applyRecPreset(p.query)">
+                    {{ p.label }}
+                </button>
+            </div>
+
+            <div class="rec-strip-grid" *ngIf="recommendedEstates.length > 0; else noRecMatch">
+                <div class="rec-mini-card" *ngFor="let rec of recommendedEstates" [routerLink]="['/housing', rec.id]">
+                    <div class="rec-mini-media">
+                        <img *ngIf="rec.image" [src]="rec.image" [alt]="rec.name" loading="lazy" />
+                        <div *ngIf="!rec.image" class="rec-mini-ph">
+                            <lucide-icon [img]="BuildingIcon" class="ico-20"></lucide-icon>
+                        </div>
+                        <span class="rec-mini-free">{{ rec.available_rooms }} libre(s)</span>
+                    </div>
+                    <div class="rec-mini-body">
+                        <div class="rec-mini-top">
+                            <strong>{{ rec.name }}</strong>
+                            <span class="rec-mini-rate" *ngIf="rec.rating && +rec.rating > 0">★ {{ rec.rating }}</span>
+                        </div>
+                        <div class="rec-mini-meta">{{ rec.location }} · {{ rec.distance }}m</div>
+                        <div class="rec-mini-price">{{ rec.min_price | number:'1.0-0' }} FCFA<span>/mois</span></div>
+                        <div class="rec-mini-tags" *ngIf="rec.amenities?.length">
+                            <span class="rec-tag" *ngFor="let am of rec.amenities!.slice(0, 3)">{{ am }}</span>
+                        </div>
+                        <small class="rec-mini-reason" *ngIf="rec.reason">{{ rec.reason }}</small>
+                    </div>
+                </div>
+            </div>
+            <ng-template #noRecMatch>
+                <div class="rec-empty">
+                    Aucune cité libre ne correspond exactement à « {{ recQuery }} ». Essayez un budget plus large ou
+                    réinitialisez.
+                </div>
+            </ng-template>
+        </div>
+
+        <div class="listings-grid" *ngIf="!isLoading && !errorMessage">
+            <div class="housing-card" *ngFor="let h of pagedHousings" [routerLink]="['/housing', h.id]">
+
+                <div class="card-image-area" (touchstart)="onSwipeTouchStart($event, h)"
+                    (touchend)="onSwipeTouchEnd($event, h)" (mousedown)="onSwipeMouseDown($event, h)"
+                    (mouseup)="onSwipeMouseUp($event, h)">
+
+                    <!-- Placeholder (no images) -->
+                    <div class="image-wrapper no-image" *ngIf="!h.images.length">
+                        <div class="placeholder-content">
+                            <lucide-icon [img]="BuildingIcon" class="icon-building"></lucide-icon>
+                        </div>
+                    </div>
+
+                    <!-- Swiper track -->
+                    <div class="card-swiper-track" *ngIf="h.images.length"
+                        [style.transform]="'translateX(-' + getActiveIndex(h) * 100 + '%)'">
+                        <div class="card-swiper-slide" *ngFor="let img of h.images">
+                            <img [src]="img.image" [alt]="h.name" loading="lazy">
+                        </div>
+                    </div>
+
+                    <!-- Arrow nav (only when multiple images) -->
+                    <ng-container *ngIf="h.images.length > 1">
+                        <button class="swiper-arrow swiper-arrow-left"
+                            (click)="$event.stopPropagation(); $event.preventDefault(); prevSlide(h)"
+                            [attr.aria-label]="'common.prev' | translate">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="15 18 9 12 15 6"></polyline>
+                            </svg>
+                        </button>
+                        <button class="swiper-arrow swiper-arrow-right"
+                            (click)="$event.stopPropagation(); $event.preventDefault(); nextSlide(h)"
+                            [attr.aria-label]="'common.next' | translate">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </button>
+
+                        <!-- Dot indicators -->
+                        <div class="swiper-dots">
+                            <span *ngFor="let img of h.images; let i = index" class="swiper-dot"
+                                [class.active]="i === getActiveIndex(h)">
+                            </span>
+                        </div>
+                    </ng-container>
+
+                    <!-- Overlay badges: Vérifié LEFT, Rating RIGHT -->
+                    <div class="badges-overlay">
+                        <!-- LEFT: Verified badge or empty spacer -->
+                        <div class="badge-verified" *ngIf="h.is_verified">
+                            <lucide-icon [img]="CheckIcon" class="icon-verified"></lucide-icon>
+                            {{ 'listings.verified' | translate }}
+                        </div>
+                        <span *ngIf="!h.is_verified" class="badge-spacer"></span>
+
+                        <!-- RIGHT: Rating badge -->
+                        <div class="badge-rating" *ngIf="h.average_rating && h.average_rating.value > 0">
+                            <lucide-icon [img]="StarIcon" class="icon-star"></lucide-icon>
+                            <span>{{ h.average_rating.display }}</span>
+                            <span class="badge-rating-count">({{ h.average_rating.count }})</span>
+                        </div>
+                    </div>
+                    <div class="card-type-badge">
+                        <ng-container *ngIf="h.capacity < 20">{{ 'detail.mini_city' | translate }}</ng-container>
+                        <ng-container *ngIf="h.capacity >= 20 && h.capacity < 30">{{ 'detail.city' | translate
+                            }}</ng-container>
+                        <ng-container *ngIf="h.capacity >= 30">{{ 'detail.large_city' | translate }}</ng-container>
+                    </div>
+                </div>
+
+                <!-- BODY -->
+                <div class="card-body">
+                    <h3 class="housing-title">{{ h.name }}</h3>
+
+                    <div class="card-meta-list">
+                        <!-- Location -->
+                        <div class="card-meta-row" *ngIf="h.location">
+                            <lucide-icon [img]="MapPinIcon" class="meta-icon meta-red"></lucide-icon>
+                            <span class="meta-text meta-truncate">{{ h.location }}</span>
+                        </div>
+                        <!-- Distance from campus -->
+                        <div class="card-meta-row" *ngIf="h.distance">
+                            <lucide-icon [img]="DistanceIcon" class="meta-icon meta-blue"></lucide-icon>
+                            <span class="meta-text">{{ h.distance < 1000 ? h.distance + ' m' : ((h.distance / 1000) |
+                                    number:'1.1-1') + ' km' }} {{ 'detail.distance' | translate }}</span>
+                        </div>
+
+                        <div class="card-meta-row">
+                            <lucide-icon [img]="UsersIcon" class="meta-icon" style="color: #F59E0B;"></lucide-icon>
+                            <span class="meta-text"><strong>{{ h.free }}</strong> / <strong>{{ h.capacity }}</strong> {{
+                                'detail.free_places' | translate }}</span>
+                        </div>
+                        <!-- Published -->
+                        <div class="card-meta-row" *ngIf="h.publishedAt">
+                            <lucide-icon [img]="CheckIcon" class="meta-icon" meta-green></lucide-icon>
+                            <span class="meta-text">{{ getTimeAgo(h.publishedAt) }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Description snippet -->
+                    <p class="card-description" *ngIf="h.description">{{ h.description }}</p>
+
+                    <!-- Features pills -->
+                    <div class="card-divider"></div>
+                    <div class="features-row">
+                        <!-- Static features -->
+                        <span *ngFor="let f of getTopFeatures(h)" class="feat-pill" [ngClass]="'feat-pill-' + f.key">
+                            <lucide-icon *ngIf="f.key==='wifi'" [img]="WifiIcon" class="feat-pill-ico"></lucide-icon>
+                            <lucide-icon *ngIf="f.key==='forage'" [img]="DropletsIcon"
+                                class="feat-pill-ico"></lucide-icon>
+                            <lucide-icon *ngIf="f.key==='generator'" [img]="ZapIcon"
+                                class="feat-pill-ico"></lucide-icon>
+                            <lucide-icon *ngIf="f.key==='restaurant'" [img]="CoffeeIcon"
+                                class="feat-pill-ico"></lucide-icon>
+                            <lucide-icon *ngIf="f.key==='tv'" [img]="TvIcon" class="feat-pill-ico"></lucide-icon>
+                            <lucide-icon *ngIf="f.key==='fridge'" [img]="FridgeIcon"
+                                class="feat-pill-ico"></lucide-icon>
+                            <lucide-icon *ngIf="f.key==='parking'" [img]="ParkingIcon"
+                                class="feat-pill-ico"></lucide-icon>
+                            <lucide-icon *ngIf="f.key==='security'" [img]="SecurityIcon"
+                                class="feat-pill-ico"></lucide-icon>
+                            <lucide-icon *ngIf="f.key==='cctv'" [img]="VideoIcon" class="feat-pill-ico"></lucide-icon>
+                            <lucide-icon *ngIf="f.key==='cleaning'" [img]="SparklesIcon"
+                                class="feat-pill-ico"></lucide-icon>
+                            <lucide-icon *ngIf="f.key==='water_bills'" [img]="WaterBillIcon"
+                                class="feat-pill-ico"></lucide-icon>
+                            <lucide-icon *ngIf="f.key==='elec_bills'" [img]="ZapIcon"
+                                class="feat-pill-ico"></lucide-icon>
+                            <span class="feat-pill-label">{{ f.label | translate }}</span>
+                        </span>
+                        <!-- Dynamic characteristics -->
+                        <ng-container *ngIf="h.characteristics">
+                            <span *ngFor="let char of h.characteristics.slice(0, 2)" class="feat-pill"
+                                style="background: var(--bg-100); border: 1px solid var(--border-color); color: var(--text-primary);">
+                                <lucide-icon [img]="CheckIcon" class="feat-pill-ico"
+                                    style="color: var(--primary-color);"></lucide-icon>
+                                <span class="feat-pill-label">{{ char.characteristic_name }}</span>
+                            </span>
+                        </ng-container>
+                    </div>
+
+                    <!-- Price row -->
+                    <div class="price-row">
+                        <span class="price-label">{{ 'listings.price_from' | translate }}</span>
+                        <span class="price-amount">{{ h.price | number }}</span>
+                        <span class="price-currency">{{ 'price.currency' | translate }}</span>
+                        <span class="price-period">{{ 'listings.per_month' | translate }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ════ PAGINATION ════ -->
+        <div class="home-pagination-wrap" *ngIf="!isLoading && !errorMessage && totalPages > 1"
+            style="display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 2rem; padding: 1rem 0;">
+            <button class="btn btn--outline btn--sm" (click)="prevPage()" [disabled]="currentPage === 1"
+                style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" style="width: 16px; height: 16px;">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                {{ 'common.prev' | translate }}
+            </button>
+
+            <div style="font-size: 0.9rem; font-weight: 500; color: var(--text-secondary);">
+                {{ currentPage }} / {{ totalPages }}
+            </div>
+
+            <button class="btn btn--outline btn--sm" (click)="nextPage()" [disabled]="currentPage === totalPages"
+                style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem;">
+                {{ 'common.next' | translate }}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" style="width: 16px; height: 16px;">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
             </button>
         </div>
-    </div>
 
-    <div class="hero-tags mt-5">
-        <div class="hero-tag">
-            <lucide-icon [img]="CheckIcon" class="tag-icon"></lucide-icon>
-            <span>{{ 'hero.tag_verified' | translate }}</span>
-        </div>
-        <div class="hero-tag">
-            <lucide-icon [img]="LockIcon" class="tag-icon"></lucide-icon>
-            <span>{{ 'hero.tag_secure' | translate }}</span>
-        </div>
-        <div class="hero-tag">
-            <lucide-icon [img]="ZapIcon" class="tag-icon"></lucide-icon>
-            <span>{{ 'hero.tag_fast' | translate }}</span>
-        </div>
-    </div>
-    </div>
-<div class="scroll-indicator">
-    <div class="scroll-dot"></div>
-</div>
-</section>
+    </section>
 
-<!-- ════ FILTER BAR ════ -->
-<div class="filter-bar-container">
-    <div class="filter-bar">
-        <div class="filter-items">
-    <button class="filter-item filter-adv-btn" [class.filter-adv-active]="showAdvanced || activeFilterCount > 0"
-        (click)="toggleAdvanced()" [attr.aria-expanded]="showAdvanced" [title]="'filters.open_advanced' | translate">
-        <lucide-icon [img]="FilterIcon" class="filter-icon"></lucide-icon>
-        <span>{{ 'filters.advanced' | translate }}</span>
-        <span class="filter-badge" *ngIf="activeFilterCount > 0">{{ activeFilterCount }}</span>
-        <span class="adv-btn-arrow" [class.rotated]="showAdvanced">▾</span>
-    </button>
-    <button class="filter-item" [class.filter-on]="filterWifi"
-        (click)="filterWifi=!filterWifi; applyFilters()">
-        <lucide-icon [img]="WifiIcon" class="filter-icon orange"></lucide-icon><span>{{ 'filters.wifi_label' | translate }}</span>
-    </button>
-    <button class="filter-item" [class.filter-on]="filterGenerator"
-        (click)="filterGenerator=!filterGenerator; applyFilters()">
-        <lucide-icon [img]="ZapIcon" class="filter-icon yellow"></lucide-icon>
-        <span>{{ 'filters.generator' | translate }}</span>
-    </button>
-    <button class="filter-item" [class.filter-on]="filterForage"
-        (click)="filterForage=!filterForage; applyFilters()">
-        <lucide-icon [img]="DropletsIcon" class="filter-icon blue"></lucide-icon>
-        <span>{{ 'filters.water' | translate }}</span>
-    </button>
-    <button class="filter-item" [class.filter-on]="filterRestaurant"
-        (click)="filterRestaurant=!filterRestaurant; applyFilters()">
-        <lucide-icon [img]="CoffeeIcon" class="filter-icon brown"></lucide-icon>
-        <span>{{ 'filters.restaurant' | translate }}</span>
-    </button>
-    <button class="filter-item" [class.filter-on]="filterTv" (click)="filterTv=!filterTv; applyFilters()">
-        <lucide-icon [img]="TvIcon" class="filter-icon purple"></lucide-icon><span>{{ 'filters.tv_label' | translate }}</span>
-    </button>
-    <button class="filter-item" [class.filter-on]="filterFridge"
-        (click)="filterFridge=!filterFridge; applyFilters()">
-        <lucide-icon [img]="FridgeIcon" class="filter-icon teal"></lucide-icon><span>{{ 'filters.fridge_label' | translate }}</span>
-    </button>
-    <button class="filter-item" [class.filter-on]="filterPlayground"
-        (click)="filterPlayground=!filterPlayground; applyFilters()">
-        <lucide-icon [img]="Gamepad2Icon" class="filter-icon red"></lucide-icon><span>{{ 'admin.playground' | translate }}</span>
-    </button>
-    <button class="filter-item filter-reset-btn" *ngIf="activeFilterCount>0" (click)="resetFilters()">
-        <lucide-icon [img]="XIcon" class="filter-icon red"></lucide-icon><span>{{ 'common.reset' | translate }}</span>
-    </button>
-        </div>
-    </div>
-</div>
+    <!-- ════ MAP TEASER BANNER ════ -->
+    <section class="map-teaser-section">
+        <div class="map-teaser-inner">
+            <div class="map-teaser-left">
+                <span class="map-teaser-eyebrow">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                        <path
+                            d="M7 1C4.79 1 3 2.79 3 5c0 2.62 4 8 4 8s4-5.38 4-8c0-2.21-1.79-4-4-4zm0 5.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"
+                            fill="currentColor" />
+                    </svg>
+                    {{ 'home.interactive_location' | translate }}
+                </span>
+                <h2 class="map-teaser-title" [innerHTML]="'home.map_title' | translate"></h2>
+                <p class="map-teaser-desc">{{ 'home.map_desc' | translate }}</p>
+                <div class="map-teaser-pills">
+                    <span class="map-teaser-pill">{{ 'home.eyang_pill' | translate }}</span>
+                    <span class="map-teaser-pill">{{ 'home.interactive_map_pill' | translate }}</span>
+                    <span class="map-teaser-pill">{{ 'home.realtime_filters_pill' | translate }}</span>
+                </div>
+                <a routerLink="/map-search" class="map-teaser-btn">
+                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                        <path
+                            d="M9 1C6.24 1 4 3.24 4 6c0 3.75 5 11 5 11s5-7.25 5-11c0-2.76-2.24-5-5-5zm0 6.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"
+                            fill="currentColor" />
+                    </svg>
+                    {{ 'home.explore_map' | translate }}
+                    <svg class="map-teaser-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none">
+                        <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                            stroke-linejoin="round" />
+                    </svg>
+                </a>
+            </div>
+            <div class="map-teaser-right">
+                <!-- Decorative mini Eyang map — accurate geography -->
+                <div class="map-teaser-preview">
+                    <svg class="map-teaser-svg" viewBox="0 0 340 220" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Base terrain -->
+                        <rect width="340" height="220" fill="#E8F0E2" rx="16" />
 
+                        <!-- Vegetation patches -->
+                        <ellipse cx="280" cy="60" rx="42" ry="26" fill="#C9DCC0" opacity=".7" />
+                        <ellipse cx="60" cy="170" rx="36" ry="22" fill="#C9DCC0" opacity=".65" />
+                        <ellipse cx="310" cy="170" rx="30" ry="18" fill="#C9DCC0" opacity=".6" />
 
-<!-- ════ LISTINGS ════ -->
-<section class="listings-section">
-    <div class="section-header">
-        <div>
-            <h2 class="section-title">{{ 'listings.title' | translate }}</h2>
-            <p class="section-desc">{{ 'listings.desc' | translate }}</p>
-        </div>
-        <span class="listing-count-badge">{{ filteredHousings.length }} {{ 'listings.title' | translate }}</span>
-    </div>
+                        <!-- ── AUTOROUTE Yaoundé-Douala ──────────────────────────── -->
+                        <!-- Diagonal road: comes from bottom-left (Ayène/Nkolbisson side) → top-right (Okola direction) -->
+                        <!-- Road body -->
+                        <path d="M0,190 Q80,145 160,108 Q230,76 340,28" stroke="#B8B09A" stroke-width="11" fill="none"
+                            stroke-linecap="round" />
+                        <!-- Road surface -->
+                        <path d="M0,190 Q80,145 160,108 Q230,76 340,28" stroke="#D4CCB6" stroke-width="7" fill="none"
+                            stroke-linecap="round" />
+                        <!-- Centre dashes -->
+                        <path d="M0,190 Q80,145 160,108 Q230,76 340,28" stroke="#EDE7CC" stroke-width="1.5" fill="none"
+                            stroke-dasharray="14,10" stroke-linecap="round" />
 
-<div *ngIf="isLoading" style="display:flex;justify-content:center;padding:3rem;">
-    <lucide-icon [img]="LoaderIcon"
-        style="width:32px;height:32px;animation:spin 1s linear infinite;color:#2563EB"></lucide-icon>
-</div>
-<div *ngIf="!isLoading && errorMessage" style="text-align:center;padding:2rem;color:#DC2626;">{{ errorMessage }}</div>
+                        <!-- Autoroute label -->
+                        <text x="46" y="182" font-size="6.5" fill="#8A7F65" font-weight="600"
+                            transform="rotate(-27,46,182)">{{ 'home.autoroute_label' | translate }}</text>
 
-<!-- Minimalistic personalized recommendations -->
-<div class="rec-strip" *ngIf="!isLoading && !errorMessage && (recommendedEstates.length > 0 || recQuery)">
-  <div class="rec-strip-head">
-    <span class="rec-strip-title">
-      <lucide-icon [img]="SparklesIcon" class="rec-strip-ico"></lucide-icon>
-      {{ filteredHousings.length === 0 ? 'Aucun résultat exact — Alternatives recommandées' : 'Recommandé pour vous' }}
-    </span>
-    <form class="rec-ask-form" (ngSubmit)="loadRecommendations(recQuery)">
-      <input
-        type="text"
-        name="recQuery"
-        [(ngModel)]="recQuery"
-        placeholder="Ex: 60 000 max, 3 min du campus, groupe..."
-        class="rec-ask-input"
-      />
-      <button type="submit" class="rec-ask-btn" [disabled]="isSearchingRecs">
-        {{ isSearchingRecs ? '...' : 'Trouver' }}
-      </button>
-    </form>
-  </div>
-  <div class="rec-strip-grid">
-    <div class="rec-mini-card" *ngFor="let rec of recommendedEstates" [routerLink]="['/housing', rec.id]">
-      <div class="rec-mini-top">
-        <strong>{{ rec.name }}</strong>
-        <span class="rec-mini-free">{{ rec.available_rooms }} libre(s)</span>
-      </div>
-      <div class="rec-mini-meta">{{ rec.location }} · {{ rec.min_price | number:'1.0-0' }} FCFA/mois</div>
-      <small class="rec-mini-reason" *ngIf="rec.reason">{{ rec.reason }}</small>
-    </div>
-  </div>
-</div>
+                        <!-- ── Secondary roads ────────────────────────────────────── -->
+                        <!-- Road heading north from campus toward Eyang / Okola -->
+                        <path d="M148,104 V10" stroke="#C8CBBE" stroke-width="5" fill="none" />
+                        <path d="M148,104 V10" stroke="#DDE0D6" stroke-width="3" fill="none" />
+                        <!-- East-west road through Eyang -->
+                        <path d="M0,68 H340" stroke="#C8CBBE" stroke-width="3.5" fill="none" />
+                        <path d="M0,68 H340" stroke="#DDE0D6" stroke-width="2" fill="none" />
+                        <!-- South road to Ayène -->
+                        <path d="M220,120 V220" stroke="#C8CBBE" stroke-width="3" fill="none" />
+                        <path d="M220,120 V220" stroke="#DDE0D6" stroke-width="1.8" fill="none" />
 
-<div class="listings-grid" *ngIf="!isLoading && !errorMessage">
-    <div class="housing-card" *ngFor="let h of pagedHousings" [routerLink]="['/housing', h.id]">
+                        <!-- ── SAINT JEAN INGÉNIEUR campus ───────────────────────── -->
+                        <!-- Main campus block (~7 ha → ~70×56 px at this scale) -->
+                        <rect x="110" y="108" width="72" height="52" fill="#8BB89A" stroke="#5A8E6E" stroke-width="1.5"
+                            rx="5" />
+                        <!-- Campus buildings detail -->
+                        <rect x="114" y="113" width="28" height="16" fill="#6EA480" rx="2" />
+                        <rect x="146" y="113" width="32" height="20" fill="#6EA480" rx="2" />
+                        <rect x="114" y="133" width="20" height="14" fill="#6EA480" rx="2" />
+                        <rect x="138" y="133" width="40" height="14" fill="#6EA480" rx="2" />
+                        <!-- Campus label -->
+                        <text x="146" y="126" text-anchor="middle" font-size="6.2" font-weight="800" fill="#1A3E28">{{
+                            'home.saint_jean' | translate }}</text>
+                        <text x="146" y="135" text-anchor="middle" font-size="5.8" font-weight="700" fill="#1A3E28">{{
+                            'home.engineer' | translate }}</text>
+                        <!-- Animated campus pin -->
+                        <circle cx="146" cy="108" r="13" fill="#1D4ED8" opacity="0.10" class="ping-ring" />
+                        <circle cx="146" cy="108" r="5.5" fill="#1D4ED8" />
+                        <circle cx="146" cy="108" r="2.2" fill="#fff" />
 
-    <div class="card-image-area"
-         (touchstart)="onSwipeTouchStart($event, h)"
-         (touchend)="onSwipeTouchEnd($event, h)"
-         (mousedown)="onSwipeMouseDown($event, h)"
-         (mouseup)="onSwipeMouseUp($event, h)">
+                        <!-- ── EYANG village ──────────────────────────────────────── -->
+                        <rect x="116" y="44" width="58" height="20" fill="#B2CEBC" stroke="#7AAA8E" stroke-width="1"
+                            rx="3" />
+                        <text x="145" y="58" text-anchor="middle" font-size="7" font-weight="700" fill="#1A4A35">{{
+                            'home.eyang' | translate }}</text>
 
-      <!-- Placeholder (no images) -->
-      <div class="image-wrapper no-image" *ngIf="!h.images.length">
-        <div class="placeholder-content">
-          <lucide-icon [img]="BuildingIcon" class="icon-building"></lucide-icon>
-        </div>
-      </div>
+                        <!-- ── OKOLA direction ────────────────────────────────────── -->
+                        <rect x="232" y="10" width="52" height="18" fill="#C5D9BC" stroke="#8AAE8C" stroke-width="0.7"
+                            rx="3" />
+                        <text x="258" y="22" text-anchor="middle" font-size="6.5" fill="#2D5A34">→ {{ 'home.okola' |
+                            translate }}</text>
 
-      <!-- Swiper track -->
-      <div class="card-swiper-track"
-           *ngIf="h.images.length"
-           [style.transform]="'translateX(-' + getActiveIndex(h) * 100 + '%)'">
-        <div class="card-swiper-slide" *ngFor="let img of h.images">
-          <img [src]="img.image" [alt]="h.name" loading="lazy">
-        </div>
-      </div>
+                        <!-- ── AYÈNE ──────────────────────────────────────────────── -->
+                        <rect x="206" y="168" width="44" height="17" fill="#C5D9BC" stroke="#8AAE8C" stroke-width="0.7"
+                            rx="3" />
+                        <text x="228" y="180" text-anchor="middle" font-size="6.5" fill="#2D5A34">{{ 'home.ayene' |
+                            translate }}</text>
 
-      <!-- Arrow nav (only when multiple images) -->
-      <ng-container *ngIf="h.images.length > 1">
-        <button class="swiper-arrow swiper-arrow-left"
-                (click)="$event.stopPropagation(); $event.preventDefault(); prevSlide(h)"
-                [attr.aria-label]="'common.prev' | translate">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 18 9 12 15 6"></polyline>
-          </svg>
-        </button>
-        <button class="swiper-arrow swiper-arrow-right"
-                (click)="$event.stopPropagation(); $event.preventDefault(); nextSlide(h)"
-                [attr.aria-label]="'common.next' | translate">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="9 18 15 12 9 6"></polyline>
-          </svg>
-        </button>
+                        <!-- ── NKOLBISSON (west, on autoroute) ────────────────────── -->
+                        <rect x="4" y="155" width="54" height="17" fill="#C5D9BC" stroke="#8AAE8C" stroke-width="0.7"
+                            rx="3" />
+                        <text x="31" y="167" text-anchor="middle" font-size="6" fill="#2D5A34">{{ 'home.nkolbisson' |
+                            translate }}</text>
 
-        <!-- Dot indicators -->
-        <div class="swiper-dots">
-          <span *ngFor="let img of h.images; let i = index"
-                class="swiper-dot"
-                [class.active]="i === getActiveIndex(h)">
-          </span>
-        </div>
-      </ng-container>
+                        <!-- ── Price markers (student housing spots) ──────────────── -->
+                        <!-- Near campus, NE -->
+                        <g style="cursor:pointer">
+                            <rect x="200" y="88" width="48" height="20" rx="5" fill="#1F3D20" />
+                            <polygon points="224,110 219,106 229,106" fill="#1F3D20" />
+                            <text x="224" y="102" text-anchor="middle" font-size="8" font-weight="700"
+                                fill="#FDFCF9">75k</text>
+                        </g>
+                        <!-- North of campus -->
+                        <g style="cursor:pointer">
+                            <rect x="68" y="72" width="52" height="20" rx="5" fill="#1D4ED8" />
+                            <polygon points="94,94 89,90 99,90" fill="#1D4ED8" />
+                            <text x="94" y="86" text-anchor="middle" font-size="8" font-weight="700"
+                                fill="#FDFCF9">120k</text>
+                        </g>
+                        <!-- East side -->
+                        <g style="cursor:pointer">
+                            <rect x="270" y="118" width="48" height="20" rx="5" fill="#059669" />
+                            <polygon points="294,140 289,136 299,136" fill="#059669" />
+                            <text x="294" y="132" text-anchor="middle" font-size="8" font-weight="700"
+                                fill="#FDFCF9">90k</text>
+                        </g>
+                    </svg>
 
-      <!-- Overlay badges: Vérifié LEFT, Rating RIGHT -->
-<div class="badges-overlay">
-  <!-- LEFT: Verified badge or empty spacer -->
-  <div class="badge-verified" *ngIf="h.is_verified">
-    <lucide-icon [img]="CheckIcon" class="icon-verified"></lucide-icon>
-    {{ 'listings.verified' | translate }}
-  </div>
-  <span *ngIf="!h.is_verified" class="badge-spacer"></span>
-
-  <!-- RIGHT: Rating badge -->
-  <div class="badge-rating" *ngIf="h.average_rating && h.average_rating.value > 0">
-    <lucide-icon [img]="StarIcon" class="icon-star"></lucide-icon>
-    <span>{{ h.average_rating.display }}</span>
-    <span class="badge-rating-count">({{ h.average_rating.count }})</span>
-  </div>
-</div>
-      <div class="card-type-badge">
-        <ng-container *ngIf="h.capacity < 20">{{ 'detail.mini_city' | translate }}</ng-container>
-        <ng-container *ngIf="h.capacity >= 20 && h.capacity < 30">{{ 'detail.city' | translate }}</ng-container>
-        <ng-container *ngIf="h.capacity >= 30">{{ 'detail.large_city' | translate }}</ng-container>
-      </div>
-    </div>
-
-    <!-- BODY -->
-    <div class="card-body">
-    <h3 class="housing-title">{{ h.name }}</h3>
-
-    <div class="card-meta-list">
-        <!-- Location -->
-        <div class="card-meta-row" *ngIf="h.location">
-            <lucide-icon [img]="MapPinIcon" class="meta-icon meta-red"></lucide-icon>
-            <span class="meta-text meta-truncate">{{ h.location }}</span>
-        </div>
-        <!-- Distance from campus -->
-        <div class="card-meta-row" *ngIf="h.distance">
-          <lucide-icon [img]="DistanceIcon" class="meta-icon meta-blue"></lucide-icon>
-          <span class="meta-text">{{ h.distance < 1000 ? h.distance + ' m' : ((h.distance / 1000) | number:'1.1-1') + ' km' }} 
-              {{ 'detail.distance' | translate }}</span>
-        </div>
-
-        <div class="card-meta-row">
-            <lucide-icon [img]="UsersIcon" class="meta-icon" style="color: #F59E0B;"></lucide-icon>
-            <span class="meta-text"><strong>{{ h.free }}</strong> / <strong>{{ h.capacity }}</strong> {{ 'detail.free_places' | translate }}</span>
-        </div>
-        <!-- Published -->
-        <div class="card-meta-row" *ngIf="h.publishedAt">
-            <lucide-icon [img]="CheckIcon" class="meta-icon" meta-green></lucide-icon>
-            <span class="meta-text">{{ getTimeAgo(h.publishedAt) }}</span>
-        </div>
-    </div>
-
-    <!-- Description snippet -->
-    <p class="card-description" *ngIf="h.description">{{ h.description }}</p>
-
-    <!-- Features pills -->
-    <div class="card-divider"></div>
-    <div class="features-row">
-        <!-- Static features -->
-        <span *ngFor="let f of getTopFeatures(h)" class="feat-pill" [ngClass]="'feat-pill-' + f.key">
-            <lucide-icon *ngIf="f.key==='wifi'"       [img]="WifiIcon"     class="feat-pill-ico"></lucide-icon>
-            <lucide-icon *ngIf="f.key==='forage'"     [img]="DropletsIcon" class="feat-pill-ico"></lucide-icon>
-            <lucide-icon *ngIf="f.key==='generator'"  [img]="ZapIcon"      class="feat-pill-ico"></lucide-icon>
-            <lucide-icon *ngIf="f.key==='restaurant'" [img]="CoffeeIcon"   class="feat-pill-ico"></lucide-icon>
-            <lucide-icon *ngIf="f.key==='tv'"         [img]="TvIcon"       class="feat-pill-ico"></lucide-icon>
-            <lucide-icon *ngIf="f.key==='fridge'"     [img]="FridgeIcon"   class="feat-pill-ico"></lucide-icon>
-            <lucide-icon *ngIf="f.key==='parking'"    [img]="ParkingIcon"  class="feat-pill-ico"></lucide-icon>
-            <lucide-icon *ngIf="f.key==='security'"   [img]="SecurityIcon" class="feat-pill-ico"></lucide-icon>
-            <lucide-icon *ngIf="f.key==='cctv'"       [img]="VideoIcon"    class="feat-pill-ico"></lucide-icon>
-            <lucide-icon *ngIf="f.key==='cleaning'"   [img]="SparklesIcon" class="feat-pill-ico"></lucide-icon>
-            <lucide-icon *ngIf="f.key==='water_bills'" [img]="WaterBillIcon" class="feat-pill-ico"></lucide-icon>
-            <lucide-icon *ngIf="f.key==='elec_bills'"  [img]="ZapIcon"      class="feat-pill-ico"></lucide-icon>
-            <span class="feat-pill-label">{{ f.label | translate }}</span>
-        </span>
-        <!-- Dynamic characteristics -->
-        <ng-container *ngIf="h.characteristics">
-            <span *ngFor="let char of h.characteristics.slice(0, 2)" class="feat-pill" style="background: var(--bg-100); border: 1px solid var(--border-color); color: var(--text-primary);">
-                <lucide-icon [img]="CheckIcon" class="feat-pill-ico" style="color: var(--primary-color);"></lucide-icon>
-                <span class="feat-pill-label">{{ char.characteristic_name }}</span>
-            </span>
-        </ng-container>
-    </div>
-
-    <!-- Price row -->
-    <div class="price-row">
-        <span class="price-label">{{ 'listings.price_from' | translate }}</span>
-        <span class="price-amount">{{ h.price | number }}</span>
-        <span class="price-currency">{{ 'price.currency' | translate }}</span>
-        <span class="price-period">{{ 'listings.per_month' | translate }}</span>
-    </div>
-    </div>
-    </div>
-</div>
-
-<!-- ════ PAGINATION ════ -->
-<div class="home-pagination-wrap" *ngIf="!isLoading && !errorMessage && totalPages > 1" style="display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 2rem; padding: 1rem 0;">
-  <button class="btn btn--outline btn--sm" (click)="prevPage()" [disabled]="currentPage === 1" style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem;">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;"><polyline points="15 18 9 12 15 6"></polyline></svg>
-    {{ 'common.prev' | translate }}
-  </button>
-  
-  <div style="font-size: 0.9rem; font-weight: 500; color: var(--text-secondary);">
-    {{ currentPage }} / {{ totalPages }}
-  </div>
-
-  <button class="btn btn--outline btn--sm" (click)="nextPage()" [disabled]="currentPage === totalPages" style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem;">
-    {{ 'common.next' | translate }}
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;"><polyline points="9 18 15 12 9 6"></polyline></svg>
-  </button>
-</div>
-
-</section>
-
-<!-- ════ MAP TEASER BANNER ════ -->
-<section class="map-teaser-section">
-  <div class="map-teaser-inner">
-    <div class="map-teaser-left">
-      <span class="map-teaser-eyebrow">
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1C4.79 1 3 2.79 3 5c0 2.62 4 8 4 8s4-5.38 4-8c0-2.21-1.79-4-4-4zm0 5.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" fill="currentColor"/></svg>
-        {{ 'home.interactive_location' | translate }}
-      </span>
-      <h2 class="map-teaser-title" [innerHTML]="'home.map_title' | translate"></h2>
-      <p class="map-teaser-desc">{{ 'home.map_desc' | translate }}</p>
-      <div class="map-teaser-pills">
-        <span class="map-teaser-pill">{{ 'home.eyang_pill' | translate }}</span>
-        <span class="map-teaser-pill">{{ 'home.interactive_map_pill' | translate }}</span>
-        <span class="map-teaser-pill">{{ 'home.realtime_filters_pill' | translate }}</span>
-      </div>
-      <a routerLink="/map-search" class="map-teaser-btn">
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 1C6.24 1 4 3.24 4 6c0 3.75 5 11 5 11s5-7.25 5-11c0-2.76-2.24-5-5-5zm0 6.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" fill="currentColor"/></svg>
-        {{ 'home.explore_map' | translate }}
-        <svg class="map-teaser-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none">
-          <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </a>
-    </div>
-    <div class="map-teaser-right">
-      <!-- Decorative mini Eyang map — accurate geography -->
-      <div class="map-teaser-preview">
-        <svg class="map-teaser-svg" viewBox="0 0 340 220" xmlns="http://www.w3.org/2000/svg">
-          <!-- Base terrain -->
-          <rect width="340" height="220" fill="#E8F0E2" rx="16"/>
-
-          <!-- Vegetation patches -->
-          <ellipse cx="280" cy="60"  rx="42" ry="26" fill="#C9DCC0" opacity=".7"/>
-          <ellipse cx="60"  cy="170" rx="36" ry="22" fill="#C9DCC0" opacity=".65"/>
-          <ellipse cx="310" cy="170" rx="30" ry="18" fill="#C9DCC0" opacity=".6"/>
-
-          <!-- ── AUTOROUTE Yaoundé-Douala ──────────────────────────── -->
-          <!-- Diagonal road: comes from bottom-left (Ayène/Nkolbisson side) → top-right (Okola direction) -->
-          <!-- Road body -->
-          <path d="M0,190 Q80,145 160,108 Q230,76 340,28" stroke="#B8B09A" stroke-width="11" fill="none" stroke-linecap="round"/>
-          <!-- Road surface -->
-          <path d="M0,190 Q80,145 160,108 Q230,76 340,28" stroke="#D4CCB6" stroke-width="7"  fill="none" stroke-linecap="round"/>
-          <!-- Centre dashes -->
-          <path d="M0,190 Q80,145 160,108 Q230,76 340,28" stroke="#EDE7CC" stroke-width="1.5" fill="none" stroke-dasharray="14,10" stroke-linecap="round"/>
-
-          <!-- Autoroute label -->
-          <text x="46" y="182" font-size="6.5" fill="#8A7F65" font-weight="600" transform="rotate(-27,46,182)">{{ 'home.autoroute_label' | translate }}</text>
-
-          <!-- ── Secondary roads ────────────────────────────────────── -->
-          <!-- Road heading north from campus toward Eyang / Okola -->
-          <path d="M148,104 V10"  stroke="#C8CBBE" stroke-width="5" fill="none"/>
-          <path d="M148,104 V10"  stroke="#DDE0D6" stroke-width="3" fill="none"/>
-          <!-- East-west road through Eyang -->
-          <path d="M0,68 H340"    stroke="#C8CBBE" stroke-width="3.5" fill="none"/>
-          <path d="M0,68 H340"    stroke="#DDE0D6" stroke-width="2"   fill="none"/>
-          <!-- South road to Ayène -->
-          <path d="M220,120 V220" stroke="#C8CBBE" stroke-width="3"   fill="none"/>
-          <path d="M220,120 V220" stroke="#DDE0D6" stroke-width="1.8" fill="none"/>
-
-          <!-- ── SAINT JEAN INGÉNIEUR campus ───────────────────────── -->
-          <!-- Main campus block (~7 ha → ~70×56 px at this scale) -->
-          <rect x="110" y="108" width="72" height="52" fill="#8BB89A" stroke="#5A8E6E" stroke-width="1.5" rx="5"/>
-          <!-- Campus buildings detail -->
-          <rect x="114" y="113" width="28" height="16" fill="#6EA480" rx="2"/>
-          <rect x="146" y="113" width="32" height="20" fill="#6EA480" rx="2"/>
-          <rect x="114" y="133" width="20" height="14" fill="#6EA480" rx="2"/>
-          <rect x="138" y="133" width="40" height="14" fill="#6EA480" rx="2"/>
-          <!-- Campus label -->
-          <text x="146" y="126" text-anchor="middle" font-size="6.2" font-weight="800" fill="#1A3E28">{{ 'home.saint_jean' | translate }}</text>
-          <text x="146" y="135" text-anchor="middle" font-size="5.8" font-weight="700" fill="#1A3E28">{{ 'home.engineer' | translate }}</text>
-          <!-- Animated campus pin -->
-          <circle cx="146" cy="108" r="13" fill="#1D4ED8" opacity="0.10" class="ping-ring"/>
-          <circle cx="146" cy="108" r="5.5" fill="#1D4ED8"/>
-          <circle cx="146" cy="108" r="2.2" fill="#fff"/>
-
-          <!-- ── EYANG village ──────────────────────────────────────── -->
-          <rect x="116" y="44" width="58" height="20" fill="#B2CEBC" stroke="#7AAA8E" stroke-width="1" rx="3"/>
-          <text x="145" y="58" text-anchor="middle" font-size="7" font-weight="700" fill="#1A4A35">{{ 'home.eyang' | translate }}</text>
-
-          <!-- ── OKOLA direction ────────────────────────────────────── -->
-          <rect x="232" y="10" width="52" height="18" fill="#C5D9BC" stroke="#8AAE8C" stroke-width="0.7" rx="3"/>
-          <text x="258" y="22" text-anchor="middle" font-size="6.5" fill="#2D5A34">→ {{ 'home.okola' | translate }}</text>
-
-          <!-- ── AYÈNE ──────────────────────────────────────────────── -->
-          <rect x="206" y="168" width="44" height="17" fill="#C5D9BC" stroke="#8AAE8C" stroke-width="0.7" rx="3"/>
-          <text x="228" y="180" text-anchor="middle" font-size="6.5" fill="#2D5A34">{{ 'home.ayene' | translate }}</text>
-
-          <!-- ── NKOLBISSON (west, on autoroute) ────────────────────── -->
-          <rect x="4" y="155" width="54" height="17" fill="#C5D9BC" stroke="#8AAE8C" stroke-width="0.7" rx="3"/>
-          <text x="31" y="167" text-anchor="middle" font-size="6" fill="#2D5A34">{{ 'home.nkolbisson' | translate }}</text>
-
-          <!-- ── Price markers (student housing spots) ──────────────── -->
-          <!-- Near campus, NE -->
-          <g style="cursor:pointer">
-            <rect x="200" y="88" width="48" height="20" rx="5" fill="#1F3D20"/>
-            <polygon points="224,110 219,106 229,106" fill="#1F3D20"/>
-            <text x="224" y="102" text-anchor="middle" font-size="8" font-weight="700" fill="#FDFCF9">75k</text>
-          </g>
-          <!-- North of campus -->
-          <g style="cursor:pointer">
-            <rect x="68" y="72" width="52" height="20" rx="5" fill="#1D4ED8"/>
-            <polygon points="94,94 89,90 99,90" fill="#1D4ED8"/>
-            <text x="94" y="86" text-anchor="middle" font-size="8" font-weight="700" fill="#FDFCF9">120k</text>
-          </g>
-          <!-- East side -->
-          <g style="cursor:pointer">
-            <rect x="270" y="118" width="48" height="20" rx="5" fill="#059669"/>
-            <polygon points="294,140 289,136 299,136" fill="#059669"/>
-            <text x="294" y="132" text-anchor="middle" font-size="8" font-weight="700" fill="#FDFCF9">90k</text>
-          </g>
-        </svg>
-
-        <!-- Animated pulse rings (housing locations) -->
-        <div class="map-ping"              style="top:58%;left:43%"></div>
-        <div class="map-ping map-ping--blue" style="top:37%;left:27%"></div>
-        <div class="map-ping map-ping--green" style="top:57%;left:79%"></div>
-        <div class="map-teaser-overlay-badge">
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1C4.79 1 3 2.79 3 5c0 2.62 4 8 4 8s4-5.38 4-8c0-2.21-1.79-4-4-4zm0 5.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" fill="currentColor"/></svg>
-          {{ 'home.view_all_listings' | translate }}
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-<!-- ════ END MAP TEASER ════ -->
-
-<section class="why-section">
-    <div class="why-container">
-        <h2 class="why-title">{{ 'why.title' | translate }}</h2>
-        <p class="why-subtitle">{{ 'why.subtitle' | translate }}</p>
-    <div class="why-grid">
-    <div class="why-card">
-        <div class="why-icon-wrap blue-grad"><lucide-icon [img]="ShieldIcon" class="why-icon"></lucide-icon></div>
-        <h3 class="why-card-title">{{ 'why.certified_title' | translate }}</h3>
-        <p class="why-card-text">{{ 'why.certified_text' | translate }}</p>
-    </div>
-    <div class="why-card">
-        <div class="why-icon-wrap green-grad"><lucide-icon [img]="ZapIcon" class="why-icon"></lucide-icon></div>
-        <h3 class="why-card-title">{{ 'why.booking_title' | translate }}</h3>
-        <p class="why-card-text">{{ 'why.booking_text' | translate }}</p>
-    </div>
-    <div class="why-card">
-        <div class="why-icon-wrap orange-grad"><lucide-icon [img]="MapPinIcon" class="why-icon"></lucide-icon></div>
-        <h3 class="why-card-title">{{ 'why.location_title' | translate }}</h3>
-        <p class="why-card-text">{{ 'why.location_text' | translate }}</p>
-    </div>
-    <div class="why-card">
-        <div class="why-icon-wrap purple-grad"><lucide-icon [img]="StarIcon" class="why-icon"></lucide-icon></div>
-        <h3 class="why-card-title">{{ 'why.reviews_title' | translate }}</h3>
-        <p class="why-card-text">{{ 'why.reviews_text' | translate }}</p>
-    </div>
-    <div class="why-card">
-        <div class="why-icon-wrap teal-grad"><lucide-icon [img]="LockIcon" class="why-icon"></lucide-icon></div>
-        <h3 class="why-card-title">{{ 'why.secure_title' | translate }}</h3>
-        <p class="why-card-text">{{ 'why.secure_text' | translate }}</p>
-    </div>
-    <div class="why-card">
-        <div class="why-icon-wrap pink-grad"><lucide-icon [img]="MessageSquareIcon" class="why-icon"></lucide-icon></div>
-        <h3 class="why-card-title">{{ 'why.support_title' | translate }}</h3>
-        <p class="why-card-text">{{ 'why.support_text' | translate }}</p>
-    </div>
-    </div>
-    </div>
-</section>
-
-<!-- ════ STATS ════ -->
-<section class="stats-banner">
-    <div class="stats-container">
-        <!-- 1. Hostels / Logements -->
-        <div class="stat-item">
-            <span class="stat-number">
-                <ng-container *ngIf="!statsLoading">{{ platformStats.estates }}</ng-container>
-                <span *ngIf="statsLoading">…</span>
-            </span>
-            <span class="stat-label">{{ 'stats.housings' | translate }}</span>
-        </div>
-        <div class="stat-divider"></div>
-
-        <!-- 2. Remarks (Avis) -->
-        <div class="stat-item">
-            <span class="stat-number">
-                <ng-container *ngIf="!statsLoading">{{ platformStats.reviews }}</ng-container>
-                <span *ngIf="statsLoading">…</span>
-            </span>
-            <span class="stat-label">{{ 'stats.reviews' | translate }}</span>
-        </div>
-        <div class="stat-divider"></div>
-
-        <!-- 3. Reservation made -->
-        <div class="stat-item">
-            <span class="stat-number">
-                <ng-container *ngIf="!statsLoading">{{ platformStats.orders }}</ng-container>
-                <span *ngIf="statsLoading">…</span>
-            </span>
-            <span class="stat-label">{{ 'stats.reservations' | translate }}</span>
-        </div>
-        <div class="stat-divider"></div>
-
-        <!-- 4. User registered -->
-        <div class="stat-item">
-            <span class="stat-number">
-                <ng-container *ngIf="!statsLoading">{{ platformStats.users }}</ng-container>
-                <span *ngIf="statsLoading">…</span>
-            </span>
-            <span class="stat-label">{{ 'stats.users' | translate }}</span>
-        </div>
-    </div>
-</section>
-
-<!-- ════ TESTIMONIALS ════ -->
-<section class="testimonials-section">
-    <div class="testimonials-container">
-        <h2 class="why-title">{{ 'testimonials.title' | translate }}</h2>
-        <p class="why-subtitle">{{ 'testimonials.subtitle' | translate }}</p>
-    <div class="testimonials-grid">
-    <div class="testimonial-card">
-        <div class="testimonial-stars"><span *ngFor="let s of [1,2,3,4,5]">⭐</span></div>
-        <p class="testimonial-text">{{ 'testimonials.t1_text' | translate }}</p>
-        <div class="testimonial-author">
-            <div class="author-avatar">AK</div>
-            <div>
-                <div class="author-name">{{ 'testimonials.t1_name' | translate }}</div>
-                <div class="author-role">{{ 'testimonials.t1_role' | translate }}</div>
+                    <!-- Animated pulse rings (housing locations) -->
+                    <div class="map-ping" style="top:58%;left:43%"></div>
+                    <div class="map-ping map-ping--blue" style="top:37%;left:27%"></div>
+                    <div class="map-ping map-ping--green" style="top:57%;left:79%"></div>
+                    <div class="map-teaser-overlay-badge">
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                            <path
+                                d="M7 1C4.79 1 3 2.79 3 5c0 2.62 4 8 4 8s4-5.38 4-8c0-2.21-1.79-4-4-4zm0 5.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"
+                                fill="currentColor" />
+                        </svg>
+                        {{ 'home.view_all_listings' | translate }}
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
-    <div class="testimonial-card featured">
-        <div class="testimonial-stars"><span *ngFor="let s of [1,2,3,4,5]">⭐</span></div>
-        <p class="testimonial-text">{{ 'testimonials.t2_text' | translate }}</p>
-        <div class="testimonial-author">
-            <div class="author-avatar green-av">CM</div>
-            <div>
-                <div class="author-name">{{ 'testimonials.t2_name' | translate }}</div>
-                <div class="author-role">{{ 'testimonials.t2_role' | translate }}</div>
+    </section>
+    <!-- ════ END MAP TEASER ════ -->
+
+    <section class="why-section">
+        <div class="why-container">
+            <h2 class="why-title">{{ 'why.title' | translate }}</h2>
+            <p class="why-subtitle">{{ 'why.subtitle' | translate }}</p>
+            <div class="why-grid">
+                <div class="why-card">
+                    <div class="why-icon-wrap blue-grad"><lucide-icon [img]="ShieldIcon" class="why-icon"></lucide-icon>
+                    </div>
+                    <h3 class="why-card-title">{{ 'why.certified_title' | translate }}</h3>
+                    <p class="why-card-text">{{ 'why.certified_text' | translate }}</p>
+                </div>
+                <div class="why-card">
+                    <div class="why-icon-wrap green-grad"><lucide-icon [img]="ZapIcon" class="why-icon"></lucide-icon>
+                    </div>
+                    <h3 class="why-card-title">{{ 'why.booking_title' | translate }}</h3>
+                    <p class="why-card-text">{{ 'why.booking_text' | translate }}</p>
+                </div>
+                <div class="why-card">
+                    <div class="why-icon-wrap orange-grad"><lucide-icon [img]="MapPinIcon"
+                            class="why-icon"></lucide-icon></div>
+                    <h3 class="why-card-title">{{ 'why.location_title' | translate }}</h3>
+                    <p class="why-card-text">{{ 'why.location_text' | translate }}</p>
+                </div>
+                <div class="why-card">
+                    <div class="why-icon-wrap purple-grad"><lucide-icon [img]="StarIcon" class="why-icon"></lucide-icon>
+                    </div>
+                    <h3 class="why-card-title">{{ 'why.reviews_title' | translate }}</h3>
+                    <p class="why-card-text">{{ 'why.reviews_text' | translate }}</p>
+                </div>
+                <div class="why-card">
+                    <div class="why-icon-wrap teal-grad"><lucide-icon [img]="LockIcon" class="why-icon"></lucide-icon>
+                    </div>
+                    <h3 class="why-card-title">{{ 'why.secure_title' | translate }}</h3>
+                    <p class="why-card-text">{{ 'why.secure_text' | translate }}</p>
+                </div>
+                <div class="why-card">
+                    <div class="why-icon-wrap pink-grad"><lucide-icon [img]="MessageSquareIcon"
+                            class="why-icon"></lucide-icon></div>
+                    <h3 class="why-card-title">{{ 'why.support_title' | translate }}</h3>
+                    <p class="why-card-text">{{ 'why.support_text' | translate }}</p>
+                </div>
             </div>
         </div>
-    </div>
-    <div class="testimonial-card">
-        <div class="testimonial-stars"><span *ngFor="let s of [1,2,3,4,5]">⭐</span></div>
-        <p class="testimonial-text">{{ 'testimonials.t3_text' | translate }}</p>
-        <div class="testimonial-author">
-            <div class="author-avatar orange-av">BN</div>
-            <div>
-                <div class="author-name">{{ 'testimonials.t3_name' | translate }}</div>
-                <div class="author-role">{{ 'testimonials.t3_role' | translate }}</div>
+    </section>
+
+    <!-- ════ STATS ════ -->
+    <section class="stats-banner">
+        <div class="stats-container">
+            <!-- 1. Hostels / Logements -->
+            <div class="stat-item">
+                <span class="stat-number">
+                    <ng-container *ngIf="!statsLoading">{{ platformStats.estates }}</ng-container>
+                    <span *ngIf="statsLoading">…</span>
+                </span>
+                <span class="stat-label">{{ 'stats.housings' | translate }}</span>
+            </div>
+            <div class="stat-divider"></div>
+
+            <!-- 2. Remarks (Avis) -->
+            <div class="stat-item">
+                <span class="stat-number">
+                    <ng-container *ngIf="!statsLoading">{{ platformStats.reviews }}</ng-container>
+                    <span *ngIf="statsLoading">…</span>
+                </span>
+                <span class="stat-label">{{ 'stats.reviews' | translate }}</span>
+            </div>
+            <div class="stat-divider"></div>
+
+            <!-- 3. Reservation made -->
+            <div class="stat-item">
+                <span class="stat-number">
+                    <ng-container *ngIf="!statsLoading">{{ platformStats.orders }}</ng-container>
+                    <span *ngIf="statsLoading">…</span>
+                </span>
+                <span class="stat-label">{{ 'stats.reservations' | translate }}</span>
+            </div>
+            <div class="stat-divider"></div>
+
+            <!-- 4. User registered -->
+            <div class="stat-item">
+                <span class="stat-number">
+                    <ng-container *ngIf="!statsLoading">{{ platformStats.users }}</ng-container>
+                    <span *ngIf="statsLoading">…</span>
+                </span>
+                <span class="stat-label">{{ 'stats.users' | translate }}</span>
             </div>
         </div>
-    </div>
-    </div>
-    </div>
-</section>
+    </section>
 
-<!-- ════ FAQ ════ -->
-<section class="faq-section">
-    <div class="faq-container">
-        <h2 class="why-title">{{ 'faq.title' | translate }}</h2>
-        <p class="why-subtitle">{{ 'faq.subtitle' | translate }}</p>
-    <div class="faq-cards-grid">
-    <div class="faq-card" *ngFor="let faq of faqs; let i=index" (click)="toggleFaq(i)" [class.open]="faq.open" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
-        <div class="faq-card-header">
-            <div class="faq-card-icon"><span>?</span></div>
-            <span class="faq-card-question">{{ faq.question }}</span>
-            <span class="faq-toggle-icon" [class.open]="faq.open">+</span>
+    <!-- ════ TESTIMONIALS ════ -->
+    <section class="testimonials-section">
+        <div class="testimonials-container">
+            <h2 class="why-title">{{ 'testimonials.title' | translate }}</h2>
+            <p class="why-subtitle">{{ 'testimonials.subtitle' | translate }}</p>
+            <div class="testimonials-grid">
+                <div class="testimonial-card">
+                    <div class="testimonial-stars"><span *ngFor="let s of [1,2,3,4,5]">⭐</span></div>
+                    <p class="testimonial-text">{{ 'testimonials.t1_text' | translate }}</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar">AK</div>
+                        <div>
+                            <div class="author-name">{{ 'testimonials.t1_name' | translate }}</div>
+                            <div class="author-role">{{ 'testimonials.t1_role' | translate }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card featured">
+                    <div class="testimonial-stars"><span *ngFor="let s of [1,2,3,4,5]">⭐</span></div>
+                    <p class="testimonial-text">{{ 'testimonials.t2_text' | translate }}</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar green-av">CM</div>
+                        <div>
+                            <div class="author-name">{{ 'testimonials.t2_name' | translate }}</div>
+                            <div class="author-role">{{ 'testimonials.t2_role' | translate }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card">
+                    <div class="testimonial-stars"><span *ngFor="let s of [1,2,3,4,5]">⭐</span></div>
+                    <p class="testimonial-text">{{ 'testimonials.t3_text' | translate }}</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar orange-av">BN</div>
+                        <div>
+                            <div class="author-name">{{ 'testimonials.t3_name' | translate }}</div>
+                            <div class="author-role">{{ 'testimonials.t3_role' | translate }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="faq-card-answer" [class.visible]="faq.open">
-            <p>{{ faq.answer }}</p>
-        </div>
-    </div>
-    </div>
-    </div>
-</section>
+    </section>
 
-<!-- ════ CTA ════ -->
-<section class="cta-section">
-    <div class="cta-bg"></div>
-    <div class="cta-content">
-        <h2 class="cta-title">{{ 'cta.title' | translate }}</h2>
-        <p class="cta-subtitle">{{ 'cta.subtitle' | translate }}</p>
-        <div class="cta-buttons">
-            <a routerLink="/contact" class="cta-btn-primary">
-                <lucide-icon [img]="MessageSquareIcon" class="btn-icon"></lucide-icon>
-                {{ 'cta.contact_btn' | translate }}
-            </a>
-            <button class="cta-btn-outline" (click)="scrollToListings()">{{ 'cta.listings_btn' | translate }}</button>
+    <!-- ════ FAQ ════ -->
+    <section class="faq-section">
+        <div class="faq-container">
+            <h2 class="why-title">{{ 'faq.title' | translate }}</h2>
+            <p class="why-subtitle">{{ 'faq.subtitle' | translate }}</p>
+            <div class="faq-cards-grid">
+                <div class="faq-card" *ngFor="let faq of faqs; let i=index" (click)="toggleFaq(i)"
+                    [class.open]="faq.open" role="button" tabindex="0"
+                    (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
+                    <div class="faq-card-header">
+                        <div class="faq-card-icon"><span>?</span></div>
+                        <span class="faq-card-question">{{ faq.question }}</span>
+                        <span class="faq-toggle-icon" [class.open]="faq.open">+</span>
+                    </div>
+                    <div class="faq-card-answer" [class.visible]="faq.open">
+                        <p>{{ faq.answer }}</p>
+                    </div>
+                </div>
+            </div>
         </div>
-    </div>
-</section>
+    </section>
+
+    <!-- ════ CTA ════ -->
+    <section class="cta-section">
+        <div class="cta-bg"></div>
+        <div class="cta-content">
+            <h2 class="cta-title">{{ 'cta.title' | translate }}</h2>
+            <p class="cta-subtitle">{{ 'cta.subtitle' | translate }}</p>
+            <div class="cta-buttons">
+                <a routerLink="/contact" class="cta-btn-primary">
+                    <lucide-icon [img]="MessageSquareIcon" class="btn-icon"></lucide-icon>
+                    {{ 'cta.contact_btn' | translate }}
+                </a>
+                <button class="cta-btn-outline" (click)="scrollToListings()">{{ 'cta.listings_btn' | translate
+                    }}</button>
+            </div>
+        </div>
+    </section>
 
 
 </div><!-- end .home-container -->
 
 <!-- ════ ADVANCED FILTER DRAWER ════ -->
-<div class="adv-drawer-backdrop" *ngIf="showAdvanced" (click)="closeAdvanced()" [attr.aria-label]="'common.close' | translate"></div>
+<div class="adv-drawer-backdrop" *ngIf="showAdvanced" (click)="closeAdvanced()"
+    [attr.aria-label]="'common.close' | translate"></div>
 <div class="adv-drawer" [class.adv-drawer-open]="showAdvanced">
     <div class="adv-drawer-header">
         <h3 class="adv-drawer-title">
@@ -617,14 +715,16 @@
         <div class="adv-section">
             <label class="adv-label">{{ 'filters.room_type' | translate }}</label>
             <div class="adv-chip-group">
-                <button class="adv-chip" [class.adv-chip-on]="filterRoomSize===''" (click)="filterRoomSize=''">{{ 'filters.all_types' | translate }}</button>
+                <button class="adv-chip" [class.adv-chip-on]="filterRoomSize===''" (click)="filterRoomSize=''">{{
+                    'filters.all_types' | translate }}</button>
                 <button class="adv-chip" [class.adv-chip-on]="filterRoomSize==='3'"
                     (click)="filterRoomSize=filterRoomSize==='3'?'':'3'">
                     <lucide-icon [img]="BedIcon" class="chip-icon"></lucide-icon> {{ 'detail.single' | translate }}
                 </button>
                 <button class="adv-chip" [class.adv-chip-on]="filterRoomSize==='1'"
                     (click)="filterRoomSize=filterRoomSize==='1'?'':'1'">
-                    <lucide-icon [img]="BedDoubleIcon" class="chip-icon"></lucide-icon> {{ 'detail.double' | translate }}
+                    <lucide-icon [img]="BedDoubleIcon" class="chip-icon"></lucide-icon> {{ 'detail.double' | translate
+                    }}
                 </button>
                 <button class="adv-chip" [class.adv-chip-on]="filterRoomSize==='2'"
                     (click)="filterRoomSize=filterRoomSize==='2'?'':'2'">
@@ -636,39 +736,52 @@
             <label class="adv-label">{{ 'filters.equipment' | translate }}</label>
             <div class="adv-equip-grid">
                 <button class="adv-equip-btn" [class.adv-equip-on]="filterWifi" (click)="filterWifi=!filterWifi">
-                    <lucide-icon [img]="WifiIcon" class="equip-icon orange"></lucide-icon><span>{{ 'filters.wifi_label' | translate }}</span>
+                    <lucide-icon [img]="WifiIcon" class="equip-icon orange"></lucide-icon><span>{{ 'filters.wifi_label'
+                        | translate }}</span>
                     <lucide-icon [img]="CheckIcon" class="equip-check" *ngIf="filterWifi"></lucide-icon>
                 </button>
-                <button class="adv-equip-btn" [class.adv-equip-on]="filterGenerator" (click)="filterGenerator=!filterGenerator">
-                    <lucide-icon [img]="ZapIcon" class="equip-icon yellow"></lucide-icon><span>{{ 'filters.generator' | translate }}</span>
+                <button class="adv-equip-btn" [class.adv-equip-on]="filterGenerator"
+                    (click)="filterGenerator=!filterGenerator">
+                    <lucide-icon [img]="ZapIcon" class="equip-icon yellow"></lucide-icon><span>{{ 'filters.generator' |
+                        translate }}</span>
                     <lucide-icon [img]="CheckIcon" class="equip-check" *ngIf="filterGenerator"></lucide-icon>
                 </button>
                 <button class="adv-equip-btn" [class.adv-equip-on]="filterForage" (click)="filterForage=!filterForage">
-                    <lucide-icon [img]="DropletsIcon" class="equip-icon blue"></lucide-icon><span>{{ 'filters.water' | translate }}</span>
+                    <lucide-icon [img]="DropletsIcon" class="equip-icon blue"></lucide-icon><span>{{ 'filters.water' |
+                        translate }}</span>
                     <lucide-icon [img]="CheckIcon" class="equip-check" *ngIf="filterForage"></lucide-icon>
                 </button>
-                <button class="adv-equip-btn" [class.adv-equip-on]="filterRestaurant" (click)="filterRestaurant=!filterRestaurant">
-                    <lucide-icon [img]="CoffeeIcon" class="equip-icon brown"></lucide-icon><span>{{ 'filters.restaurant' | translate }}</span>
+                <button class="adv-equip-btn" [class.adv-equip-on]="filterRestaurant"
+                    (click)="filterRestaurant=!filterRestaurant">
+                    <lucide-icon [img]="CoffeeIcon" class="equip-icon brown"></lucide-icon><span>{{ 'filters.restaurant'
+                        | translate }}</span>
                     <lucide-icon [img]="CheckIcon" class="equip-check" *ngIf="filterRestaurant"></lucide-icon>
                 </button>
                 <button class="adv-equip-btn" [class.adv-equip-on]="filterTv" (click)="filterTv=!filterTv">
-                    <lucide-icon [img]="TvIcon" class="equip-icon purple"></lucide-icon><span>{{ 'filters.tv_label' | translate }}</span>
+                    <lucide-icon [img]="TvIcon" class="equip-icon purple"></lucide-icon><span>{{ 'filters.tv_label' |
+                        translate }}</span>
                     <lucide-icon [img]="CheckIcon" class="equip-check" *ngIf="filterTv"></lucide-icon>
                 </button>
                 <button class="adv-equip-btn" [class.adv-equip-on]="filterFridge" (click)="filterFridge=!filterFridge">
-                    <lucide-icon [img]="FridgeIcon" class="equip-icon teal"></lucide-icon><span>{{ 'filters.fridge_label' | translate }}</span>
+                    <lucide-icon [img]="FridgeIcon" class="equip-icon teal"></lucide-icon><span>{{
+                        'filters.fridge_label' | translate }}</span>
                     <lucide-icon [img]="CheckIcon" class="equip-check" *ngIf="filterFridge"></lucide-icon>
                 </button>
                 <button class="adv-equip-btn" [class.adv-equip-on]="filterCctv" (click)="filterCctv=!filterCctv">
-                    <lucide-icon [img]="VideoIcon" class="equip-icon slate"></lucide-icon><span>{{ 'admin.cctv' | translate }}</span>
+                    <lucide-icon [img]="VideoIcon" class="equip-icon slate"></lucide-icon><span>{{ 'admin.cctv' |
+                        translate }}</span>
                     <lucide-icon [img]="CheckIcon" class="equip-check" *ngIf="filterCctv"></lucide-icon>
                 </button>
-                <button class="adv-equip-btn" [class.adv-equip-on]="filterCleaning" (click)="filterCleaning=!filterCleaning">
-                    <lucide-icon [img]="SparklesIcon" class="equip-icon sky"></lucide-icon><span>{{ 'admin.cleaning' | translate }}</span>
+                <button class="adv-equip-btn" [class.adv-equip-on]="filterCleaning"
+                    (click)="filterCleaning=!filterCleaning">
+                    <lucide-icon [img]="SparklesIcon" class="equip-icon sky"></lucide-icon><span>{{ 'admin.cleaning' |
+                        translate }}</span>
                     <lucide-icon [img]="CheckIcon" class="equip-check" *ngIf="filterCleaning"></lucide-icon>
                 </button>
-                <button class="adv-equip-btn" [class.adv-equip-on]="filterPlayground" (click)="filterPlayground=!filterPlayground">
-                    <lucide-icon [img]="Gamepad2Icon" class="equip-icon rose"></lucide-icon><span>{{ 'admin.playground' | translate }}</span>
+                <button class="adv-equip-btn" [class.adv-equip-on]="filterPlayground"
+                    (click)="filterPlayground=!filterPlayground">
+                    <lucide-icon [img]="Gamepad2Icon" class="equip-icon rose"></lucide-icon><span>{{ 'admin.playground'
+                        | translate }}</span>
                     <lucide-icon [img]="CheckIcon" class="equip-check" *ngIf="filterPlayground"></lucide-icon>
                 </button>
             </div>
@@ -676,10 +789,14 @@
         <div class="adv-section">
             <label class="adv-label">{{ 'filters.budget' | translate }}</label>
             <div class="adv-price-presets">
-                <button class="adv-chip" [class.adv-chip-on]="filterMaxPrice===50000" (click)="setMaxPrice(50000)">≤ 50 000</button>
-                <button class="adv-chip" [class.adv-chip-on]="filterMaxPrice===100000" (click)="setMaxPrice(100000)">≤ 100 000</button>
-                <button class="adv-chip" [class.adv-chip-on]="filterMaxPrice===200000" (click)="setMaxPrice(200000)">≤ 200 000</button>
-                <button class="adv-chip" [class.adv-chip-on]="filterMaxPrice===500000" (click)="setMaxPrice(500000)">≤ 500 000</button>
+                <button class="adv-chip" [class.adv-chip-on]="filterMaxPrice===50000" (click)="setMaxPrice(50000)">≤ 50
+                    000</button>
+                <button class="adv-chip" [class.adv-chip-on]="filterMaxPrice===100000" (click)="setMaxPrice(100000)">≤
+                    100 000</button>
+                <button class="adv-chip" [class.adv-chip-on]="filterMaxPrice===200000" (click)="setMaxPrice(200000)">≤
+                    200 000</button>
+                <button class="adv-chip" [class.adv-chip-on]="filterMaxPrice===500000" (click)="setMaxPrice(500000)">≤
+                    500 000</button>
             </div>
             <div class="adv-price-inputs">
                 <div class="adv-input-wrap">
@@ -689,20 +806,26 @@
                 <span class="adv-price-sep">–</span>
                 <div class="adv-input-wrap">
                     <label class="adv-input-label">Max</label>
-                    <input class="adv-input" type="number" [placeholder]="'filters.unlimited' | translate" [(ngModel)]="filterMaxPrice" min="0">
+                    <input class="adv-input" type="number" [placeholder]="'filters.unlimited' | translate"
+                        [(ngModel)]="filterMaxPrice" min="0">
                 </div>
             </div>
         </div>
         <div class="adv-section">
             <label class="adv-label">{{ 'filters.distance' | translate }}</label>
             <div class="adv-chip-group">
-                <button class="adv-chip" [class.adv-chip-on]="filterMaxDist===200" (click)="filterMaxDist=filterMaxDist===200?null:200">≤ 200 m</button>
-                <button class="adv-chip" [class.adv-chip-on]="filterMaxDist===500" (click)="filterMaxDist=filterMaxDist===500?null:500">≤ 500 m</button>
-                <button class="adv-chip" [class.adv-chip-on]="filterMaxDist===1000" (click)="filterMaxDist=filterMaxDist===1000?null:1000">≤ 1 km</button>
-                <button class="adv-chip" [class.adv-chip-on]="filterMaxDist===2000" (click)="filterMaxDist=filterMaxDist===2000?null:2000">≤ 2 km</button>
+                <button class="adv-chip" [class.adv-chip-on]="filterMaxDist===200"
+                    (click)="filterMaxDist=filterMaxDist===200?null:200">≤ 200 m</button>
+                <button class="adv-chip" [class.adv-chip-on]="filterMaxDist===500"
+                    (click)="filterMaxDist=filterMaxDist===500?null:500">≤ 500 m</button>
+                <button class="adv-chip" [class.adv-chip-on]="filterMaxDist===1000"
+                    (click)="filterMaxDist=filterMaxDist===1000?null:1000">≤ 1 km</button>
+                <button class="adv-chip" [class.adv-chip-on]="filterMaxDist===2000"
+                    (click)="filterMaxDist=filterMaxDist===2000?null:2000">≤ 2 km</button>
             </div>
             <div class="adv-input-wrap mt-3">
-                <input class="adv-input" type="number" [placeholder]="'filters.distance' | translate" [(ngModel)]="filterMaxDist" min="0">
+                <input class="adv-input" type="number" [placeholder]="'filters.distance' | translate"
+                    [(ngModel)]="filterMaxDist" min="0">
             </div>
         </div>
         <div class="adv-section">
@@ -717,8 +840,8 @@
         </button>
         <button class="adv-btn-apply" (click)="applyFiltersAndClose()">
             <lucide-icon [img]="SearchIcon" class="btn-icon-sm"></lucide-icon>
-            {{ 'filters.apply' | translate }} ({{ activeFilterCount }} {{ 'filters.filters' | translate | lowercase }}{{ activeFilterCount !== 1 ? 's' : '' }})
+            {{ 'filters.apply' | translate }} ({{ activeFilterCount }} {{ 'filters.filters' | translate | lowercase }}{{
+            activeFilterCount !== 1 ? 's' : '' }})
         </button>
     </div>
 </div>
-

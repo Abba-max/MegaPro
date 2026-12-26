@@ -77,6 +77,21 @@ export class HomeComponent implements OnInit, OnDestroy {
   recommendedEstates: RecommendedEstate[] = [];
   recQuery = '';
   isSearchingRecs = false;
+  readonly recQuickPresets = [
+    { label: '≤ 60 000 FCFA · Groupe', query: '60000 max avec groupe' },
+    { label: '≤ 5 min du campus', query: '5 min du campus' },
+    { label: 'Studio · Wi-Fi', query: 'studio wifi' },
+  ];
+
+  applyRecPreset(q: string): void {
+    this.recQuery = q;
+    this.loadRecommendations(q);
+  }
+
+  clearRecQuery(): void {
+    this.recQuery = '';
+    this.loadRecommendations('');
+  }
   
   isLoading    = true;
   errorMessage = '';

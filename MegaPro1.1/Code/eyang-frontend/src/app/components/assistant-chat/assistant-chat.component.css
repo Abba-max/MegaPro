@@ -241,3 +241,16 @@
 .ico-15 { width: 15px; height: 15px; }
 .ico-16 { width: 16px; height: 16px; }
 .ico-18 { width: 18px; height: 18px; }
+
+.ac-rec-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #E2E8F0;
+}
+.ac-rec-info {
+  flex: 1;
+  min-width: 0;
+}
