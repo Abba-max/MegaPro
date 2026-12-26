@@ -1,0 +1,47 @@
+<app-header [isPublic]="true"></app-header>
+
+<div class="faq-page">
+  <div class="faq-page-inner">
+    <div class="faq-hero">
+      <h1 class="faq-page-title">{{ 'faq.title' | translate }}</h1>
+      <p class="faq-page-sub">{{ 'faq.subtitle' | translate }}</p>
+    </div>
+
+    <div class="faq-list">
+      <div
+        class="faq-item-card"
+        *ngFor="let faq of faqs; let i = index"
+        [class.open]="faq.open"
+        (click)="toggleFaq(i)"
+        role="button"
+        tabindex="0"
+        (keydown.enter)="toggleFaq(i)"
+      >
+        <div class="faq-q-row">
+          <span class="faq-q-text">{{ faq.question }}</span>
+          <span class="faq-q-toggle">{{ faq.open ? '−' : '+' }}</span>
+        </div>
+        <div class="faq-a-box" *ngIf="faq.open">
+          <p>{{ faq.answer }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="faq-cta-card">
+      <div>
+        <h2>{{ 'cta.title' | translate }}</h2>
+        <p>{{ 'cta.subtitle' | translate }}</p>
+      </div>
+      <div class="faq-cta-actions">
+        <a routerLink="/contact" class="faq-btn-primary">
+          <lucide-icon [img]="MessageIcon" class="ico-16"></lucide-icon>
+          <span>{{ 'cta.contact_btn' | translate }}</span>
+        </a>
+        <a routerLink="/" class="faq-btn-ghost">
+          <span>{{ 'cta.listings_btn' | translate }}</span>
+          <lucide-icon [img]="ArrowIcon" class="ico-16"></lucide-icon>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

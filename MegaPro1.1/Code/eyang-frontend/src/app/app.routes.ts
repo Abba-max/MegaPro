@@ -40,6 +40,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/housing-detail/housing-detail.component').then(c => c.HousingDetailComponent)
       },
       {
+        path: 'faq',
+        loadComponent: () => import('./pages/faq/faq.component').then(c => c.FaqComponent)
+      },
+      {
         path: 'messages',
         loadComponent: () => import('./pages/messages/messages.component').then(c => c.MessagesComponent)
       },

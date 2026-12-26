@@ -2133,3 +2133,57 @@
 :root[data-theme="dark"] .sp-step-desc {
   color: #94A3B8 !important;
 }
+
+/* ── Upgraded Studapart Crescent Halo Framing ─────────────────────────────── */
+.sp-section {
+  overflow: hidden;
+  padding: 4.5rem 1.5rem;
+}
+.sp-container {
+  gap: 3.5rem;
+}
+.sp-circle-frame {
+  position: relative;
+  width: 450px;
+  height: 450px;
+  max-width: 100%;
+  border-radius: 999px;
+  padding: 0;
+  overflow: visible;
+}
+.sp-frame-blue::before {
+  content: '';
+  position: absolute;
+  inset: -18px -18px 0 -36px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #4F46E5 0%, #9333EA 50%, #EC4899 100%);
+  z-index: 0;
+}
+.sp-frame-teal::before {
+  content: '';
+  position: absolute;
+  inset: -18px -18px 0 -36px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0D9488 0%, #10B981 55%, #34D399 100%);
+  z-index: 0;
+}
+.sp-circle-frame img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  border-radius: 999px;
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.16);
+}
+@media (max-width: 860px) {
+  .sp-circle-frame {
+    width: 300px;
+    height: 300px;
+  }
+  .sp-frame-blue::before,
+  .sp-frame-teal::before {
+    inset: -10px -10px 0 -16px;
+  }
+}

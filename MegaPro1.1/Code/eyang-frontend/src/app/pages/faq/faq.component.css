@@ -1,0 +1,138 @@
+.faq-page {
+  min-height: calc(100vh - 68px);
+  background: var(--bg-main, #F8FAFC);
+  padding: 3rem 1.25rem 4rem;
+}
+
+.faq-page-inner {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.faq-hero {
+  text-align: center;
+  margin-bottom: 2.25rem;
+}
+
+.faq-page-title {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--dark, #0F172A);
+  margin: 0 0 0.5rem;
+}
+
+.faq-page-sub {
+  font-size: 1rem;
+  color: var(--text-muted, #64748B);
+  margin: 0;
+}
+
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.faq-item-card {
+  background: var(--card-bg, #FFFFFF);
+  border: 1px solid var(--border, #E2E8F0);
+  border-radius: 14px;
+  padding: 1.1rem 1.25rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.faq-item-card:hover,
+.faq-item-card.open {
+  border-color: #2563EB;
+}
+
+.faq-q-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.faq-q-text {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--dark, #0F172A);
+}
+
+.faq-q-toggle {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #64748B;
+  flex-shrink: 0;
+}
+
+.faq-a-box {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border, #E2E8F0);
+}
+
+.faq-a-box p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--text-muted, #475569);
+}
+
+.faq-cta-card {
+  margin-top: 2.5rem;
+  background: #0F172A;
+  color: #FFFFFF;
+  border-radius: 16px;
+  padding: 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.faq-cta-card h2 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #FFFFFF !important;
+  margin: 0 0 0.35rem;
+}
+
+.faq-cta-card p {
+  font-size: 0.88rem;
+  color: #CBD5E1;
+  margin: 0;
+}
+
+.faq-cta-actions {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.faq-btn-primary,
+.faq-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1.15rem;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.faq-btn-primary {
+  background: #FFFFFF;
+  color: #0F172A;
+}
+
+.faq-btn-ghost {
+  background: transparent;
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.ico-16 { width: 16px; height: 16px; }

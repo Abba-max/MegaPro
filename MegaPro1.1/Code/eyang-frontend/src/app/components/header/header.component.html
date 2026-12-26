@@ -13,7 +13,7 @@
       <a class="nav-link" (click)="scrollTo('why')">
         <span>{{ 'nav.why' | translate }}</span>
       </a>
-      <a class="nav-link" (click)="scrollTo('faq')">
+      <a class="nav-link" routerLink="/faq" routerLinkActive="active">
         <span>{{ 'nav.faq' | translate }}</span>
       </a>
       <a class="nav-link" routerLink="/contact" routerLinkActive="active">
@@ -218,7 +218,7 @@
           <span class="mobile-nav-link-icon"></span>
           {{ 'nav.why' | translate }}
         </a>
-        <a class="mobile-nav-link" (click)="scrollTo('faq'); closeMobileMenu()">
+        <a class="mobile-nav-link" routerLink="/faq" (click)="closeMobileMenu()">
           <span class="mobile-nav-link-icon"></span>
           {{ 'nav.faq' | translate }}
         </a>

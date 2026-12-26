@@ -1,4 +1,4 @@
-﻿<div class="home-container fade-in">
+<div class="home-container fade-in">
     <!-- ════ TOAST ════ -->
     <div class="toast-container">
         <div *ngFor="let t of toasts" class="toast" [class]="'toast-' + t.type" (click)="dismissToast(t.id)"
@@ -364,7 +364,7 @@
         <div class="sp-container">
             <div class="sp-media">
                 <div class="sp-circle-frame sp-frame-blue">
-                    <img src="/assets/images/student-campus.jpg" alt="Étudiant Eyang Estate" loading="lazy" />
+                    <img src="/assets/images/student-renting.jpg" alt="Étudiant Eyang Estate" loading="lazy" />
                 </div>
             </div>
             <div class="sp-content">
@@ -708,45 +708,6 @@
             </div>
         </div>
     </section>
-
-    <!-- ════ FAQ ════ -->
-    <section class="faq-section">
-        <div class="faq-container">
-            <h2 class="why-title">{{ 'faq.title' | translate }}</h2>
-            <p class="why-subtitle">{{ 'faq.subtitle' | translate }}</p>
-            <div class="faq-cards-grid">
-                <div class="faq-card" *ngFor="let faq of faqs; let i=index" (click)="toggleFaq(i)"
-                    [class.open]="faq.open" role="button" tabindex="0"
-                    (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
-                    <div class="faq-card-header">
-                        <span class="faq-card-question">{{ faq.question }}</span>
-                        <span class="faq-toggle-icon" [class.open]="faq.open">+</span>
-                    </div>
-                    <div class="faq-card-answer" [class.visible]="faq.open">
-                        <p>{{ faq.answer }}</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ════ CTA ════ -->
-    <section class="cta-section">
-        <div class="cta-bg"></div>
-        <div class="cta-content">
-            <h2 class="cta-title">{{ 'cta.title' | translate }}</h2>
-            <p class="cta-subtitle">{{ 'cta.subtitle' | translate }}</p>
-            <div class="cta-buttons">
-                <a routerLink="/contact" class="cta-btn-primary">
-                    <lucide-icon [img]="MessageSquareIcon" class="btn-icon"></lucide-icon>
-                    {{ 'cta.contact_btn' | translate }}
-                </a>
-                <button class="cta-btn-outline" (click)="scrollToListings()">{{ 'cta.listings_btn' | translate
-                    }}</button>
-            </div>
-        </div>
-    </section>
-
 
 </div><!-- end .home-container -->
 
