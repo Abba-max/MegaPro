@@ -1,4 +1,4 @@
-<div class="home-container fade-in">
+﻿<div class="home-container fade-in">
     <!-- ════ TOAST ════ -->
     <div class="toast-container">
         <div *ngFor="let t of toasts" class="toast" [class]="'toast-' + t.type" (click)="dismissToast(t.id)"
@@ -359,6 +359,32 @@
 
     </section>
 
+    <!-- ════ STUDAPART 3-STEP RENTING ════ -->
+    <section class="sp-section">
+        <div class="sp-container">
+            <div class="sp-media">
+                <div class="sp-circle-frame sp-frame-blue">
+                    <img src="/assets/images/student-campus.jpg" alt="Étudiant Eyang Estate" loading="lazy" />
+                </div>
+            </div>
+            <div class="sp-content">
+                <h2 class="sp-title">{{ 'studapart.rent_title' | translate }}</h2>
+                <span class="sp-badge">{{ 'studapart.rent_badge' | translate }}</span>
+                <p class="sp-intro">{{ 'studapart.rent_intro' | translate }}</p>
+
+                <div class="sp-step-card">
+                    <div class="sp-steps-nav">
+                        <button type="button" class="sp-step-num" [class.active]="rentStep === 1" (click)="rentStep = 1">1</button>
+                        <button type="button" class="sp-step-num" [class.active]="rentStep === 2" (click)="rentStep = 2">2</button>
+                        <button type="button" class="sp-step-num" [class.active]="rentStep === 3" (click)="rentStep = 3">3</button>
+                    </div>
+                    <h3 class="sp-step-title">{{ ('studapart.s' + rentStep + '_title') | translate }}</h3>
+                    <p class="sp-step-desc">{{ ('studapart.s' + rentStep + '_desc') | translate }}</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- ════ MAP TEASER BANNER ════ -->
     <section class="map-teaser-section">
         <div class="map-teaser-inner">
@@ -560,62 +586,6 @@
         </div>
     </section>
 
-    <!-- ════ STUDAPART 3-STEP RENTING ════ -->
-    <section class="sp-section">
-        <div class="sp-container">
-            <div class="sp-media">
-                <div class="sp-circle-frame sp-frame-blue">
-                    <img src="/assets/images/student-campus.jpg" alt="Étudiant Eyang Estate" loading="lazy" />
-                </div>
-            </div>
-            <div class="sp-content">
-                <h2 class="sp-title">{{ 'studapart.rent_title' | translate }}</h2>
-                <span class="sp-badge">{{ 'studapart.rent_badge' | translate }}</span>
-                <p class="sp-intro">{{ 'studapart.rent_intro' | translate }}</p>
-
-                <div class="sp-step-card">
-                    <div class="sp-steps-nav">
-                        <button type="button" class="sp-step-num" [class.active]="rentStep === 1" (click)="rentStep = 1">1</button>
-                        <button type="button" class="sp-step-num" [class.active]="rentStep === 2" (click)="rentStep = 2">2</button>
-                        <button type="button" class="sp-step-num" [class.active]="rentStep === 3" (click)="rentStep = 3">3</button>
-                    </div>
-                    <h3 class="sp-step-title">{{ ('studapart.s' + rentStep + '_title') | translate }}</h3>
-                    <p class="sp-step-desc">{{ ('studapart.s' + rentStep + '_desc') | translate }}</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ════ STUDAPART OWNER SECTION ════ -->
-    <section class="sp-section sp-section-alt">
-        <div class="sp-container">
-            <div class="sp-media">
-                <div class="sp-circle-frame sp-frame-teal">
-                    <img src="/assets/images/student-keys.jpg" alt="Remise des clés Eyang Estate" loading="lazy" />
-                </div>
-            </div>
-            <div class="sp-content">
-                <h2 class="sp-title">{{ 'studapart.owner_title' | translate }}</h2>
-                <div class="sp-checks">
-                    <span class="sp-check-item">
-                        <lucide-icon [img]="CheckCircleIcon" class="sp-check-ico"></lucide-icon>
-                        {{ 'studapart.owner_b1' | translate }}
-                    </span>
-                    <span class="sp-check-item">
-                        <lucide-icon [img]="CheckCircleIcon" class="sp-check-ico"></lucide-icon>
-                        {{ 'studapart.owner_b2' | translate }}
-                    </span>
-                    <span class="sp-check-item">
-                        <lucide-icon [img]="CheckCircleIcon" class="sp-check-ico"></lucide-icon>
-                        {{ 'studapart.owner_b3' | translate }}
-                    </span>
-                </div>
-                <p class="sp-intro">{{ 'studapart.owner_desc' | translate }}</p>
-                <a routerLink="/signup" class="sp-cta-btn">{{ 'studapart.owner_cta' | translate }}</a>
-            </div>
-        </div>
-    </section>
-
     <!-- ════ STATS ════ -->
     <section class="stats-banner">
         <div class="stats-container">
@@ -656,6 +626,36 @@
                     <span *ngIf="statsLoading">…</span>
                 </span>
                 <span class="stat-label">{{ 'stats.users' | translate }}</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ════ STUDAPART OWNER SECTION ════ -->
+    <section class="sp-section sp-section-alt">
+        <div class="sp-container">
+            <div class="sp-media">
+                <div class="sp-circle-frame sp-frame-teal">
+                    <img src="/assets/images/student-keys.jpg" alt="Remise des clés Eyang Estate" loading="lazy" />
+                </div>
+            </div>
+            <div class="sp-content">
+                <h2 class="sp-title">{{ 'studapart.owner_title' | translate }}</h2>
+                <div class="sp-checks">
+                    <span class="sp-check-item">
+                        <lucide-icon [img]="CheckCircleIcon" class="sp-check-ico"></lucide-icon>
+                        {{ 'studapart.owner_b1' | translate }}
+                    </span>
+                    <span class="sp-check-item">
+                        <lucide-icon [img]="CheckCircleIcon" class="sp-check-ico"></lucide-icon>
+                        {{ 'studapart.owner_b2' | translate }}
+                    </span>
+                    <span class="sp-check-item">
+                        <lucide-icon [img]="CheckCircleIcon" class="sp-check-ico"></lucide-icon>
+                        {{ 'studapart.owner_b3' | translate }}
+                    </span>
+                </div>
+                <p class="sp-intro">{{ 'studapart.owner_desc' | translate }}</p>
+                <a routerLink="/signup" class="sp-cta-btn">{{ 'studapart.owner_cta' | translate }}</a>
             </div>
         </div>
     </section>
