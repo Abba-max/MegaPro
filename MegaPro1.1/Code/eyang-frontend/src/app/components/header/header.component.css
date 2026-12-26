@@ -283,6 +283,7 @@
 :host-context([data-theme="dark"]) .user-dropdown,
 :host-context([data-theme="dark"]) .notif-panel,
 :host-context([data-theme="dark"]) .mobile-drawer,
+:host-context([data-theme="dark"]) .mobile-nav-drawer,
 :host-context([data-theme="dark"]) .modal-card {
     background: #111827 !important;
     border-color: #1E293B !important;
@@ -290,6 +291,7 @@
 }
 :host-context([data-theme="dark"]) .dropdown-item,
 :host-context([data-theme="dark"]) .mobile-nav-link,
+:host-context([data-theme="dark"]) .mobile-user-name,
 :host-context([data-theme="dark"]) .notif-title,
 :host-context([data-theme="dark"]) .modal-title,
 :host-context([data-theme="dark"]) .form-label {
@@ -308,9 +310,34 @@
 }
 :host-context([data-theme="dark"]) .dropdown-divider,
 :host-context([data-theme="dark"]) .notif-header,
+:host-context([data-theme="dark"]) .mobile-drawer-header,
+:host-context([data-theme="dark"]) .mobile-drawer-footer,
 :host-context([data-theme="dark"]) .mobile-user-banner {
     border-color: #1E293B !important;
     background: #0F172A !important;
+}
+:host-context([data-theme="dark"]) .mobile-map-cta {
+    background: #1E293B !important;
+    border-color: #334155 !important;
+}
+:host-context([data-theme="dark"]) .mobile-map-cta-title,
+:host-context([data-theme="dark"]) .mobile-map-cta-icon,
+:host-context([data-theme="dark"]) .mobile-map-cta-arrow {
+    color: #60A5FA !important;
+}
+:host-context([data-theme="dark"]) .mobile-map-cta-desc {
+    color: #94A3B8 !important;
+}
+:host-context([data-theme="dark"]) .mobile-logout-btn {
+    background: rgba(239, 68, 68, 0.14) !important;
+    border-color: rgba(239, 68, 68, 0.35) !important;
+    color: #F87171 !important;
+}
+:host-context([data-theme="dark"]) .mobile-login-btn,
+:host-context([data-theme="dark"]) .mobile-lang-toggle {
+    background: #1E293B !important;
+    border-color: #334155 !important;
+    color: #E2E8F0 !important;
 }
 
 .btn-primary,
