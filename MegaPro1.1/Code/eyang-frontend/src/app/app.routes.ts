@@ -79,6 +79,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/dashboard/dashboard.component').then(c => c.DashboardComponent)
       },
       {
+        path: 'dashboard/reservations/:id',
+        loadComponent: () => import('./pages/reservation-detail/reservation-detail.component').then(c => c.ReservationDetailComponent)
+      },
+      {
         path: 'dashboard/housing/new',
         loadComponent: () => import('./pages/housing-editor/housing-editor.component').then(c => c.HousingEditorComponent)
       },

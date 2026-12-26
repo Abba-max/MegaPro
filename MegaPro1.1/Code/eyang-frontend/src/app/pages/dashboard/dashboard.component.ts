@@ -1100,8 +1100,9 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
   selectedReservation: Reservation | null = null;
   
   openReservationDetails(res: Reservation): void {
-    this.selectedReservation = res;
-    this.showReservationModal = true;
+    this.router.navigate(['/dashboard/reservations', res.id], {
+      queryParams: res.is_legacy ? { legacy: '1' } : {}
+    });
   }
   
   closeReservationDetails(): void {
