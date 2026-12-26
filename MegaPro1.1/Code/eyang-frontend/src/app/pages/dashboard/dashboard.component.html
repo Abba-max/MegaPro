@@ -60,6 +60,10 @@
         <span class="snav__lbl">{{ 'dashboard.tab_listings' | translate }}</span>
         <span class="snav__count" *ngIf="myEstates.length>0">{{ myEstates.length }}</span>
       </button>
+      <button class="snav" [class.snav--on]="activeTab==='rooms'" (click)="selectTab('rooms')">
+        <span class="snav__ico"><lucide-icon [img]="BuildingIcon"></lucide-icon></span>
+        <span class="snav__lbl">Chambres &amp; Étages</span>
+      </button>
       <button class="snav" [class.snav--on]="activeTab==='reservations'" (click)="selectTab('reservations')">
         <span class="snav__ico"><lucide-icon [img]="PackageIcon"></lucide-icon></span>
         <span class="snav__lbl">{{ 'dashboard.tab_reservations' | translate }}</span>
@@ -101,12 +105,13 @@
       <span>{{ 'footer.hero' | translate }}</span>
     </a>
     <button class="topbar__trigger" (click)="toggleMobileTab()">
-      <span>{{ activeTab==='overview'?('dashboard.tab_overview'|translate):activeTab==='estates'?('dashboard.tab_listings'|translate):activeTab==='reservations'?('dashboard.tab_reservations'|translate):activeTab==='reviews'?('dashboard.tab_reviews'|translate):('dashboard.tab_messages'|translate) }}</span>
+      <span>{{ activeTab==='overview'?('dashboard.tab_overview'|translate):activeTab==='estates'?('dashboard.tab_listings'|translate):activeTab==='rooms'?'Chambres & Étages':activeTab==='reservations'?('dashboard.tab_reservations'|translate):activeTab==='reviews'?('dashboard.tab_reviews'|translate):('dashboard.tab_messages'|translate) }}</span>
       <lucide-icon [img]="ChevronDownIcon" [style.transform]="mobileTabOpen?'rotate(180deg)':''"></lucide-icon>
     </button>
     <div class="topbar__drop" *ngIf="mobileTabOpen">
       <button (click)="selectTab('overview')"><lucide-icon [img]="BarChartIcon"></lucide-icon>{{ 'dashboard.tab_overview' | translate }}</button>
       <button (click)="selectTab('estates')"><lucide-icon [img]="HomeIcon"></lucide-icon>{{ 'dashboard.tab_listings' | translate }}</button>
+      <button (click)="selectTab('rooms')"><lucide-icon [img]="BuildingIcon"></lucide-icon>Chambres &amp; Étages</button>
       <button (click)="selectTab('reservations')"><lucide-icon [img]="PackageIcon"></lucide-icon>{{ 'dashboard.tab_reservations' | translate }}</button>
       <button (click)="selectTab('invoices')"><lucide-icon [img]="CreditCardIcon"></lucide-icon>{{ 'dashboard.tab_invoices' | translate }}</button>
       <button (click)="selectTab('reviews')"><lucide-icon [img]="StarIcon"></lucide-icon>{{ 'dashboard.tab_reviews' | translate }}</button>
@@ -156,6 +161,21 @@
           <div class="kpi__ico"><lucide-icon [img]="BarChartIcon"></lucide-icon></div>
           <div class="kpi__body"><span class="kpi__val">{{ ownerStats.occupancy_pct }}%</span><span class="kpi__lbl">{{ 'dashboard.stat_occupancy' | translate }}</span></div>
         </div>
+      </div>
+
+      <div class="owner-quick-actions">
+        <button type="button" class="oqa-btn oqa-btn--primary" (click)="openAddModal()">
+          <lucide-icon [img]="PlusIcon" class="btn__ico"></lucide-icon>
+          <span>Créer une nouvelle cité</span>
+        </button>
+        <button type="button" class="oqa-btn" (click)="selectTab('estates')">
+          <lucide-icon [img]="HomeIcon" class="btn__ico"></lucide-icon>
+          <span>Configurer mes cités ({{ myEstates.length }})</span>
+        </button>
+        <button type="button" class="oqa-btn" (click)="selectTab('rooms')">
+          <lucide-icon [img]="BuildingIcon" class="btn__ico"></lucide-icon>
+          <span>Gérer chambres &amp; disponibilités</span>
+        </button>
       </div>
 
       <div class="alert alert--amber" *ngIf="ownerStats.pending_orders>0">
@@ -220,13 +240,30 @@
           <div class="e-card__body">
             <h3 class="e-card__name">{{ e.name }}</h3>
             <p class="e-card__loc"><lucide-icon [img]="MapPinIcon"></lucide-icon>{{ e.location }}</p>
+            <div class="e-card__meta-pills">
+              <span class="ec-pill">{{ getEstateAvailableRooms(e) }} / {{ getEstateTotalRooms(e) }} libre(s)</span>
+              <span class="ec-pill">{{ (e.room_categories || []).length }} type(s) de chambre</span>
+            </div>
             <div class="e-card__foot">
               <span class="e-card__price">{{ formatPrice(e.price) }}<small>{{ 'dashboard.per_month' | translate }}</small></span>
-              <div class="e-card__btns">
-                <button class="ico-btn" (click)="openEditModal(e)" [title]="'common.edit' | translate"><lucide-icon [img]="PencilIcon"></lucide-icon></button>
-                <button class="ico-btn" (click)="openManageRooms(e)" [title]="'dashboard.rooms_btn' | translate"><lucide-icon [img]="BuildingIcon"></lucide-icon></button>
-                <button class="ico-btn ico-btn--red" (click)="deleteEstate(e)" [title]="'dashboard.delete' | translate"><lucide-icon [img]="TrashIcon"></lucide-icon></button>
-              </div>
+            </div>
+            <div class="e-card__actions-row">
+              <button type="button" class="ec-act-btn ec-act-btn--main" (click)="openEditModal(e)">
+                <lucide-icon [img]="PencilIcon"></lucide-icon>
+                <span>Configurer</span>
+              </button>
+              <button type="button" class="ec-act-btn" (click)="openManageRooms(e)">
+                <lucide-icon [img]="BuildingIcon"></lucide-icon>
+                <span>Chambres</span>
+              </button>
+              <button type="button" class="ec-act-btn" (click)="openManageMedia(e)">
+                <lucide-icon [img]="VideoIcon"></lucide-icon>
+                <span>360° &amp; Photos</span>
+              </button>
+              <a class="ec-act-btn" [routerLink]="['/housing', e.id]" title="Voir la fiche publique">Voir</a>
+              <button type="button" class="ico-btn ico-btn--red" (click)="deleteEstate(e)" [title]="'dashboard.delete' | translate">
+                <lucide-icon [img]="TrashIcon"></lucide-icon>
+              </button>
             </div>
             <div class="e-card__chips">
               <span *ngIf="e.wifi" class="chip chip--ghost" style="padding:2px 6px; font-size:10px; border: 1px solid var(--border);"><lucide-icon [img]="WifiIcon" style="width:10px; height:10px; margin-right:3px;"></lucide-icon>WiFi</span>
@@ -241,6 +278,96 @@
         </article>
       </div>
       <div class="load-more" *ngIf="hasMoreEstates"><button class="btn btn--ghost" (click)="showMoreEstates()">{{ 'home.view_more' | translate }}</button></div>
+    </div>
+
+    <!-- ROOMS & AVAILABILITY MANAGER (owner) -->
+    <div class="panel" *ngIf="activeTab==='rooms'">
+      <header class="panel__hd">
+        <div>
+          <h1 class="panel__title">Chambres &amp; Disponibilités</h1>
+          <p class="panel__sub">Modifiez rapidement le statut de chaque chambre ou ouvrez l’éditeur complet pour configurer les étages, prix et équipements.</p>
+        </div>
+        <button *ngIf="selectedRoomsEstate as re" class="btn btn--primary" (click)="openManageRooms(re)">
+          <lucide-icon [img]="PencilIcon" class="btn__ico"></lucide-icon>
+          <span>Configurer étages, prix &amp; équipements</span>
+        </button>
+      </header>
+
+      <div class="empty-state" *ngIf="myEstates.length===0">
+        <div class="empty-state__ico"><lucide-icon [img]="BuildingIcon"></lucide-icon></div>
+        <h3>Aucune cité enregistrée</h3>
+        <p>Créez d’abord une cité pour configurer ses bâtiments, étages et chambres.</p>
+        <button class="btn btn--primary" (click)="openAddModal()"><lucide-icon [img]="PlusIcon" class="btn__ico"></lucide-icon>Créer une cité</button>
+      </div>
+
+      <ng-container *ngIf="selectedRoomsEstate as re">
+        <div class="rm-estate-pills" *ngIf="myEstates.length > 1">
+          <button
+            type="button"
+            class="rm-est-pill"
+            *ngFor="let e of myEstates"
+            [class.active]="e.id === re.id"
+            (click)="selectedRoomsEstateId = e.id"
+          >
+            {{ e.name }}
+            <span>{{ getEstateAvailableRooms(e) }}/{{ getEstateTotalRooms(e) }}</span>
+          </button>
+        </div>
+
+        <div class="rm-cat-stack" *ngIf="(re.room_categories || []).length > 0; else noCatsConfigured">
+          <div class="rm-cat-card" *ngFor="let rc of re.room_categories">
+            <div class="rm-cat-head">
+              <div>
+                <h3>{{ rc.name }}</h3>
+                <p>{{ formatPrice(rc.price) }}/mois · {{ rc.occupancy === 'single' ? 'Individuelle' : rc.occupancy === 'double' ? 'Double' : 'Colocation' }}<span *ngIf="rc.surface_area"> · {{ rc.surface_area }} m²</span></p>
+              </div>
+              <div class="rm-cat-counts">
+                <span class="rc-cnt avail">{{ countOwnerCategoryStatus(rc, 'AVAILABLE') }} libre(s)</span>
+                <span class="rc-cnt wait" *ngIf="countOwnerCategoryStatus(rc, 'PENDING') > 0">{{ countOwnerCategoryStatus(rc, 'PENDING') }} en attente</span>
+                <span class="rc-cnt occ">{{ countOwnerCategoryStatus(rc, 'OCCUPIED') }} occupée(s)</span>
+              </div>
+            </div>
+
+            <div class="rm-units-grid" *ngIf="(rc.physical_rooms || []).length > 0; else noPhysicalUnits">
+              <div
+                class="rm-unit-tile"
+                *ngFor="let room of rc.physical_rooms"
+                [class.avail]="room.status === 'AVAILABLE'"
+                [class.wait]="room.status === 'PENDING'"
+                [class.occ]="room.status === 'OCCUPIED'"
+                [class.maint]="room.status === 'MAINTENANCE'"
+              >
+                <div class="rut-top">
+                  <strong>{{ room.room_number }}</strong>
+                  <span class="rut-dot"></span>
+                </div>
+                <select
+                  class="rut-select"
+                  [ngModel]="room.status"
+                  (ngModelChange)="updateOwnerRoomStatus(room, $event)"
+                  [disabled]="updatingRoomStatusId === room.id"
+                >
+                  <option value="AVAILABLE">Libre</option>
+                  <option value="PENDING">En attente</option>
+                  <option value="OCCUPIED">Occupée</option>
+                  <option value="MAINTENANCE">Indisponible</option>
+                </select>
+              </div>
+            </div>
+            <ng-template #noPhysicalUnits>
+              <p class="rm-empty-note">Aucune chambre numérotée dans cette catégorie. Utilisez « Configurer étages, prix &amp; équipements » pour les générer.</p>
+            </ng-template>
+          </div>
+        </div>
+        <ng-template #noCatsConfigured>
+          <div class="empty-state">
+            <div class="empty-state__ico"><lucide-icon [img]="BuildingIcon"></lucide-icon></div>
+            <h3>Aucune chambre configurée pour {{ re.name }}</h3>
+            <p>Ouvrez l’éditeur complet pour définir vos bâtiments, étages, catégories et équipements.</p>
+            <button class="btn btn--primary" (click)="openManageRooms(re)">Configurer les chambres</button>
+          </div>
+        </ng-template>
+      </ng-container>
     </div>
 
     <!-- RESERVATIONS (owner) -->

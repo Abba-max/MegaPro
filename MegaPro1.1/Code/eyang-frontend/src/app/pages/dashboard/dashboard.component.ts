@@ -668,6 +668,66 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
     });
   }
 
+  openManageMedia(estate: Estate): void {
+    this.router.navigate(['/dashboard/housing', estate.id, 'edit'], {
+      queryParams: { section: 'media_gps' }
+    });
+  }
+
+  selectedRoomsEstateId: number | null = null;
+  updatingRoomStatusId: number | null = null;
+
+  get selectedRoomsEstate(): Estate | null {
+    if (!this.myEstates.length) return null;
+    if (this.selectedRoomsEstateId) {
+      const found = this.myEstates.find(e => e.id === this.selectedRoomsEstateId);
+      if (found) return found;
+    }
+    return this.myEstates[0];
+  }
+
+  getEstateTotalRooms(e: Estate): number {
+    const cats = e.room_categories || [];
+    const fromPhysical = cats.reduce((acc, c) => acc + (c.physical_rooms?.length || c.total_rooms || 0), 0);
+    return fromPhysical || e.max_capacity || 0;
+  }
+
+  getEstateAvailableRooms(e: Estate): number {
+    const cats = e.room_categories || [];
+    if (!cats.length) return e.free || 0;
+    let avail = 0;
+    for (const c of cats) {
+      if (c.physical_rooms?.length) {
+        avail += c.physical_rooms.filter(r => r.status === 'AVAILABLE').length;
+      } else {
+        avail += c.quantity_available || 0;
+      }
+    }
+    return avail;
+  }
+
+  countOwnerCategoryStatus(rc: RoomCategory, status: string): number {
+    return (rc.physical_rooms || []).filter(r => r.status === status).length;
+  }
+
+  updateOwnerRoomStatus(room: any, status: 'AVAILABLE' | 'PENDING' | 'OCCUPIED' | 'MAINTENANCE'): void {
+    if (!room?.id || room.status === status || this.updatingRoomStatusId === room.id) return;
+    this.updatingRoomStatusId = room.id;
+    this.estateService.updateRoom(room.id, { status }).subscribe({
+      next: () => {
+        room.status = status;
+        this.updatingRoomStatusId = null;
+        this.showToast(`Statut de ${room.room_number} mis à jour.`, 'success');
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.updatingRoomStatusId = null;
+        this.showToast('Impossible de modifier le statut de la chambre.', 'error');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
   closeRoomModal(): void {
     this.showRoomModal          = false;
     this.selectedEstateForRooms = null;

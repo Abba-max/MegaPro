@@ -3340,3 +3340,238 @@ lucide-icon svg {
   border-color: var(--indigo);
   color: var(--indigo);
 }
+
+.owner-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 1.5rem;
+}
+
+.oqa-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface, var(--card-bg));
+  color: var(--tx);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.oqa-btn:hover {
+  border-color: #F07C10;
+  color: #F07C10;
+}
+
+.oqa-btn--primary {
+  background: #062E56;
+  border-color: #062E56;
+  color: #FFFFFF;
+}
+
+.oqa-btn--primary:hover {
+  background: #F07C10;
+  border-color: #F07C10;
+  color: #FFFFFF;
+}
+
+.e-card__meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ec-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--bg-main, #F8FAFC);
+  border: 1px solid var(--border);
+  color: var(--tx-2);
+}
+
+.e-card__actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  align-items: center;
+}
+
+.ec-act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-main, #F8FAFC);
+  color: var(--tx);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ec-act-btn lucide-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.ec-act-btn--main {
+  background: #062E56;
+  border-color: #062E56;
+  color: #FFFFFF;
+}
+
+.ec-act-btn--main:hover {
+  background: #F07C10;
+  border-color: #F07C10;
+}
+
+.rm-estate-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 1.25rem;
+}
+
+.rm-est-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface, var(--card-bg));
+  color: var(--tx);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rm-est-pill.active {
+  background: #062E56;
+  border-color: #062E56;
+  color: #FFFFFF;
+}
+
+.rm-est-pill span {
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.rm-cat-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.rm-cat-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  background: var(--surface, var(--card-bg));
+}
+
+.rm-cat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.rm-cat-head h3 {
+  margin: 0 0 3px;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--tx);
+}
+
+.rm-cat-head p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--tx-2);
+}
+
+.rm-cat-counts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rc-cnt {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.rc-cnt.avail { background: rgba(16, 185, 129, 0.14); color: #10B981; }
+.rc-cnt.wait  { background: rgba(245, 158, 11, 0.14); color: #F59E0B; }
+.rc-cnt.occ   { background: rgba(239, 68, 68, 0.14);  color: #EF4444; }
+
+.rm-units-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.rm-unit-tile {
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--bg-main, #F8FAFC);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rm-unit-tile.avail { border-color: rgba(16, 185, 129, 0.45); }
+.rm-unit-tile.wait  { border-color: rgba(245, 158, 11, 0.45); }
+.rm-unit-tile.occ   { border-color: rgba(239, 68, 68, 0.45); }
+
+.rut-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--tx);
+}
+
+.rut-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #94A3B8;
+}
+
+.rm-unit-tile.avail .rut-dot { background: #10B981; }
+.rm-unit-tile.wait  .rut-dot { background: #F59E0B; }
+.rm-unit-tile.occ   .rut-dot { background: #EF4444; }
+
+.rut-select {
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface, var(--card-bg));
+  color: var(--tx);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rm-empty-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--tx-2);
+}
