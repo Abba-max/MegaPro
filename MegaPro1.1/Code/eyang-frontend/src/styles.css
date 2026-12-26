@@ -1252,3 +1252,20 @@ lucide-icon svg {
 :root[data-theme="dark"] .author-role {
   color: #94A3B8 !important;
 }
+
+@media (max-width: 768px) {
+  .admin-area .modal-card,
+  .admin-area .modal-box,
+  .admin-area .modal-dialog {
+    width: calc(100vw - 1.5rem) !important;
+    max-width: 100% !important;
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+
+  .admin-area table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

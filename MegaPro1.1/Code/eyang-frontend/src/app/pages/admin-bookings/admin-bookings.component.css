@@ -273,5 +273,13 @@
 .toast-msg { flex: 1; }
 
 @media (max-width: 640px) {
+  .bookings-page { padding: 0.5rem 0.25rem 2rem; }
+  .bk-row { padding: 0.85rem; }
+  .bk-main { min-width: 0; width: 100%; }
+  .search-input-group { min-width: 0; width: 100%; }
+  .bk-actions { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+  .bk-actions > button, .bk-actions > a { flex: 1 1 auto; justify-content: center; }
+  .m-actions { flex-direction: column-reverse; }
+  .m-actions > button { width: 100%; }
   .inv-grid { grid-template-columns: 1fr; }
 }

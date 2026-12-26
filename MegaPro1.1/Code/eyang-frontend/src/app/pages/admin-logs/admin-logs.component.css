@@ -46,3 +46,12 @@
 .pg-btn:hover:not(:disabled) { border-color: #3b82f6; color: #3b82f6; }
 .pg-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .pg-info { font-size: 0.875rem; color: var(--text-soft); }
+
+@media (max-width: 640px) {
+  .page-header { flex-direction: column; align-items: stretch; }
+  .refresh-btn { width: 100%; justify-content: center; }
+  .tabs { width: 100%; max-width: 100%; overflow-x: auto; }
+  .filters-bar { flex-direction: column; }
+  .filter-input { min-width: 0; width: 100%; }
+  .data-table th, .data-table td { padding: 0.6rem 0.7rem; font-size: 0.78rem; }
+}
