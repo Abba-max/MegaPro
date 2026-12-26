@@ -52,13 +52,13 @@ def _build_image_url(estate: Estate, request=None) -> Optional[str]:
 
 def _estate_availability(estate: Estate) -> Dict[str, Any]:
     """Compute available room count, minimum price, and available categories."""
-    cats = list(estate.room_categories.prefetch_related('rooms').all())
+    cats = list(estate.room_categories.prefetch_related('physical_rooms').all())
     total_free = 0
     min_price = None
     avail_cats = []
 
     for rc in cats:
-        phys = list(rc.rooms.all())
+        phys = list(rc.physical_rooms.all())
         if phys:
             free_rc = sum(1 for r in phys if r.status == 'AVAILABLE')
         else:
@@ -283,7 +283,7 @@ def score_and_recommend_estates(
     qs = (
         Estate.objects
         .filter(status='published', is_verified=True)
-        .prefetch_related('images', 'room_categories__rooms')
+        .prefetch_related('images', 'room_categories__physical_rooms')
     )
     if exclude_estate_id:
         qs = qs.exclude(id=exclude_estate_id)
@@ -431,7 +431,7 @@ def _build_catalog_context(limit: int = 18) -> str:
     estates = (
         Estate.objects
         .filter(status='published', is_verified=True)
-        .prefetch_related('room_categories__rooms')
+        .prefetch_related('room_categories__physical_rooms')
         .order_by('-id')[:limit]
     )
     lines = []
