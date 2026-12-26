@@ -105,6 +105,8 @@
               *ngFor="let url of roomPhotos"
               [src]="url"
               alt="Photo chambre"
+              loading="lazy"
+              decoding="async"
               (click)="lightboxUrl.set(url)"
             />
           </div>
@@ -136,6 +138,8 @@
               *ngFor="let url of estatePhotos"
               [src]="url"
               alt="Photo cité"
+              loading="lazy"
+              decoding="async"
               (click)="lightboxUrl.set(url)"
             />
           </div>

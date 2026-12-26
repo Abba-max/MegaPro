@@ -309,4 +309,24 @@ def manage_user_profile(sender, instance, created, **kwargs):
                 UserProfile.objects.get_or_create(user=instance)
     except Exception as e:
         print(f"[signals] manage_user_profile error: {e}")
-
+
+
+def _bump_estates_cache(sender, **kwargs):
+    from django.core.cache import cache
+    try:
+        cache.set('estates_cache_version', int(cache.get('estates_cache_version', 1)) + 1, None)
+    except Exception:
+        pass
+
+
+for _model_name in ('Estate', 'RoomCategory', 'Room', 'Review', 'Reservation', 'QuickOrder', 'EstateImage', 'RoomImage'):
+    try:
+        from . import models as _m
+        _cls = getattr(_m, _model_name, None)
+        if _cls is not None:
+            post_save.connect(_bump_estates_cache, sender=_cls, weak=False)
+            post_delete.connect(_bump_estates_cache, sender=_cls, weak=False)
+    except Exception:
+        pass
+
+

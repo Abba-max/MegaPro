@@ -412,6 +412,9 @@ class RoomCategorySerializer(serializers.ModelSerializer):
         ]
 
     def get_physical_rooms(self, obj):
+        prefetched = getattr(obj, '_prefetched_objects_cache', {}).get('physical_rooms')
+        if prefetched is not None and len(prefetched) == (obj.total_rooms or 0):
+            return RoomSerializer(prefetched, many=True).data
         rooms = ensure_physical_rooms(obj)
         return RoomSerializer(rooms, many=True).data
 
@@ -793,8 +796,8 @@ class QuickOrderSerializer(serializers.ModelSerializer):
         return None
 
     def get_estate_price(self, obj) -> int:
-        from django.db.models import Min
-        return obj.estate.room_categories.aggregate(min_p=Min('price'))['min_p'] or 0
+        prices = [rc.price for rc in obj.estate.room_categories.all()]
+        return min(prices) if prices else 0
 
     def create(self, validated_data):
         request = self.context.get('request')

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, map, shareReplay, forkJoin, of, catchError } from 'rxjs';
+import { Observable, map, shareReplay, tap, forkJoin, of, catchError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { buildInvoiceFormFromBooking, openPrintableInvoicePdf } from '../utils/invoice-pdf';
 
@@ -433,6 +433,24 @@ export class EstateService {
   private adminStats$?: Observable<AdminStats>;
   private characteristics$?: Observable<Characteristic[]>;
   private equipment$?: Observable<Equipment[]>;
+  private readonly CACHE_TTL_MS = 30_000;
+  private estatesListCache = new Map<string, { exp: number; obs: Observable<Estate[]> }>();
+  private estateDetailCache = new Map<number, { exp: number; obs: Observable<Estate> }>();
+  private estateSuppsCache = new Map<number, { exp: number; obs: Observable<Supplement[]> }>();
+  private estateCharsCache = new Map<number, { exp: number; obs: Observable<EstateCharacteristic[]> }>();
+
+  clearEstateCache(estateId?: number): void {
+    this.estatesListCache.clear();
+    if (estateId != null) {
+      this.estateDetailCache.delete(estateId);
+      this.estateSuppsCache.delete(estateId);
+      this.estateCharsCache.delete(estateId);
+    } else {
+      this.estateDetailCache.clear();
+      this.estateSuppsCache.clear();
+      this.estateCharsCache.clear();
+    }
+  }
 
   constructor(public http: HttpClient) { }
 
@@ -447,12 +465,25 @@ export class EstateService {
 
   // ── Public ────────────────────────────────────────────────
   getEstates(filters?: EstateFilters): Observable<Estate[]> {
-    return this.http.get<EstateRaw[]>(`${this.BASE}/estates/`, { params: this.buildParams(filters) })
-      .pipe(map(list => list.map(enrichEstate)));
+    const params = this.buildParams(filters);
+    const key = params.toString();
+    const now = Date.now();
+    const hit = this.estatesListCache.get(key);
+    if (hit && hit.exp > now) return hit.obs;
+    const obs = this.http.get<EstateRaw[]>(`${this.BASE}/estates/`, { params })
+      .pipe(map(list => list.map(enrichEstate)), shareReplay(1));
+    this.estatesListCache.set(key, { exp: now + this.CACHE_TTL_MS, obs });
+    return obs;
   }
 
   getEstate(id: number): Observable<Estate> {
-    return this.http.get<EstateRaw>(`${this.BASE}/estates/${id}/`).pipe(map(enrichEstate));
+    const now = Date.now();
+    const hit = this.estateDetailCache.get(id);
+    if (hit && hit.exp > now) return hit.obs;
+    const obs = this.http.get<EstateRaw>(`${this.BASE}/estates/${id}/`)
+      .pipe(map(enrichEstate), shareReplay(1));
+    this.estateDetailCache.set(id, { exp: now + this.CACHE_TTL_MS, obs });
+    return obs;
   }
 
   getStats(): Observable<PlatformStats> {
@@ -679,15 +710,23 @@ export class EstateService {
   // ── CRUD estates ──────────────────────────────────────────
 
   createEstate(data: Partial<EstateRaw>): Observable<Estate> {
-    return this.http.post<EstateRaw>(`${this.BASE}/estates/`, data).pipe(map(enrichEstate));
+    return this.http.post<EstateRaw>(`${this.BASE}/estates/`, data).pipe(
+      map(enrichEstate),
+      tap(() => this.clearEstateCache())
+    );
   }
 
   updateEstate(id: number, data: Partial<EstateRaw>): Observable<Estate> {
-    return this.http.patch<EstateRaw>(`${this.BASE}/estates/${id}/`, data).pipe(map(enrichEstate));
+    return this.http.patch<EstateRaw>(`${this.BASE}/estates/${id}/`, data).pipe(
+      map(enrichEstate),
+      tap(() => this.clearEstateCache(id))
+    );
   }
 
   deleteEstate(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.BASE}/estates/${id}/`);
+    return this.http.delete<void>(`${this.BASE}/estates/${id}/`).pipe(
+      tap(() => this.clearEstateCache(id))
+    );
   }
 
   /**
@@ -1041,7 +1080,12 @@ export class EstateService {
   }
 
   getEstateSupplements(estateId: number): Observable<Supplement[]> {
-    return this.http.get<Supplement[]>(`${this.BASE}/estates/${estateId}/supplements/`);
+    const now = Date.now();
+    const hit = this.estateSuppsCache.get(estateId);
+    if (hit && hit.exp > now) return hit.obs;
+    const obs = this.http.get<Supplement[]>(`${this.BASE}/estates/${estateId}/supplements/`).pipe(shareReplay(1));
+    this.estateSuppsCache.set(estateId, { exp: now + this.CACHE_TTL_MS, obs });
+    return obs;
   }
 
   addEstateSupplement(estateId: number, data: Partial<Supplement>): Observable<Supplement> {
@@ -1073,7 +1117,12 @@ export class EstateService {
   }
 
   getEstateCharacteristics(estateId: number): Observable<EstateCharacteristic[]> {
-    return this.http.get<EstateCharacteristic[]>(`${this.BASE}/estates/${estateId}/characteristics/`);
+    const now = Date.now();
+    const hit = this.estateCharsCache.get(estateId);
+    if (hit && hit.exp > now) return hit.obs;
+    const obs = this.http.get<EstateCharacteristic[]>(`${this.BASE}/estates/${estateId}/characteristics/`).pipe(shareReplay(1));
+    this.estateCharsCache.set(estateId, { exp: now + this.CACHE_TTL_MS, obs });
+    return obs;
   }
 
   addEstateCharacteristic(estateId: number, characteristicId: number): Observable<EstateCharacteristic> {

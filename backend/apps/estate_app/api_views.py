@@ -275,6 +275,7 @@ class EstateViewSet(viewsets.ModelViewSet):
             'room_categories',
             'room_categories__images',
             'room_categories__equipment_set__equipment',
+            'room_categories__physical_rooms',
             'characteristics_set__characteristic',
             'supplements_set',
             'quick_orders',
@@ -334,6 +335,27 @@ class EstateViewSet(viewsets.ModelViewSet):
         ctx = super().get_serializer_context()
         ctx['request'] = self.request
         return ctx
+
+    def list(self, request, *args, **kwargs):
+        from django.core.cache import cache
+        user = request.user
+        is_public_list = (
+            not is_admin(user)
+            and request.query_params.get('mine') != '1'
+        )
+        if is_public_list:
+            ver = cache.get('estates_cache_version', 1)
+            uid = user.id if user.is_authenticated else 'anon'
+            qs_key = request.META.get('QUERY_STRING', '')
+            cache_key = f"estates:list:v{ver}:{uid}:{qs_key}"
+            cached = cache.get(cache_key)
+            if cached is not None:
+                return Response(cached)
+            resp = super().list(request, *args, **kwargs)
+            if resp.status_code == 200:
+                cache.set(cache_key, resp.data, 60)
+            return resp
+        return super().list(request, *args, **kwargs)
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
@@ -582,12 +604,12 @@ class RoomViewSet(viewsets.ModelViewSet):
 
 
 class RoomCategoryViewSet(viewsets.ModelViewSet):
-    queryset = RoomCategory.objects.all().prefetch_related('images', 'equipment_set__equipment')
+    queryset = RoomCategory.objects.all().prefetch_related('images', 'equipment_set__equipment', 'physical_rooms')
     serializer_class = RoomCategorySerializer
     permission_classes = [ManagesEstateOrReadOnly]
 
     def get_queryset(self):
-        qs = RoomCategory.objects.all().prefetch_related('images', 'equipment_set__equipment')
+        qs = RoomCategory.objects.all().prefetch_related('images', 'equipment_set__equipment', 'physical_rooms')
         eid = self.request.query_params.get('estate')
         if eid:
             qs = qs.filter(estate_id=eid)
@@ -710,7 +732,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
         return ctx
 
     def get_queryset(self):
-        qs = Review.objects.all().select_related('estate', 'user').prefetch_related('likes')
+        qs = Review.objects.all().select_related('estate', 'user').prefetch_related('likes', 'estate__images')
         p = self.request.query_params
         if eid := p.get('estate'): qs = qs.filter(estate_id=eid)
         if p.get('mine') == '1' and self.request.user.is_authenticated:
@@ -830,7 +852,7 @@ class QuickOrderViewSet(viewsets.ModelViewSet):
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def get_queryset(self):
-        qs = QuickOrder.objects.all().select_related('estate', 'room_category', 'user').order_by('-created_at')
+        qs = QuickOrder.objects.all().select_related('estate', 'room_category', 'user').prefetch_related('estate__images', 'estate__room_categories').order_by('-created_at')
         user = self.request.user
         if not user.is_authenticated:
             return qs.none()
@@ -1058,6 +1080,13 @@ class ConversationViewSet(viewsets.ModelViewSet):
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def stats_view(request):
+    from django.core.cache import cache
+    ver = cache.get('estates_cache_version', 1)
+    cache_key = f"stats:public:v{ver}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return Response(cached)
+
     published_estates = Estate.objects.filter(status='published').count()
     total_estates = Estate.objects.exclude(status='archived').count()
     estates_count = published_estates if published_estates > 0 else total_estates
@@ -1069,14 +1098,16 @@ def stats_view(request):
     orders_count = QuickOrder.objects.count() + Reservation.objects.count()
     reviews_count = Review.objects.count()
 
-    return Response({
+    data = {
         'estates': estates_count,
         'users': users_count,
         'students': User.objects.filter(user_type='visitor', visitor_category='1').count(),
         'reviews': reviews_count,
         'campuses': Estate.objects.filter(status='published').values('location').distinct().count(),
         'orders': orders_count,
-    })
+    }
+    cache.set(cache_key, data, 60)
+    return Response(data)
 
 
 @api_view(['GET'])
@@ -1493,9 +1524,11 @@ class ReservationViewSet(viewsets.ModelViewSet):
         user = self.request.user
         qs = (
             Reservation.objects
-            .select_related('room_category__estate__owner', 'user')
+            .select_related('room_category__estate__owner', 'room', 'user')
             .prefetch_related(
+                'room_category__images',
                 'room_category__equipment_set__equipment',
+                'room_category__estate__images',
                 'room_category__estate__supplements_set',
                 'selected_supplements',
                 'invoice',
