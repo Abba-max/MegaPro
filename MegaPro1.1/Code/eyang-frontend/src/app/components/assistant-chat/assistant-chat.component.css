@@ -270,8 +270,8 @@
 /* Mobile & small tablets: clean full-viewport sheet */
 @media (max-width: 640px) {
   .ac-wrap {
-    right: 0.9rem;
-    bottom: 4.5rem;
+    right: 0.75rem;
+    bottom: 5.25rem;
   }
 
   .ac-panel {

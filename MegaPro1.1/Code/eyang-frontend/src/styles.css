@@ -1275,3 +1275,17 @@ lucide-icon svg {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+@media (max-width: 640px) {
+  input, select, textarea {
+    max-width: 100%;
+  }
+  button, a {
+    touch-action: manipulation;
+  }
+  .toast-container {
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+    max-width: calc(100vw - 1.5rem) !important;
+  }
+}

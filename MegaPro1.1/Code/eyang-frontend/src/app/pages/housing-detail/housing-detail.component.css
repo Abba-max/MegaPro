@@ -3746,14 +3746,11 @@ detail-card-title {
     display: none !important;
   }
   .sp-detail-tabs {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    padding: 8px 10px;
+    top: 60px;
+    padding: 6px 10px;
   }
   .sp-tabs-cta {
-    width: 100%;
-    text-align: center;
+    display: none;
   }
   .detail-title {
     font-size: 1.35rem !important;
