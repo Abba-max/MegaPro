@@ -3342,11 +3342,18 @@ detail-card-title {
   align-items: center;
   gap: 6px;
   overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
   flex: 1;
   min-width: 0;
 }
 
+.sp-tabs-left::-webkit-scrollbar {
+  display: none;
+}
+
 .sp-tab {
+  flex-shrink: 0;
   padding: 7px 12px;
   border-radius: 8px;
   border: none;
@@ -3727,6 +3734,37 @@ detail-card-title {
 }
 
 @media (max-width: 680px) {
+  .detail-container,
+  .detail-layout,
+  .detail-main,
+  .detail-card {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .hd-quick-nav {
+    display: none !important;
+  }
+  .sp-detail-tabs {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .sp-tabs-cta {
+    width: 100%;
+    text-align: center;
+  }
+  .detail-title {
+    font-size: 1.35rem !important;
+    word-break: break-word;
+  }
+  .gallery-main {
+    height: 230px !important;
+  }
+  .sp-eq-grid {
+    grid-template-columns: 1fr;
+  }
   .sp-rc-card {
     grid-template-columns: 1fr;
   }
