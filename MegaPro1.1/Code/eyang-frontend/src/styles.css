@@ -1389,10 +1389,16 @@ select.bd-status-select:focus {
 :root[data-theme="dark"] .bk-status-select,
 :root[data-theme="dark"] .bd-status-select {
   color-scheme: dark;
+  appearance: none !important;
+  -webkit-appearance: none !important;
   background-color: #0F172A !important;
   color: #F8FAFC !important;
   border-color: #334155 !important;
+  padding-right: 2.25rem !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.7rem center !important;
+  background-size: 15px 15px !important;
 }
 
 :root[data-theme="dark"] select option {
