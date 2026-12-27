@@ -216,8 +216,8 @@
       </ng-template>
     </div>
 
-    <!-- MODE 2: 3D BUILDING (DIRECTIONAL FACADES CUBE + FLOOR PLAN) -->
-    <div class="vt-body vt-3d-layout" *ngIf="mode === '3d'">
+    <!-- MODE 2: 3D BUILDING (REAL CONFIGURED FACADES ONLY) -->
+    <div class="vt-body vt-3d-layout" *ngIf="mode === '3d' && hasDirectionalViews">
       <div
         class="vt-3d-stage"
         (pointerdown)="onPointerDown($event)"
@@ -226,128 +226,37 @@
         (pointercancel)="onPointerUp($event)"
       >
         <div class="vt-3d-toolbar" (pointerdown)="$event.stopPropagation()">
-          <ng-container *ngIf="hasDirectionalViews && buildingDispositions.length > 0">
-            <button type="button" class="vt-bldg-pill" [class.active]="sub3dView === 'cube'" (click)="sub3dView = 'cube'">
-              Façades 3D
-            </button>
-            <button type="button" class="vt-bldg-pill" [class.active]="sub3dView === 'floors'" (click)="sub3dView = 'floors'">
-              Plan des étages
-            </button>
-          </ng-container>
-
-          <ng-container *ngIf="sub3dView === 'cube' && hasDirectionalViews">
-            <button type="button" class="vt-angle-pill" (click)="setCubeAngle(-6, 0)">Face</button>
-            <button type="button" class="vt-angle-pill" (click)="setCubeAngle(-6, -90)">Droite</button>
-            <button type="button" class="vt-angle-pill" (click)="setCubeAngle(-6, -180)">Arrière</button>
-            <button type="button" class="vt-angle-pill" (click)="setCubeAngle(-6, 90)">Gauche</button>
-          </ng-container>
-
-          <ng-container *ngIf="sub3dView === 'floors' && buildingDispositions.length > 1">
-            <button
-              type="button"
-              class="vt-bldg-pill"
-              *ngFor="let b of buildingDispositions; let bi = index"
-              [class.active]="bi === activeBuildingIdx"
-              (click)="activeBuildingIdx = bi; selectedSlot = null"
-            >
-              {{ b.buildingName }}
-            </button>
-          </ng-container>
+          <button type="button" class="vt-angle-pill" *ngIf="tourViews.front" (click)="setCubeAngle(-6, 0)">Face</button>
+          <button type="button" class="vt-angle-pill" *ngIf="tourViews.right" (click)="setCubeAngle(-6, -90)">Droite</button>
+          <button type="button" class="vt-angle-pill" *ngIf="tourViews.back" (click)="setCubeAngle(-6, -180)">Arrière</button>
+          <button type="button" class="vt-angle-pill" *ngIf="tourViews.left" (click)="setCubeAngle(-6, 90)">Gauche</button>
         </div>
 
-        <div class="vt-3d-hint" *ngIf="sub3dView === 'cube' && hasDirectionalViews">
+        <div class="vt-3d-hint">
           Glissez pour tourner autour du bâtiment (360°)
         </div>
-        <div class="vt-3d-hint" *ngIf="sub3dView === 'floors'">
-          Glissez pour pivoter le bâtiment en 3D · Cliquez sur une chambre
-        </div>
 
-        <!-- 3D Building Directional Facades Cube -->
-        <div class="vt-cube-scene" *ngIf="sub3dView === 'cube' && hasDirectionalViews">
+        <!-- 3D Building Directional Facades Cube (real configured images only) -->
+        <div class="vt-cube-scene">
           <div class="vt-cube" [style.transform]="'rotateX(' + cubeRotX + 'deg) rotateY(' + cubeRotY + 'deg)'">
-            <div class="vt-cube-face vt-face-front">
-              <img *ngIf="tourViews.front" [src]="tourViews.front" alt="Façade avant" />
-              <span *ngIf="!tourViews.front" class="vt-face-empty">Façade avant</span>
+            <div class="vt-cube-face vt-face-front" *ngIf="tourViews.front">
+              <img [src]="tourViews.front" alt="Façade avant" />
               <span class="vt-face-tag">Avant</span>
             </div>
-            <div class="vt-cube-face vt-face-back">
-              <img *ngIf="tourViews.back" [src]="tourViews.back" alt="Façade arrière" />
-              <span *ngIf="!tourViews.back" class="vt-face-empty">Façade arrière</span>
+            <div class="vt-cube-face vt-face-back" *ngIf="tourViews.back">
+              <img [src]="tourViews.back" alt="Façade arrière" />
               <span class="vt-face-tag">Arrière</span>
             </div>
-            <div class="vt-cube-face vt-face-right">
-              <img *ngIf="tourViews.right" [src]="tourViews.right" alt="Côté droit" />
-              <span *ngIf="!tourViews.right" class="vt-face-empty">Côté droit</span>
+            <div class="vt-cube-face vt-face-right" *ngIf="tourViews.right">
+              <img [src]="tourViews.right" alt="Côté droit" />
               <span class="vt-face-tag">Droite</span>
             </div>
-            <div class="vt-cube-face vt-face-left">
-              <img *ngIf="tourViews.left" [src]="tourViews.left" alt="Côté gauche" />
-              <span *ngIf="!tourViews.left" class="vt-face-empty">Côté gauche</span>
+            <div class="vt-cube-face vt-face-left" *ngIf="tourViews.left">
+              <img [src]="tourViews.left" alt="Côté gauche" />
               <span class="vt-face-tag">Gauche</span>
             </div>
-            <div class="vt-cube-face vt-face-top"></div>
           </div>
         </div>
-
-        <!-- 3D Isometric Floor & Room Stack -->
-        <div class="vt-iso-scene" *ngIf="sub3dView === 'floors'">
-          <div
-            class="vt-iso-building"
-            [style.transform]="'rotateX(' + rotX + 'deg) rotateZ(' + rotZ + 'deg)'"
-          >
-            <div class="vt-iso-floor" *ngFor="let fl of activeBuildingFloors">
-              <div class="vt-iso-floor-lbl">{{ fl.shortLabel }}</div>
-              <div class="vt-iso-rooms">
-                <button
-                  type="button"
-                  class="vt-iso-room"
-                  *ngFor="let slot of fl.slots"
-                  [class.avail]="slot.room.status === 'AVAILABLE'"
-                  [class.wait]="slot.room.status === 'PENDING'"
-                  [class.occ]="slot.room.status === 'OCCUPIED'"
-                  [class.selected]="selectedSlot?.room?.id === slot.room.id"
-                  (pointerdown)="$event.stopPropagation()"
-                  (click)="select3dSlot(slot)"
-                >
-                  <span class="vt-r-num">{{ slot.room.room_number }}</span>
-                  <span class="vt-r-price">{{ (slot.category?.price || 0) | number:'1.0-0' }}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Room Details Side Panel (only in floor plan mode) -->
-      <div class="vt-3d-panel" *ngIf="sub3dView === 'floors'">
-        <ng-container *ngIf="selectedSlot; else noSlotSel">
-          <div class="vt-sp-badge"
-               [class.avail]="selectedSlot.room.status === 'AVAILABLE'"
-               [class.wait]="selectedSlot.room.status === 'PENDING'"
-               [class.occ]="selectedSlot.room.status === 'OCCUPIED'">
-            {{ selectedSlot.room.status === 'AVAILABLE' ? 'Disponible' : selectedSlot.room.status === 'PENDING' ? 'En attente' : 'Occupée' }}
-          </div>
-          <h3>{{ selectedSlot.room.room_number }}</h3>
-          <p class="vt-sp-cat">{{ selectedSlot.category?.name }} · {{ selectedSlot.shortLabel }}</p>
-          <div class="vt-sp-price">{{ (selectedSlot.category?.price || 0) | number:'1.0-0' }} FCFA <span>/ mois</span></div>
-
-          <div class="vt-sp-equips" *ngIf="getSlotEquipments(selectedSlot).length > 0">
-            <span class="vt-eq-chip" *ngFor="let eq of getSlotEquipments(selectedSlot)">{{ eq }}</span>
-          </div>
-
-          <button
-            type="button"
-            class="vt-sp-cta"
-            (click)="reserveSlot.emit(selectedSlot); close.emit()"
-          >
-            {{ selectedSlot.room.status === 'AVAILABLE' ? 'Réserver cette chambre' : 'Voir les détails' }}
-          </button>
-        </ng-container>
-        <ng-template #noSlotSel>
-          <div class="vt-sp-empty">
-            Cliquez sur une chambre dans la maquette 3D pour voir son loyer, son statut et ses équipements.
-          </div>
-        </ng-template>
       </div>
     </div>
   </div>

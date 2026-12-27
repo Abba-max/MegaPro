@@ -171,7 +171,7 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
   }
 
   get has3dContent(): boolean {
-    return this.hasDirectionalViews || this.buildingDispositions.length > 0;
+    return this.hasDirectionalViews;
   }
 
   get currentScene(): TourScene | null {
@@ -261,12 +261,12 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
   ngOnChanges(): void {
     if (this.isOpen) {
       this.mode = this.initialMode;
-      if (this.mode === '360' && !this.activeScenes.length && !this.safeExternalUrl && (this.hasDirectionalViews || this.buildingDispositions.length)) {
+      if (this.mode === '360' && !this.activeScenes.length && !this.safeExternalUrl && this.hasDirectionalViews) {
         this.mode = '3d';
-      } else if (this.mode === '3d' && !this.hasDirectionalViews && !this.buildingDispositions.length && (this.activeScenes.length || this.safeExternalUrl)) {
+      } else if (this.mode === '3d' && !this.hasDirectionalViews && (this.activeScenes.length || this.safeExternalUrl)) {
         this.mode = '360';
       }
-      this.sub3dView = this.hasDirectionalViews ? 'cube' : 'floors';
+      this.sub3dView = 'cube';
       const startIdx = this.activeScenes.findIndex(s => s.isStart);
       this.activeSceneIdx = startIdx >= 0 ? startIdx : 0;
       this.visitedHistory = [this.activeSceneIdx];
@@ -418,12 +418,9 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
       this.targetPitch = this.pitch;
       this.velYaw = stepY * 0.65;
       this.velPitch = stepP * 0.65;
-    } else if (this.sub3dView === 'cube' && this.hasDirectionalViews) {
+    } else if (this.hasDirectionalViews) {
       this.cubeRotY = this.cubeRotY + dx * 0.45;
       this.cubeRotX = Math.max(-45, Math.min(25, this.cubeRotX - dy * 0.3));
-    } else {
-      this.rotZ = Math.max(-75, Math.min(75, this.rotZ + dx * 0.35));
-      this.rotX = Math.max(20, Math.min(75, this.rotX - dy * 0.25));
     }
   }
 
