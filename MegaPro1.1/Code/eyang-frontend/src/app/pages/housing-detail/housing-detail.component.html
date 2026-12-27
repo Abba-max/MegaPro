@@ -319,7 +319,7 @@
                       </div>
                     </div>
 
-                    <p class="sp-rc-desc" *ngIf="rc.description">{{ rc.description }}</p>
+                    <p class="sp-rc-desc" *ngIf="rc.description">{{ rc.description.split(' — ').join(' · ') }}</p>
 
                     <div class="sp-rc-foot">
                       <div class="rcc-avail" [class.rcc-avail-full]="rc.quantity_available === 0">
@@ -912,7 +912,7 @@
             </div>
           </div>
 
-          <p class="ri-desc" *ngIf="slot.unitMeta?.description || slot.category.description">{{ slot.unitMeta?.description || slot.category.description }}</p>
+          <p class="ri-desc" *ngIf="slot.unitMeta?.description || slot.category.description">{{ (slot.unitMeta?.description || slot.category.description).split(' — ').join(' · ') }}</p>
 
           <div class="rcc-amenities" style="margin-bottom: 0.75rem;">
             <span class="rcc-amenity rcc-wifi" *ngIf="slot.unitMeta?.wifi || slot.category.wifi"><lucide-icon [img]="WifiIcon" class="rcc-am-ico"></lucide-icon> WiFi</span>

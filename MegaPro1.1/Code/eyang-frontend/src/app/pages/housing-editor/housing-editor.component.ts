@@ -1662,7 +1662,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
           if (rm.balcony) comfortTags.push('Balcon');
           const baseDesc = rm.description.trim();
           const finalDesc = comfortTags.length && !baseDesc.includes(comfortTags[0])
-            ? `${comfortTags.join(' · ')}${baseDesc ? ' — ' + baseDesc : ''}`
+            ? `${comfortTags.join(' · ')}${baseDesc ? ' · ' + baseDesc : ''}`
             : baseDesc;
 
           const roomBody: any = {

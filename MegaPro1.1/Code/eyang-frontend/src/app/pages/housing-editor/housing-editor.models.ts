@@ -11,12 +11,12 @@ export interface QuickPresetLocation {
 }
 
 export const EYANG_LOCATION_PRESETS: QuickPresetLocation[] = [
-  { label: 'Entrée Campus IUSJC', location: 'Eyang — Entrée Campus IUSJC', distance: 150, lat: 3.8851, lng: 11.3911 },
+  { label: 'Entrée Campus IUSJC', location: 'Eyang · Entrée Campus IUSJC', distance: 150, lat: 3.8851, lng: 11.3911 },
   { label: 'Eyang Centre',        location: 'Eyang Centre',                distance: 350, lat: 3.8840, lng: 11.3907 },
   { label: 'Carrefour Eyang',     location: 'Carrefour Eyang',             distance: 500, lat: 3.8828, lng: 11.3895 },
-  { label: 'Axe Autoroute',       location: 'Eyang — Axe Autoroute',       distance: 800, lat: 3.8812, lng: 11.3879 },
+  { label: 'Axe Autoroute',       location: 'Eyang · Axe Autoroute',       distance: 800, lat: 3.8812, lng: 11.3879 },
   { label: 'Lobo',                location: 'Lobo',                        distance: 1500, lat: 3.8910, lng: 11.3950 },
-  { label: 'Nkolbisson',          location: 'Yaoundé — Nkolbisson',        distance: 3500, lat: 3.8712, lng: 11.4538 }
+  { label: 'Nkolbisson',          location: 'Yaoundé · Nkolbisson',        distance: 3500, lat: 3.8712, lng: 11.4538 }
 ];
 
 export interface FloorUnitSupplement {

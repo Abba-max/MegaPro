@@ -98,7 +98,7 @@ export class AdminJourneyDetailComponent implements OnInit, OnDestroy {
         category: 'Réservation',
         color: '#D97706',
         bg: '#FFFBEB',
-        title: `${b.kind} — ${b.estate_name} (${b.room_name})`,
+        title: `${b.kind} · ${b.estate_name} (${b.room_name})`,
         detail: `Statut : ${b.status}${b.total_price ? ' · ' + formatFcfa(b.total_price) : ''}`,
         estate_id: b.estate_id,
         created_at: b.created_at
@@ -109,7 +109,7 @@ export class AdminJourneyDetailComponent implements OnInit, OnDestroy {
         category: 'Message / Contact',
         color: '#059669',
         bg: '#ECFDF5',
-        title: `${inq.kind} — ${inq.estate_name}`,
+        title: `${inq.kind} · ${inq.estate_name}`,
         detail: `${inq.messages_count} message(s) échangé(s)`,
         estate_id: inq.estate_id,
         created_at: inq.created_at

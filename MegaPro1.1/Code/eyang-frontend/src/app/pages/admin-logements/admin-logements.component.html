@@ -732,7 +732,7 @@
                                 </label>
                                 <select [(ngModel)]="equip.equipment" [ngModelOptions]="{standalone: true}"
                                         class="select-input">
-                                    <option [value]="null">— Sélectionnez —</option>
+                                    <option [value]="null">Sélectionnez</option>
                                     <option *ngFor="let item of globalEquipment()" [value]="item.id">{{ item.part_name }}</option>
                                 </select>
                             </div>
