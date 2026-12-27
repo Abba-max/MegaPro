@@ -8,6 +8,7 @@ import {
   ToggleLeft, ToggleRight, Clock, Home, Search, Globe, Star, Loader
 } from 'lucide-angular';
 import { EstateService, AdminUser, Reservation } from '../../services/estate.service';
+import { PaginationComponent } from '../../components/pagination/pagination.component';
 import { catchError, forkJoin, of } from 'rxjs';
 import { formatExactFr, formatRelativeFr, resolveEventStyle } from '../admin-analytics/admin-analytics.helpers';
 
@@ -16,7 +17,7 @@ export type UserDetailTab = 'timeline' | 'bookings' | 'estates' | 'sessions';
 @Component({
   selector: 'app-admin-user-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, LucideAngularModule],
+  imports: [CommonModule, FormsModule, RouterModule, LucideAngularModule, PaginationComponent],
   templateUrl: './admin-user-detail.component.html',
   styleUrl: './admin-user-detail.component.css'
 })
@@ -53,6 +54,14 @@ export class AdminUserDetailComponent implements OnInit {
   typeFilter = signal('all');
   searchText = signal('');
 
+  readonly pageSize = 10;
+  timelinePage = signal(1);
+  bookingsPage = signal(1);
+  estatesPage  = signal(1);
+  searchesPage = signal(1);
+  reviewsPage  = signal(1);
+  sessionsPage = signal(1);
+
   filteredTimeline = computed<any[]>(() => {
     const raw = this.journey()?.timeline || [];
     const tf = this.typeFilter();
@@ -71,6 +80,28 @@ export class AdminUserDetailComponent implements OnInit {
       return true;
     });
   });
+
+  pagedTimeline = computed<any[]>(() => this.slicePage(this.filteredTimeline(), this.timelinePage()));
+  pagedBookings = computed<Reservation[]>(() => this.slicePage(this.userBookings(), this.bookingsPage()));
+  pagedEstates  = computed<any[]>(() => this.slicePage(this.journey()?.interested_estates || [], this.estatesPage()));
+  pagedSearches = computed<any[]>(() => this.slicePage(this.journey()?.searches_made || [], this.searchesPage()));
+  pagedReviews  = computed<any[]>(() => this.slicePage(this.journey()?.reviews_made || [], this.reviewsPage()));
+  pagedSessions = computed<any[]>(() => this.slicePage(this.journey()?.sessions || [], this.sessionsPage()));
+
+  onSearchChange(val: string): void {
+    this.searchText.set(val);
+    this.timelinePage.set(1);
+  }
+
+  onTypeFilterChange(val: string): void {
+    this.typeFilter.set(val);
+    this.timelinePage.set(1);
+  }
+
+  private slicePage<T>(list: T[], page: number): T[] {
+    const start = (Math.max(1, page) - 1) * this.pageSize;
+    return list.slice(start, start + this.pageSize);
+  }
 
   constructor(
     private route: ActivatedRoute,

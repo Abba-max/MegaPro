@@ -131,8 +131,8 @@
       <!-- TAB 1: TIMELINE -->
       <div *ngIf="activeTab() === 'timeline'">
         <div class="tl-toolbar">
-          <input type="text" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)" placeholder="Filtrer par action, cité ou page..." class="tl-input" />
-          <select [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)" class="tl-sel">
+          <input type="text" [ngModel]="searchText()" (ngModelChange)="onSearchChange($event)" placeholder="Filtrer par action, cité ou page..." class="tl-input" />
+          <select [ngModel]="typeFilter()" (ngModelChange)="onTypeFilterChange($event)" class="tl-sel">
             <option value="all">Toutes les actions</option>
             <option value="estate_view">Consultations de cités</option>
             <option value="search">Recherches &amp; Carte</option>
@@ -142,18 +142,26 @@
           </select>
         </div>
 
-        <div class="tl-list" *ngIf="filteredTimeline().length > 0; else emptyTl">
-          <div class="tl-row" *ngFor="let ev of filteredTimeline()">
-            <span class="tl-badge" [style.background]="evStyle(ev.event_type).bg" [style.color]="evStyle(ev.event_type).color">
-              {{ evStyle(ev.event_type).tag }}
-            </span>
-            <div class="tl-main">
-              <strong>{{ ev.action_label }}</strong>
-              <small *ngIf="ev.path">{{ ev.path }} <span *ngIf="ev.ip_address">· IP {{ ev.ip_address }}</span></small>
+        <ng-container *ngIf="filteredTimeline().length > 0; else emptyTl">
+          <div class="tl-list">
+            <div class="tl-row" *ngFor="let ev of pagedTimeline()">
+              <span class="tl-badge" [style.background]="evStyle(ev.event_type).bg" [style.color]="evStyle(ev.event_type).color">
+                {{ evStyle(ev.event_type).tag }}
+              </span>
+              <div class="tl-main">
+                <strong>{{ ev.action_label }}</strong>
+                <small *ngIf="ev.path">{{ ev.path }} <span *ngIf="ev.ip_address">· IP {{ ev.ip_address }}</span></small>
+              </div>
+              <span class="tl-when" [title]="exactDate(ev.created_at)">{{ relTime(ev.created_at) }}</span>
             </div>
-            <span class="tl-when" [title]="exactDate(ev.created_at)">{{ relTime(ev.created_at) }}</span>
           </div>
-        </div>
+          <app-pagination
+            [page]="timelinePage()"
+            [pageSize]="pageSize"
+            [totalItems]="filteredTimeline().length"
+            (pageChange)="timelinePage.set($event)"
+          ></app-pagination>
+        </ng-container>
         <ng-template #emptyTl>
           <p class="muted-p">Aucune activité enregistrée pour cet utilisateur.</p>
         </ng-template>
@@ -161,16 +169,24 @@
 
       <!-- TAB 2: BOOKINGS -->
       <div *ngIf="activeTab() === 'bookings'">
-        <div class="tl-list" *ngIf="userBookings().length > 0; else emptyBk">
-          <div class="tl-row clickable" *ngFor="let b of userBookings()" (click)="openBooking(b)">
-            <span class="tl-badge" style="background:#EFF6FF;color:#1D4ED8;">#{{ b.id }}</span>
-            <div class="tl-main">
-              <strong>{{ b.estate_name }} <span *ngIf="b.room_category_name">· {{ b.room_category_name }}</span></strong>
-              <small>{{ b.status }} <span *ngIf="b.total_price">· {{ b.total_price | number:'1.0-0' }} FCFA</span></small>
+        <ng-container *ngIf="userBookings().length > 0; else emptyBk">
+          <div class="tl-list">
+            <div class="tl-row clickable" *ngFor="let b of pagedBookings()" (click)="openBooking(b)">
+              <span class="tl-badge" style="background:#EFF6FF;color:#1D4ED8;">#{{ b.id }}</span>
+              <div class="tl-main">
+                <strong>{{ b.estate_name }} <span *ngIf="b.room_category_name">· {{ b.room_category_name }}</span></strong>
+                <small>{{ b.status }} <span *ngIf="b.total_price">· {{ b.total_price | number:'1.0-0' }} FCFA</span></small>
+              </div>
+              <span class="tl-when">{{ b.created_at ? exactDate(b.created_at) : '–' }}</span>
             </div>
-            <span class="tl-when">{{ b.created_at ? exactDate(b.created_at) : '–' }}</span>
           </div>
-        </div>
+          <app-pagination
+            [page]="bookingsPage()"
+            [pageSize]="pageSize"
+            [totalItems]="userBookings().length"
+            (pageChange)="bookingsPage.set($event)"
+          ></app-pagination>
+        </ng-container>
         <ng-template #emptyBk>
           <p class="muted-p">Aucune réservation effectuée par cet utilisateur.</p>
         </ng-template>
@@ -179,27 +195,43 @@
       <!-- TAB 3: ESTATES & SEARCHES -->
       <div *ngIf="activeTab() === 'estates'">
         <h3 class="sub-h3" *ngIf="journey()?.interested_estates?.length">Cités consultées</h3>
-        <div class="tl-list" *ngIf="journey()?.interested_estates?.length">
-          <div class="tl-row" *ngFor="let e of journey().interested_estates">
-            <span class="tl-badge" style="background:#ECFDF5;color:#065F46;">{{ e.views }} vue(s)</span>
-            <div class="tl-main">
-              <strong>{{ e.name }}</strong>
-              <small>{{ e.location }} <span *ngIf="e.last_viewed">· Dernière vue {{ relTime(e.last_viewed) }}</span></small>
+        <ng-container *ngIf="journey()?.interested_estates?.length">
+          <div class="tl-list">
+            <div class="tl-row" *ngFor="let e of pagedEstates()">
+              <span class="tl-badge" style="background:#ECFDF5;color:#065F46;">{{ e.views }} vue(s)</span>
+              <div class="tl-main">
+                <strong>{{ e.name }}</strong>
+                <small>{{ e.location }} <span *ngIf="e.last_viewed">· Dernière vue {{ relTime(e.last_viewed) }}</span></small>
+              </div>
             </div>
           </div>
-        </div>
+          <app-pagination
+            [page]="estatesPage()"
+            [pageSize]="pageSize"
+            [totalItems]="journey().interested_estates.length"
+            (pageChange)="estatesPage.set($event)"
+          ></app-pagination>
+        </ng-container>
 
         <h3 class="sub-h3" style="margin-top:1rem;" *ngIf="journey()?.searches_made?.length">Recherches effectuées</h3>
-        <div class="tl-list" *ngIf="journey()?.searches_made?.length">
-          <div class="tl-row" *ngFor="let s of journey().searches_made">
-            <span class="tl-badge" style="background:#FFFBEB;color:#92400E;">Recherche</span>
-            <div class="tl-main">
-              <strong>{{ s.query || s.label }}</strong>
-              <small *ngIf="s.filters?.length">Filtres : {{ s.filters.join(', ') }}</small>
+        <ng-container *ngIf="journey()?.searches_made?.length">
+          <div class="tl-list">
+            <div class="tl-row" *ngFor="let s of pagedSearches()">
+              <span class="tl-badge" style="background:#FFFBEB;color:#92400E;">Recherche</span>
+              <div class="tl-main">
+                <strong>{{ s.query || s.label }}</strong>
+                <small *ngIf="s.filters?.length">Filtres : {{ s.filters.join(', ') }}</small>
+              </div>
+              <span class="tl-when">{{ relTime(s.created_at) }}</span>
             </div>
-            <span class="tl-when">{{ relTime(s.created_at) }}</span>
           </div>
-        </div>
+          <app-pagination
+            [page]="searchesPage()"
+            [pageSize]="pageSize"
+            [totalItems]="journey().searches_made.length"
+            (pageChange)="searchesPage.set($event)"
+          ></app-pagination>
+        </ng-container>
 
         <p class="muted-p" *ngIf="!journey()?.interested_estates?.length && !journey()?.searches_made?.length">
           Aucune cité consultée ni recherche enregistrée.
@@ -209,28 +241,44 @@
       <!-- TAB 4: REVIEWS, CONTACTS & SESSIONS -->
       <div *ngIf="activeTab() === 'sessions'">
         <h3 class="sub-h3" *ngIf="journey()?.reviews_made?.length">Avis publiés ({{ journey().reviews_made.length }})</h3>
-        <div class="tl-list" *ngIf="journey()?.reviews_made?.length">
-          <div class="tl-row" *ngFor="let r of journey().reviews_made">
-            <span class="tl-badge" style="background:#FEF3C7;color:#92400E;">{{ r.rating }} ★</span>
-            <div class="tl-main">
-              <strong>{{ r.estate_name }}</strong>
-              <small>{{ r.comment }}</small>
+        <ng-container *ngIf="journey()?.reviews_made?.length">
+          <div class="tl-list">
+            <div class="tl-row" *ngFor="let r of pagedReviews()">
+              <span class="tl-badge" style="background:#FEF3C7;color:#92400E;">{{ r.rating }} ★</span>
+              <div class="tl-main">
+                <strong>{{ r.estate_name }}</strong>
+                <small>{{ r.comment }}</small>
+              </div>
+              <span class="tl-when">{{ exactDate(r.created_at) }}</span>
             </div>
-            <span class="tl-when">{{ exactDate(r.created_at) }}</span>
           </div>
-        </div>
+          <app-pagination
+            [page]="reviewsPage()"
+            [pageSize]="pageSize"
+            [totalItems]="journey().reviews_made.length"
+            (pageChange)="reviewsPage.set($event)"
+          ></app-pagination>
+        </ng-container>
 
         <h3 class="sub-h3" style="margin-top:1rem;" *ngIf="journey()?.sessions?.length">Sessions &amp; Appareils ({{ journey().sessions.length }})</h3>
-        <div class="tl-list" *ngIf="journey()?.sessions?.length">
-          <div class="tl-row" *ngFor="let s of journey().sessions">
-            <span class="tl-badge" style="background:#F1F5F9;color:#334155;">{{ s.device_type || 'web' }}</span>
-            <div class="tl-main">
-              <strong>{{ s.browser }} · {{ s.os }}</strong>
-              <small>IP : {{ s.ip_address || '–' }} · {{ s.actions_count }} action(s)</small>
+        <ng-container *ngIf="journey()?.sessions?.length">
+          <div class="tl-list">
+            <div class="tl-row" *ngFor="let s of pagedSessions()">
+              <span class="tl-badge" style="background:#F1F5F9;color:#334155;">{{ s.device_type || 'web' }}</span>
+              <div class="tl-main">
+                <strong>{{ s.browser }} · {{ s.os }}</strong>
+                <small>IP : {{ s.ip_address || '–' }} · {{ s.actions_count }} action(s)</small>
+              </div>
+              <span class="tl-when">{{ relTime(s.last_seen) }}</span>
             </div>
-            <span class="tl-when">{{ relTime(s.last_seen) }}</span>
           </div>
-        </div>
+          <app-pagination
+            [page]="sessionsPage()"
+            [pageSize]="pageSize"
+            [totalItems]="journey().sessions.length"
+            (pageChange)="sessionsPage.set($event)"
+          ></app-pagination>
+        </ng-container>
 
         <p class="muted-p" *ngIf="!journey()?.reviews_made?.length && !journey()?.sessions?.length">
           Aucune session ou avis enregistré.
