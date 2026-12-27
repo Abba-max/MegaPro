@@ -1289,3 +1289,132 @@ lucide-icon svg {
     max-width: calc(100vw - 1.5rem) !important;
   }
 }
+
+/* ── Modern Unified Dropdown (<select>) Styling ────────────────────────────── */
+.toolbar select,
+.tl-toolbar select,
+.an-toolbar select,
+.filters-bar select,
+select.select-input,
+select.tl-sel,
+select.bk-status-select,
+select.bd-status-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--card-bg, #FFFFFF);
+  color: var(--dark, #0F172A);
+  border: 1px solid var(--border-strong, #CBD5E1);
+  border-radius: 10px;
+  padding: 0.52rem 2.2rem 0.52rem 0.85rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 15px 15px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.toolbar select:hover,
+.tl-toolbar select:hover,
+.an-toolbar select:hover,
+.filters-bar select:hover,
+select.select-input:hover,
+select.tl-sel:hover,
+select.bk-status-select:hover,
+select.bd-status-select:hover {
+  border-color: #94A3B8;
+}
+
+.toolbar select:focus,
+.tl-toolbar select:focus,
+.an-toolbar select:focus,
+.filters-bar select:focus,
+select.select-input:focus,
+select.tl-sel:focus,
+select.bk-status-select:focus,
+select.bd-status-select:focus {
+  outline: none;
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* ── Dark Theme Fixes for Admin Toolbars, Pills, Tables & Dropdowns ─────── */
+:root[data-theme="dark"] .toolbar,
+:root[data-theme="dark"] .tl-toolbar,
+:root[data-theme="dark"] .an-toolbar,
+:root[data-theme="dark"] .pagination-footer,
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .ud-card,
+:root[data-theme="dark"] .bd-card,
+:root[data-theme="dark"] .ue-card,
+:root[data-theme="dark"] .rd-card,
+:root[data-theme="dark"] .bk-shell,
+:root[data-theme="dark"] .logs-section {
+  background-color: #111827 !important;
+  border-color: #1E293B !important;
+  color: #E2E8F0 !important;
+}
+
+:root[data-theme="dark"] .total-counter {
+  background-color: rgba(59, 130, 246, 0.16) !important;
+  color: #93C5FD !important;
+  border: 1px solid rgba(59, 130, 246, 0.3) !important;
+}
+
+:root[data-theme="dark"] .rating-cell {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+  color: #FCD34D !important;
+}
+
+:root[data-theme="dark"] .table thead th,
+:root[data-theme="dark"] .logs-table thead th {
+  background-color: #0F172A !important;
+  color: #94A3B8 !important;
+  border-color: #1E293B !important;
+}
+
+:root[data-theme="dark"] .table td,
+:root[data-theme="dark"] .logs-table td,
+:root[data-theme="dark"] .log-message {
+  color: #E2E8F0 !important;
+  border-color: #1E293B !important;
+}
+
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] .select-input,
+:root[data-theme="dark"] .tl-sel,
+:root[data-theme="dark"] .bk-status-select,
+:root[data-theme="dark"] .bd-status-select {
+  color-scheme: dark;
+  background-color: #0F172A !important;
+  color: #F8FAFC !important;
+  border-color: #334155 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+}
+
+:root[data-theme="dark"] select option {
+  background-color: #0F172A;
+  color: #F8FAFC;
+}
+
+:root[data-theme="dark"] .status-card.ok {
+  background: rgba(16, 185, 129, 0.12) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+:root[data-theme="dark"] .status-card.warning {
+  background: rgba(245, 158, 11, 0.12) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+:root[data-theme="dark"] .status-card.error {
+  background: rgba(239, 68, 68, 0.12) !important;
+  border-color: rgba(239, 68, 68, 0.35) !important;
+}
+:root[data-theme="dark"] .status-card .status-value {
+  color: #F8FAFC !important;
+}
+:root[data-theme="dark"] .status-card .status-label {
+  color: #CBD5E1 !important;
+}
