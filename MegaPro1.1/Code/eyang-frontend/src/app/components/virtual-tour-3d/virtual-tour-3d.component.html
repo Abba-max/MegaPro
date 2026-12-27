@@ -48,8 +48,8 @@
           class="vt-pano-stage"
           (pointerdown)="onPointerDown($event)"
           (pointermove)="onPointerMove($event)"
-          (pointerup)="onPointerUp()"
-          (pointerleave)="onPointerUp()"
+          (pointerup)="onPointerUp($event)"
+          (pointercancel)="onPointerUp($event)"
           (wheel)="onWheel($event)"
         >
           <!-- 6-Face CSS 3D Interior Skybox (Zero WebGL/CORS issues, renders ONLY configured faces) -->
@@ -85,14 +85,16 @@
           <!-- Equirectangular 360° Sphere Canvas (when single 360° photo is used) -->
           <canvas #glCanvas class="vt-gl-canvas" *ngIf="!isCubemapScene && webglSupported"></canvas>
 
-          <!-- CSS Fallback for Equirectangular if WebGL unavailable -->
+          <!-- CSS 3D Panoramic Fallback when WebGL is unavailable or blocked by CORS -->
           <div
             *ngIf="!isCubemapScene && (!webglSupported || !webglReady)"
             class="vt-pano-img"
             [style.backgroundImage]="'url(' + currentImageUrl + ')'"
-            [style.backgroundPosition]="(50 + (yaw / 3.6)) + '% ' + (50 - (pitch * 0.5)) + '%'"
-            [style.transform]="'scale(' + (1 + (100 - fov) / 60) + ')'"
+            [style.backgroundPosition]="(50 - (yaw * 0.65)) + '% ' + (50 + (pitch * 0.45)) + '%'"
+            [style.transform]="cssPanoTransform"
           ></div>
+
+          <div class="vt-pano-hint">Glissez pour naviguer à 360°</div>
 
           <!-- Matterport Dolly-Zoom Transition Veil -->
           <div class="vt-transition-veil" [class.active]="isTransitioning"></div>
@@ -220,8 +222,8 @@
         class="vt-3d-stage"
         (pointerdown)="onPointerDown($event)"
         (pointermove)="onPointerMove($event)"
-        (pointerup)="onPointerUp()"
-        (pointerleave)="onPointerUp()"
+        (pointerup)="onPointerUp($event)"
+        (pointercancel)="onPointerUp($event)"
       >
         <div class="vt-3d-toolbar" (pointerdown)="$event.stopPropagation()">
           <ng-container *ngIf="hasDirectionalViews && buildingDispositions.length > 0">

@@ -157,7 +157,13 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
   }
 
   get skyboxTransform(): string {
-    return `translateZ(${this.skyboxPerspective}px) rotateX(${(-this.pitch).toFixed(2)}deg) rotateY(${this.yaw.toFixed(2)}deg)`;
+    return `translateZ(${this.skyboxPerspective}px) rotateX(${this.pitch.toFixed(2)}deg) rotateY(${this.yaw.toFixed(2)}deg)`;
+  }
+
+  get cssPanoTransform(): string {
+    const scale = 1 + (100 - this.fov) / 70;
+    const tiltX = Math.max(-18, Math.min(18, this.pitch * 0.22));
+    return `perspective(900px) rotateX(${tiltX.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
   }
 
   get has360Content(): boolean {
@@ -165,7 +171,7 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
   }
 
   get has3dContent(): boolean {
-    return this.hasDirectionalViews;
+    return this.hasDirectionalViews || this.buildingDispositions.length > 0;
   }
 
   get currentScene(): TourScene | null {
@@ -273,6 +279,8 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
       this.velYaw = 0;
       this.velPitch = 0;
       this.isTransitioning = false;
+      this.webglSupported = true;
+      this.webglReady = false;
       this.loadedSceneKey = '';
       setTimeout(() => this.initLoop(), 30);
     } else {
@@ -391,6 +399,7 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     this.velPitch = 0;
     this.lastX = e.clientX;
     this.lastY = e.clientY;
+    (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
   }
 
   onPointerMove(e: PointerEvent): void {
@@ -401,8 +410,8 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     this.lastY = e.clientY;
 
     if (this.mode === '360') {
-      const stepY = -dx * 0.24;
-      const stepP = dy * 0.18;
+      const stepY = -dx * 0.28;
+      const stepP = dy * 0.22;
       this.yaw += stepY;
       this.pitch = Math.max(-85, Math.min(85, this.pitch + stepP));
       this.targetYaw = this.yaw;
@@ -418,8 +427,11 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     }
   }
 
-  onPointerUp(): void {
+  onPointerUp(e?: PointerEvent): void {
     this.isDragging = false;
+    if (e) {
+      (e.currentTarget as HTMLElement)?.releasePointerCapture?.(e.pointerId);
+    }
   }
 
   onWheel(e: WheelEvent): void {
@@ -611,11 +623,11 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
         this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA, this.gl.RGBA, this.gl.UNSIGNED_BYTE, img);
         this.webglReady = true;
       } catch {
-        this.webglSupported = false;
+        this.webglReady = false;
       }
     };
     img.onerror = () => {
-      this.webglSupported = false;
+      this.webglReady = false;
     };
     img.src = url;
   }
