@@ -1,7 +1,8 @@
 import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { LucideAngularModule, Star, Trash2, Search, Loader, CheckCircle, XCircle, Info, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-angular';
+import { Router } from '@angular/router';
+import { LucideAngularModule, Star, Trash2, Search, Loader, CheckCircle, XCircle, Info, AlertCircle, ChevronLeft, ChevronRight, Eye } from 'lucide-angular';
 import { EstateService, Review } from '../../services/estate.service';
 import { catchError, of } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -27,6 +28,7 @@ export class AdminReviewsComponent implements OnInit {
 
   readonly PrevIcon        = ChevronLeft;
   readonly NextIcon        = ChevronRight;
+  readonly EyeIcon         = Eye;
 
   isLoading    = signal(true);
   allReviews   = signal<Review[]>([]);
@@ -60,8 +62,13 @@ export class AdminReviewsComponent implements OnInit {
 
   constructor(
     private estateService: EstateService,
-    private translate:     TranslateService
+    private translate:     TranslateService,
+    private router:        Router
   ) {}
+
+  openDetail(review: Review): void {
+    this.router.navigate(['/app-admin/reviews', review.id]);
+  }
 
   ngOnInit(): void { this.load(); }
 

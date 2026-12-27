@@ -167,29 +167,9 @@ export class AdminUsersComponent implements OnInit {
     this.showModal    = true;
   }
 
-  // ── Open edit modal ───────────────────────────────────────────────────
+  // ── Open independent edit page ────────────────────────────────────────
   openEdit(user: AdminUser): void {
-    this.isEditMode   = true;
-    this.editUserId   = user.id;
-    this.showPassword = false;
-    const nameParts   = user.name.split(' ');
-    
-    let roleVal: 'Student' | 'Parent' | 'Owner' | 'Admin' = 'Student';
-    const t = (user.type || '').toLowerCase();
-    if (t === 'proprietaire' || t === 'owner') roleVal = 'Owner';
-    else if (t === 'parent') roleVal = 'Parent';
-    else if (t === 'admin') roleVal = 'Admin';
-    else roleVal = 'Student';
-
-    this.form = {
-      username:  user.email.split('@')[0],
-      email:     user.email,
-      password:  '',
-      firstName: nameParts[0] ?? '',
-      lastName:  nameParts.slice(1).join(' ') ?? '',
-      role:      roleVal,
-    };
-    this.showModal = true;
+    this.router.navigate(['/app-admin/users', user.id, 'edit']);
   }
 
   closeModal(): void { this.showModal = false; }

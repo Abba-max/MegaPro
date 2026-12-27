@@ -55,7 +55,7 @@
             </tr>
         </thead>
         <tbody>
-            <tr *ngFor="let r of pagedReviews()" class="fade-in">
+            <tr *ngFor="let r of pagedReviews()" class="fade-in" style="cursor:pointer;" (click)="openDetail(r)">
                 <td data-label="AUTEUR">
                     <div class="author-cell">
                         <div class="avatar-sm">{{ r.initials }}</div>
@@ -77,10 +77,15 @@
                     <span class="comment-text">{{ r.comment }}</span>
                 </td>
                 <td data-label="DATE"><span class="text-sm">{{ formatDate(r.created_at) }}</span></td>
-                <td class="text-right" data-label="ACTIONS">
-                    <button class="icon-btn danger" (click)="delete(r)" title="Supprimer">
-                        <lucide-icon [img]="TrashIcon" class="icon-xs"></lucide-icon>
-                    </button>
+                <td class="text-right" data-label="ACTIONS" (click)="$event.stopPropagation()">
+                    <div style="display:inline-flex;gap:6px;align-items:center;">
+                        <button class="icon-btn" (click)="openDetail(r)" title="Voir & gérer">
+                            <lucide-icon [img]="EyeIcon" class="icon-xs"></lucide-icon>
+                        </button>
+                        <button class="icon-btn danger" (click)="delete(r)" title="Supprimer">
+                            <lucide-icon [img]="TrashIcon" class="icon-xs"></lucide-icon>
+                        </button>
+                    </div>
                 </td>
             </tr>
             <tr *ngIf="filtered().length === 0">

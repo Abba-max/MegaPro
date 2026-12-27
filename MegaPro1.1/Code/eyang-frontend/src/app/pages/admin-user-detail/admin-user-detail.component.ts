@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import {
   LucideAngularModule,
   ArrowLeft, User, Mail, Phone, Calendar, ShieldCheck,
-  ToggleLeft, ToggleRight, Clock, Home, Search, Globe, Star, Loader
+  ToggleLeft, ToggleRight, Clock, Home, Search, Globe, Star, Loader, Pencil
 } from 'lucide-angular';
 import { EstateService, AdminUser, Reservation } from '../../services/estate.service';
 import { PaginationComponent } from '../../components/pagination/pagination.component';
@@ -36,6 +36,7 @@ export class AdminUserDetailComponent implements OnInit {
   readonly GlobeIcon   = Globe;
   readonly StarIcon    = Star;
   readonly LoaderIcon  = Loader;
+  readonly EditIcon    = Pencil;
 
   readonly relTime   = formatRelativeFr;
   readonly exactDate = formatExactFr;
@@ -193,6 +194,13 @@ export class AdminUserDetailComponent implements OnInit {
 
   goBack(): void {
     this.router.navigate(['/app-admin/users']);
+  }
+
+  editUser(): void {
+    const u = this.user();
+    if (u) {
+      this.router.navigate(['/app-admin/users', u.id, 'edit']);
+    }
   }
 
   openBooking(b: Reservation): void {

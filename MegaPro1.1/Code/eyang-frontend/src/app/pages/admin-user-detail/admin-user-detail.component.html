@@ -51,6 +51,11 @@
       </div>
 
       <div class="ud-actions" *ngIf="user() as u">
+        <button type="button" class="act-btn" (click)="editUser()">
+          <lucide-icon [img]="EditIcon" class="ico-14"></lucide-icon>
+          <span>Modifier</span>
+        </button>
+
         <button
           *ngIf="u.type === 'Owner' || u.type === 'Proprietaire'"
           type="button"

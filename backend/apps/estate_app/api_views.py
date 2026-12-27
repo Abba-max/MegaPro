@@ -1496,14 +1496,25 @@ def admin_update_user_view(request, user_id):
     role = request.data.get('role')
     if user == request.user and role and role != 'Admin':
         return Response({'error': 'Vous ne pouvez pas retirer vos propres droits.'}, status=400)
-    data = {k: request.data.get(k) for k in ('first_name', 'last_name', 'email', 'password', 'role') if k in request.data}
+    if user == request.user and request.data.get('is_active') is False:
+        return Response({'error': 'Vous ne pouvez pas désactiver votre propre compte.'}, status=400)
+    allowed_keys = ('first_name', 'last_name', 'username', 'email', 'contact', 'address', 'password', 'role', 'is_active', 'is_verified')
+    data = {k: request.data.get(k) for k in allowed_keys if k in request.data}
     serializer = AdminUserUpdateSerializer(user, data=data, partial=True)
     serializer.is_valid(raise_exception=True)
     serializer.save()
     from .utils import log_audit
     log_audit(user=request.user, action="MODIFICATION_UTILISATEUR", request=request, details=f"Compte {user.pk} modifié ({', '.join(data)})")
-    return Response({'id': user.id, 'name': f"{user.first_name} {user.last_name}".strip() or user.username,
-                     'email': user.email, 'is_active': user.is_active})
+    return Response({
+        'id': user.id,
+        'name': f"{user.first_name} {user.last_name}".strip() or user.username,
+        'username': user.username,
+        'email': user.email,
+        'contact': user.contact,
+        'address': user.address,
+        'is_active': user.is_active,
+        'is_verified': user.is_verified,
+    })
 
 
 

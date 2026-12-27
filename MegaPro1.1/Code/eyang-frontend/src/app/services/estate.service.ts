@@ -290,8 +290,11 @@ export interface AdminUser {
   name: string;
   email: string;
   username?: string;
+  phone?: string;
   type: string;
   active: boolean;
+  is_verified?: boolean;
+  id_card?: string;
   initials: string;
   color: string;
   joined: string;
@@ -634,6 +637,12 @@ export class EstateService {
     return this.http.get<Review[]>(`${this.BASE}/admin/reviews/`).pipe(map(list => list.map(enrichReview)));
   }
 
+  getAdminReviewById(id: number): Observable<Review> {
+    return this.http.get<Review>(`${this.BASE}/reviews/${id}/`).pipe(
+      map(r => ({ ...enrichReview(r), estate_image: getAbsoluteUrl(r.estate_image) }))
+    );
+  }
+
   deleteAdminReview(id: number): Observable<any> {
     return this.http.delete(`${this.BASE}/admin/reviews/?id=${id}`);
   }
@@ -656,6 +665,10 @@ export class EstateService {
 
   toggleUser(userId: number): Observable<{ id: number; active: boolean }> {
     return this.http.patch<{ id: number; active: boolean }>(`${this.BASE}/admin/users/${userId}/toggle/`, {});
+  }
+
+  updateAdminUser(userId: number, data: Record<string, any>): Observable<any> {
+    return this.http.patch(`${this.BASE}/admin/users/${userId}/update/`, data);
   }
 
   getPendingOwners(): Observable<any[]> {

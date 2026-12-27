@@ -1,0 +1,117 @@
+<div class="ue-page">
+  <div class="ue-top">
+    <button type="button" class="back-link" (click)="goBack()">
+      <lucide-icon [img]="BackIcon" class="ico-15"></lucide-icon>
+      <span>Retour à la fiche utilisateur</span>
+    </button>
+  </div>
+
+  <div *ngIf="notice() as n" class="notice-bar" [class.err]="n.type === 'error'">{{ n.text }}</div>
+
+  <div *ngIf="isLoading()" class="sk-card">
+    <div class="sk-line lg sk-w-40 sk-shimmer"></div>
+    <div class="sk-line sk-w-75 sk-shimmer"></div>
+    <div class="sk-line sk-w-60 sk-shimmer"></div>
+  </div>
+
+  <div *ngIf="!isLoading() && errorMsg()" class="err-box">{{ errorMsg() }}</div>
+
+  <ng-container *ngIf="!isLoading() && !errorMsg() && loadedUser() as u">
+    <div class="ue-header">
+      <div>
+        <span class="ue-eyebrow">Compte #{{ u.id }}</span>
+        <h1 class="ue-title">Modifier l'utilisateur</h1>
+        <p class="ue-sub">{{ u.name }} · {{ u.email }}</p>
+      </div>
+    </div>
+
+    <form class="ue-form" (ngSubmit)="save()">
+      <div class="ue-card">
+        <h2 class="sec-h2"><lucide-icon [img]="UserIcon" class="ico-16"></lucide-icon> Identité &amp; Coordonnées</h2>
+        <div class="ue-grid">
+          <div class="fld">
+            <label for="ue-fn">Prénom</label>
+            <input id="ue-fn" type="text" [(ngModel)]="form.first_name" name="first_name" placeholder="Prénom" />
+          </div>
+          <div class="fld">
+            <label for="ue-ln">Nom</label>
+            <input id="ue-ln" type="text" [(ngModel)]="form.last_name" name="last_name" placeholder="Nom" />
+          </div>
+          <div class="fld">
+            <label for="ue-un">Nom d'utilisateur *</label>
+            <input id="ue-un" type="text" [(ngModel)]="form.username" name="username" required placeholder="nom.utilisateur" />
+          </div>
+          <div class="fld">
+            <label for="ue-em">Adresse email *</label>
+            <input id="ue-em" type="email" [(ngModel)]="form.email" name="email" required placeholder="email@exemple.com" />
+          </div>
+          <div class="fld ue-span-2">
+            <label for="ue-ph">Téléphone</label>
+            <input id="ue-ph" type="tel" [(ngModel)]="form.contact" name="contact" placeholder="+237 6XX XXX XXX" />
+          </div>
+        </div>
+      </div>
+
+      <div class="ue-card">
+        <h2 class="sec-h2"><lucide-icon [img]="ShieldIcon" class="ico-16"></lucide-icon> Rôle &amp; Statut du compte</h2>
+        <div class="ue-grid">
+          <div class="fld">
+            <label for="ue-role">Rôle</label>
+            <select id="ue-role" [(ngModel)]="form.role" name="role">
+              <option value="Student">Étudiant</option>
+              <option value="Parent">Parent</option>
+              <option value="Resident">Résident</option>
+              <option value="Visitor">Visiteur</option>
+              <option value="Owner">Bailleur / Propriétaire</option>
+              <option value="Admin">Administrateur</option>
+            </select>
+          </div>
+
+          <div class="fld">
+            <label>Statut d'accès</label>
+            <label class="toggle-row">
+              <input type="checkbox" [(ngModel)]="form.is_active" name="is_active" />
+              <span>{{ form.is_active ? 'Compte actif' : 'Compte suspendu' }}</span>
+            </label>
+          </div>
+
+          <div class="fld ue-span-2" *ngIf="form.role === 'Owner'">
+            <label>Vérification bailleur</label>
+            <label class="toggle-row">
+              <input type="checkbox" [(ngModel)]="form.is_verified" name="is_verified" />
+              <span>{{ form.is_verified ? 'Bailleur vérifié' : 'En attente de vérification' }}</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="ue-card">
+        <h2 class="sec-h2"><lucide-icon [img]="KeyIcon" class="ico-16"></lucide-icon> Sécurité (optionnel)</h2>
+        <div class="fld">
+          <label for="ue-pw">Nouveau mot de passe (laisser vide pour ne pas changer)</label>
+          <div class="pw-wrap">
+            <input
+              id="ue-pw"
+              [type]="showPassword ? 'text' : 'password'"
+              [(ngModel)]="form.password"
+              name="password"
+              placeholder="Entrez un nouveau mot de passe"
+              autocomplete="new-password"
+            />
+            <button type="button" class="pw-eye" (click)="showPassword = !showPassword" aria-label="Afficher ou masquer">
+              <lucide-icon [img]="showPassword ? EyeOffIcon : EyeIcon" class="ico-15"></lucide-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ue-actions">
+        <button type="button" class="btn-ghost" (click)="goBack()" [disabled]="isSaving()">Annuler</button>
+        <button type="submit" class="btn-primary" [disabled]="isSaving()">
+          <lucide-icon [img]="SaveIcon" class="ico-15"></lucide-icon>
+          <span>{{ isSaving() ? 'Enregistrement...' : 'Enregistrer les modifications' }}</span>
+        </button>
+      </div>
+    </form>
+  </ng-container>
+</div>

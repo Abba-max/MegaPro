@@ -193,7 +193,8 @@ class AdminUserUpdateSerializer(UserSerializer):
     )
 
     class Meta(UserSerializer.Meta):
-        fields = UserSerializer.Meta.fields + ['password', 'role']
+        fields = UserSerializer.Meta.fields + ['password', 'role', 'is_active']
+        read_only_fields = []
 
     def validate_password(self, value):
         if value:
@@ -712,11 +713,15 @@ class ReviewSerializer(serializers.ModelSerializer):
     estate_image = serializers.SerializerMethodField()
     likes_count  = serializers.SerializerMethodField()
     liked_by_me  = serializers.SerializerMethodField()
+    user_email   = serializers.SerializerMethodField()
 
     class Meta:
         model  = Review
-        fields = ['id', 'estate', 'estate_name', 'estate_image', 'name', 'rating',
+        fields = ['id', 'estate', 'estate_name', 'estate_image', 'name', 'user_email', 'rating',
                   'comment', 'created_at', 'parent', 'likes_count', 'liked_by_me']
+
+    def get_user_email(self, obj):
+        return obj.user.email if obj.user else None
 
     def validate_rating(self, value):
         if not 1 <= value <= 5:

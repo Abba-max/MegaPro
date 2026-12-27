@@ -128,6 +128,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/admin-users/admin-users.component').then(c => c.AdminUsersComponent)
       },
       {
+        path: 'users/:id/edit',
+        loadComponent: () => import('./pages/admin-user-edit/admin-user-edit.component').then(c => c.AdminUserEditComponent)
+      },
+      {
         path: 'users/:id',
         loadComponent: () => import('./pages/admin-user-detail/admin-user-detail.component').then(c => c.AdminUserDetailComponent)
       },
@@ -166,6 +170,10 @@ export const routes: Routes = [
       {
         path: 'reviews',
         loadComponent: () => import('./pages/admin-reviews/admin-reviews.component').then(c => c.AdminReviewsComponent)
+      },
+      {
+        path: 'reviews/:id',
+        loadComponent: () => import('./pages/admin-review-detail/admin-review-detail.component').then(c => c.AdminReviewDetailComponent)
       },
       {
         path: 'contacts',

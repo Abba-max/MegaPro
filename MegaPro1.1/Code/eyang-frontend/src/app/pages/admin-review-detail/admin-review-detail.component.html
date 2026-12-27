@@ -1,0 +1,106 @@
+<div class="rd-page">
+  <div class="rd-top">
+    <button type="button" class="back-link" (click)="goBack()">
+      <lucide-icon [img]="BackIcon" class="ico-15"></lucide-icon>
+      <span>Retour à la gestion des avis</span>
+    </button>
+  </div>
+
+  <div *ngIf="notice() as n" class="notice-bar" [class.err]="n.type === 'error'">{{ n.text }}</div>
+
+  <div *ngIf="isLoading()" class="sk-card">
+    <div class="sk-line lg sk-w-40 sk-shimmer"></div>
+    <div class="sk-line sk-w-75 sk-shimmer"></div>
+    <div class="sk-line sm sk-w-50 sk-shimmer"></div>
+  </div>
+
+  <div *ngIf="!isLoading() && errorMsg()" class="err-box">{{ errorMsg() }}</div>
+
+  <ng-container *ngIf="!isLoading() && !errorMsg() && review() as rv">
+    <div class="rd-header">
+      <div>
+        <div class="rd-badges">
+          <span class="rd-id">Avis #{{ rv.id }}</span>
+          <span class="rd-rating">
+            <lucide-icon [img]="StarIcon" class="ico-13"></lucide-icon>
+            {{ rv.rating }} / 5
+          </span>
+          <span class="rd-likes" *ngIf="rv.likes_count !== undefined">
+            <lucide-icon [img]="LikeIcon" class="ico-13"></lucide-icon>
+            {{ rv.likes_count }} utile(s)
+          </span>
+        </div>
+        <h1 class="rd-title">Avis sur {{ rv.estate_name || ('Logement #' + rv.estate) }}</h1>
+        <p class="rd-sub">Publié le {{ formatDate(rv.created_at) }}</p>
+      </div>
+
+      <div class="rd-actions">
+        <a [routerLink]="['/housing', rv.estate]" class="act-btn ghost">
+          <lucide-icon [img]="ExternalIcon" class="ico-14"></lucide-icon>
+          <span>Voir la cité</span>
+        </a>
+        <button type="button" class="act-btn danger" (click)="deleteReview()" [disabled]="isDeleting()">
+          <lucide-icon [img]="TrashIcon" class="ico-14"></lucide-icon>
+          <span>{{ isDeleting() ? 'Suppression...' : 'Supprimer' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="rd-grid">
+      <div class="rd-card">
+        <h2 class="sec-h2"><lucide-icon [img]="UserIcon" class="ico-16"></lucide-icon> Auteur</h2>
+        <div class="author-block">
+          <div class="author-av">{{ rv.initials || rv.name.slice(0, 2).toUpperCase() }}</div>
+          <div>
+            <strong>{{ rv.name }}</strong>
+            <p *ngIf="rv.user_email">{{ rv.user_email }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="rd-card">
+        <h2 class="sec-h2"><lucide-icon [img]="HomeIcon" class="ico-16"></lucide-icon> Logement concerné</h2>
+        <div class="estate-block">
+          <img *ngIf="rv.estate_image" [src]="rv.estate_image" [alt]="rv.estate_name || ''" class="estate-thumb" />
+          <div>
+            <strong>{{ rv.estate_name || ('Logement #' + rv.estate) }}</strong>
+            <a [routerLink]="['/housing', rv.estate]" class="estate-link">Ouvrir la fiche du logement →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rd-card">
+      <h2 class="sec-h2"><lucide-icon [img]="CalIcon" class="ico-16"></lucide-icon> Contenu &amp; Modération de l'avis</h2>
+
+      <div class="star-picker">
+        <span>Note attribuée :</span>
+        <div class="star-btns">
+          <button
+            type="button"
+            class="star-btn"
+            *ngFor="let n of [1,2,3,4,5]"
+            [class.active]="n <= editRating"
+            (click)="editRating = n"
+            [attr.aria-label]="n + ' étoiles'"
+          >
+            <lucide-icon [img]="StarIcon" class="ico-16"></lucide-icon>
+          </button>
+          <strong>{{ editRating }}/5</strong>
+        </div>
+      </div>
+
+      <div class="fld">
+        <label for="rv-comment">Commentaire</label>
+        <textarea id="rv-comment" rows="5" [(ngModel)]="editComment" placeholder="Commentaire de l'avis..."></textarea>
+      </div>
+
+      <div class="rd-save-row">
+        <button type="button" class="act-btn primary" (click)="saveChanges()" [disabled]="isSaving()">
+          <lucide-icon [img]="SaveIcon" class="ico-14"></lucide-icon>
+          <span>{{ isSaving() ? 'Enregistrement...' : 'Enregistrer les modifications' }}</span>
+        </button>
+      </div>
+    </div>
+  </ng-container>
+</div>
