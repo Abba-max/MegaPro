@@ -5,6 +5,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { Router } from '@angular/router';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
+import { SiteSettingsService } from '../../services/site-settings.service';
 import {
     LucideAngularModule,
     Mail,
@@ -50,7 +51,11 @@ export class ContactComponent {
     readonly NewspaperIcon = Newspaper;
     readonly CheckCircleIcon = CheckCircle2;
 
-    constructor(private router: Router, private http: HttpClient) {}
+    constructor(
+        private router: Router,
+        private http: HttpClient,
+        public siteSettings: SiteSettingsService
+    ) {}
 
     selectedReason = 'question';
     submitted = false;

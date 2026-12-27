@@ -34,6 +34,8 @@ from .api_views import (
     admin_system_logs_view,
     admin_audit_logs_view,
     admin_banned_words_view,
+    site_settings_view,
+    admin_site_settings_view,
     recommendations_view,
     chatbot_view,
     # Payment APIs import (Temporarily disabled)
@@ -107,6 +109,8 @@ urlpatterns = [
     path('api/admin/logs/system/',  admin_system_logs_view,   name='admin-system-logs'),
     path('api/admin/logs/audit/',   admin_audit_logs_view,    name='admin-audit-logs'),
     path('api/admin/banned-words/', admin_banned_words_view,  name='admin-banned-words'),
+    path('api/settings/',           site_settings_view,       name='site-settings'),
+    path('api/admin/settings/',     admin_site_settings_view, name='admin-site-settings'),
 
     # ── Visitor & User Activity Tracking + Analytics ──────────────────────
     path('api/activity/track/',         track_activity_view,        name='activity-track'),

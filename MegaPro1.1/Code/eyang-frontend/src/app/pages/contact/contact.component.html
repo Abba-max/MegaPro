@@ -15,7 +15,7 @@
             </span>
             <div>
               <span class="contact-info-label">{{ 'contact.email_label' | translate }}</span>
-              <a href="mailto:eyangestate@gmail.com" class="contact-info-val">eyangestate&#64;gmail.com</a>
+              <a [href]="'mailto:' + siteSettings.current.siteEmail" class="contact-info-val">{{ siteSettings.current.siteEmail }}</a>
             </div>
           </div>
 
@@ -25,7 +25,7 @@
             </span>
             <div>
               <span class="contact-info-label">{{ 'contact.phone_label' | translate }}</span>
-              <span class="contact-info-val">692570294 / 652552561</span>
+              <span class="contact-info-val">{{ siteSettings.current.sitePhone }}</span>
             </div>
           </div>
 
@@ -35,7 +35,7 @@
             </span>
             <div>
               <span class="contact-info-label">{{ 'contact.location_label' | translate }}</span>
-              <span class="contact-info-val">{{ 'contact.location_value' | translate }}</span>
+              <span class="contact-info-val">{{ siteSettings.current.siteAddress || ('contact.location_value' | translate) }}</span>
             </div>
           </div>
 

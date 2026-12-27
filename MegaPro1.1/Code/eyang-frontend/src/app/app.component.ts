@@ -11,9 +11,17 @@ import { AssistantChatComponent } from './components/assistant-chat/assistant-ch
   selector: 'app-root',
   standalone: true,
   imports: [CommonModule, RouterOutlet, AssistantChatComponent],
-  template: `<router-outlet></router-outlet><app-assistant-chat *ngIf="!isAdminRoute"></app-assistant-chat>`
+  template: `
+    <div *ngIf="maintenanceNotice" style="background:#FEF3C7;color:#92400E;border-bottom:1px solid #FDE68A;padding:10px 16px;text-align:center;font-size:13px;font-weight:700;">
+      {{ maintenanceNotice }}
+    </div>
+    <router-outlet></router-outlet>
+    <app-assistant-chat *ngIf="!isAdminRoute"></app-assistant-chat>
+  `
 })
 export class AppComponent implements OnInit {
+  maintenanceNotice = '';
+
   constructor(
     private translate: TranslateService,
     private siteSettings: SiteSettingsService,
@@ -27,12 +35,35 @@ export class AppComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const savedLang = this.siteSettings.language
-      || localStorage.getItem('lang') as 'fr' | 'en'
+    const savedLang = (localStorage.getItem('lang') as 'fr' | 'en')
+      || this.siteSettings.language
       || 'fr';
     this.translate.setDefaultLang('fr');
     this.translate.onLangChange.subscribe(e => document.documentElement.lang = e.lang);
     this.translate.use(savedLang);
+
+    this.siteSettings.settings$.subscribe(s => {
+      if (s.siteName) {
+        document.title = s.siteName;
+      }
+      if (s.description) {
+        let meta = document.querySelector('meta[name="description"]');
+        if (!meta) {
+          meta = document.createElement('meta');
+          meta.setAttribute('name', 'description');
+          document.head.appendChild(meta);
+        }
+        meta.setAttribute('content', s.description);
+      }
+      if (!localStorage.getItem('eyang_theme') && s.defaultTheme) {
+        this.themeService.setTheme(s.defaultTheme);
+      }
+      this.maintenanceNotice = s.maintenanceMode && !this.isAdminRoute
+        ? (s.maintenanceMessage || 'La plateforme est momentanément en maintenance.')
+        : '';
+    });
+
+    this.siteSettings.loadFromServer().subscribe();
     this.activityTracker.init();
   }
 }

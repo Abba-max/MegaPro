@@ -1314,6 +1314,75 @@ def admin_bookings_view(request):
     return Response(result)
 
 
+# ── Platform Site Settings (JSON-persisted, app-wide) ────────────────────────
+DEFAULT_SITE_SETTINGS = {
+    'siteName': 'Eyang Estate',
+    'siteEmail': 'eyangestate@gmail.com',
+    'sitePhone': '+237 692 570 294',
+    'siteAddress': 'Yaoundé, Cameroun',
+    'description': 'Plateforme de logements pour étudiants près du campus.',
+    'language': 'fr',
+    'defaultTheme': 'light',
+    'emailOnOrder': True,
+    'emailOnReview': True,
+    'emailOnContact': True,
+    'maintenanceMode': False,
+    'maintenanceMessage': 'La plateforme est momentanément en maintenance. Merci de réessayer dans quelques instants.',
+}
+
+
+def _settings_file_path():
+    from pathlib import Path
+    from django.conf import settings as django_settings
+    base = Path(getattr(django_settings, 'MEDIA_ROOT', '.') or '.')
+    base.mkdir(parents=True, exist_ok=True)
+    return base / 'site_settings.json'
+
+
+def _read_site_settings():
+    import json
+    data = dict(DEFAULT_SITE_SETTINGS)
+    try:
+        p = _settings_file_path()
+        if p.exists():
+            loaded = json.loads(p.read_text(encoding='utf-8'))
+            if isinstance(loaded, dict):
+                data.update({k: loaded[k] for k in DEFAULT_SITE_SETTINGS if k in loaded})
+    except Exception:
+        pass
+    return data
+
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def site_settings_view(request):
+    return Response(_read_site_settings())
+
+
+@api_view(['GET', 'PATCH'])
+@permission_classes([IsEyangAdmin])
+def admin_site_settings_view(request):
+    import json
+    current = _read_site_settings()
+    if request.method == 'PATCH' and isinstance(request.data, dict):
+        for k in DEFAULT_SITE_SETTINGS:
+            if k in request.data:
+                current[k] = request.data[k]
+        if current.get('language') not in ('fr', 'en'):
+            current['language'] = 'fr'
+        if current.get('defaultTheme') not in ('light', 'dark'):
+            current['defaultTheme'] = 'light'
+        try:
+            _settings_file_path().write_text(
+                json.dumps(current, ensure_ascii=False, indent=2),
+                encoding='utf-8',
+            )
+        except Exception as exc:
+            return Response({'error': str(exc)}, status=500)
+    return Response(current)
+
+
+
 @api_view(['GET', 'DELETE'])
 @permission_classes([IsEyangAdmin])
 def admin_reviews_view(request):
@@ -1334,6 +1403,75 @@ def admin_reviews_view(request):
     return Response(result)
 
 
+# ── Platform Site Settings (JSON-persisted, app-wide) ────────────────────────
+DEFAULT_SITE_SETTINGS = {
+    'siteName': 'Eyang Estate',
+    'siteEmail': 'eyangestate@gmail.com',
+    'sitePhone': '+237 692 570 294',
+    'siteAddress': 'Yaoundé, Cameroun',
+    'description': 'Plateforme de logements pour étudiants près du campus.',
+    'language': 'fr',
+    'defaultTheme': 'light',
+    'emailOnOrder': True,
+    'emailOnReview': True,
+    'emailOnContact': True,
+    'maintenanceMode': False,
+    'maintenanceMessage': 'La plateforme est momentanément en maintenance. Merci de réessayer dans quelques instants.',
+}
+
+
+def _settings_file_path():
+    from pathlib import Path
+    from django.conf import settings as django_settings
+    base = Path(getattr(django_settings, 'MEDIA_ROOT', '.') or '.')
+    base.mkdir(parents=True, exist_ok=True)
+    return base / 'site_settings.json'
+
+
+def _read_site_settings():
+    import json
+    data = dict(DEFAULT_SITE_SETTINGS)
+    try:
+        p = _settings_file_path()
+        if p.exists():
+            loaded = json.loads(p.read_text(encoding='utf-8'))
+            if isinstance(loaded, dict):
+                data.update({k: loaded[k] for k in DEFAULT_SITE_SETTINGS if k in loaded})
+    except Exception:
+        pass
+    return data
+
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def site_settings_view(request):
+    return Response(_read_site_settings())
+
+
+@api_view(['GET', 'PATCH'])
+@permission_classes([IsEyangAdmin])
+def admin_site_settings_view(request):
+    import json
+    current = _read_site_settings()
+    if request.method == 'PATCH' and isinstance(request.data, dict):
+        for k in DEFAULT_SITE_SETTINGS:
+            if k in request.data:
+                current[k] = request.data[k]
+        if current.get('language') not in ('fr', 'en'):
+            current['language'] = 'fr'
+        if current.get('defaultTheme') not in ('light', 'dark'):
+            current['defaultTheme'] = 'light'
+        try:
+            _settings_file_path().write_text(
+                json.dumps(current, ensure_ascii=False, indent=2),
+                encoding='utf-8',
+            )
+        except Exception as exc:
+            return Response({'error': str(exc)}, status=500)
+    return Response(current)
+
+
+
 @api_view(['GET', 'DELETE'])
 @permission_classes([IsEyangAdmin])
 def admin_contacts_view(request):
@@ -1352,6 +1490,75 @@ def admin_contacts_view(request):
                        'name': c.name, 'email': c.email, 'phone': c.phone,
                        'message': c.message, 'submitted_at': c.submitted_at.isoformat()})
     return Response(result)
+
+
+# ── Platform Site Settings (JSON-persisted, app-wide) ────────────────────────
+DEFAULT_SITE_SETTINGS = {
+    'siteName': 'Eyang Estate',
+    'siteEmail': 'eyangestate@gmail.com',
+    'sitePhone': '+237 692 570 294',
+    'siteAddress': 'Yaoundé, Cameroun',
+    'description': 'Plateforme de logements pour étudiants près du campus.',
+    'language': 'fr',
+    'defaultTheme': 'light',
+    'emailOnOrder': True,
+    'emailOnReview': True,
+    'emailOnContact': True,
+    'maintenanceMode': False,
+    'maintenanceMessage': 'La plateforme est momentanément en maintenance. Merci de réessayer dans quelques instants.',
+}
+
+
+def _settings_file_path():
+    from pathlib import Path
+    from django.conf import settings as django_settings
+    base = Path(getattr(django_settings, 'MEDIA_ROOT', '.') or '.')
+    base.mkdir(parents=True, exist_ok=True)
+    return base / 'site_settings.json'
+
+
+def _read_site_settings():
+    import json
+    data = dict(DEFAULT_SITE_SETTINGS)
+    try:
+        p = _settings_file_path()
+        if p.exists():
+            loaded = json.loads(p.read_text(encoding='utf-8'))
+            if isinstance(loaded, dict):
+                data.update({k: loaded[k] for k in DEFAULT_SITE_SETTINGS if k in loaded})
+    except Exception:
+        pass
+    return data
+
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def site_settings_view(request):
+    return Response(_read_site_settings())
+
+
+@api_view(['GET', 'PATCH'])
+@permission_classes([IsEyangAdmin])
+def admin_site_settings_view(request):
+    import json
+    current = _read_site_settings()
+    if request.method == 'PATCH' and isinstance(request.data, dict):
+        for k in DEFAULT_SITE_SETTINGS:
+            if k in request.data:
+                current[k] = request.data[k]
+        if current.get('language') not in ('fr', 'en'):
+            current['language'] = 'fr'
+        if current.get('defaultTheme') not in ('light', 'dark'):
+            current['defaultTheme'] = 'light'
+        try:
+            _settings_file_path().write_text(
+                json.dumps(current, ensure_ascii=False, indent=2),
+                encoding='utf-8',
+            )
+        except Exception as exc:
+            return Response({'error': str(exc)}, status=500)
+    return Response(current)
+
 
 
 @api_view(['GET'])
@@ -1381,6 +1588,75 @@ def admin_users_view(request):
                        'id_card': file_url(u.id_card, request),
                        'phone': u.contact})
     return Response(result)
+
+
+# ── Platform Site Settings (JSON-persisted, app-wide) ────────────────────────
+DEFAULT_SITE_SETTINGS = {
+    'siteName': 'Eyang Estate',
+    'siteEmail': 'eyangestate@gmail.com',
+    'sitePhone': '+237 692 570 294',
+    'siteAddress': 'Yaoundé, Cameroun',
+    'description': 'Plateforme de logements pour étudiants près du campus.',
+    'language': 'fr',
+    'defaultTheme': 'light',
+    'emailOnOrder': True,
+    'emailOnReview': True,
+    'emailOnContact': True,
+    'maintenanceMode': False,
+    'maintenanceMessage': 'La plateforme est momentanément en maintenance. Merci de réessayer dans quelques instants.',
+}
+
+
+def _settings_file_path():
+    from pathlib import Path
+    from django.conf import settings as django_settings
+    base = Path(getattr(django_settings, 'MEDIA_ROOT', '.') or '.')
+    base.mkdir(parents=True, exist_ok=True)
+    return base / 'site_settings.json'
+
+
+def _read_site_settings():
+    import json
+    data = dict(DEFAULT_SITE_SETTINGS)
+    try:
+        p = _settings_file_path()
+        if p.exists():
+            loaded = json.loads(p.read_text(encoding='utf-8'))
+            if isinstance(loaded, dict):
+                data.update({k: loaded[k] for k in DEFAULT_SITE_SETTINGS if k in loaded})
+    except Exception:
+        pass
+    return data
+
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def site_settings_view(request):
+    return Response(_read_site_settings())
+
+
+@api_view(['GET', 'PATCH'])
+@permission_classes([IsEyangAdmin])
+def admin_site_settings_view(request):
+    import json
+    current = _read_site_settings()
+    if request.method == 'PATCH' and isinstance(request.data, dict):
+        for k in DEFAULT_SITE_SETTINGS:
+            if k in request.data:
+                current[k] = request.data[k]
+        if current.get('language') not in ('fr', 'en'):
+            current['language'] = 'fr'
+        if current.get('defaultTheme') not in ('light', 'dark'):
+            current['defaultTheme'] = 'light'
+        try:
+            _settings_file_path().write_text(
+                json.dumps(current, ensure_ascii=False, indent=2),
+                encoding='utf-8',
+            )
+        except Exception as exc:
+            return Response({'error': str(exc)}, status=500)
+    return Response(current)
+
 
 
 @api_view(['POST'])
@@ -2228,4 +2504,73 @@ def chatbot_view(request):
         request=request,
     )
     return Response(result)
+
+
+# ── Platform Site Settings (JSON-persisted, app-wide) ────────────────────────
+DEFAULT_SITE_SETTINGS = {
+    'siteName': 'Eyang Estate',
+    'siteEmail': 'eyangestate@gmail.com',
+    'sitePhone': '+237 692 570 294',
+    'siteAddress': 'Yaoundé, Cameroun',
+    'description': 'Plateforme de logements pour étudiants près du campus.',
+    'language': 'fr',
+    'defaultTheme': 'light',
+    'emailOnOrder': True,
+    'emailOnReview': True,
+    'emailOnContact': True,
+    'maintenanceMode': False,
+    'maintenanceMessage': 'La plateforme est momentanément en maintenance. Merci de réessayer dans quelques instants.',
+}
+
+
+def _settings_file_path():
+    from pathlib import Path
+    from django.conf import settings as django_settings
+    base = Path(getattr(django_settings, 'MEDIA_ROOT', '.') or '.')
+    base.mkdir(parents=True, exist_ok=True)
+    return base / 'site_settings.json'
+
+
+def _read_site_settings():
+    import json
+    data = dict(DEFAULT_SITE_SETTINGS)
+    try:
+        p = _settings_file_path()
+        if p.exists():
+            loaded = json.loads(p.read_text(encoding='utf-8'))
+            if isinstance(loaded, dict):
+                data.update({k: loaded[k] for k in DEFAULT_SITE_SETTINGS if k in loaded})
+    except Exception:
+        pass
+    return data
+
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def site_settings_view(request):
+    return Response(_read_site_settings())
+
+
+@api_view(['GET', 'PATCH'])
+@permission_classes([IsEyangAdmin])
+def admin_site_settings_view(request):
+    import json
+    current = _read_site_settings()
+    if request.method == 'PATCH' and isinstance(request.data, dict):
+        for k in DEFAULT_SITE_SETTINGS:
+            if k in request.data:
+                current[k] = request.data[k]
+        if current.get('language') not in ('fr', 'en'):
+            current['language'] = 'fr'
+        if current.get('defaultTheme') not in ('light', 'dark'):
+            current['defaultTheme'] = 'light'
+        try:
+            _settings_file_path().write_text(
+                json.dumps(current, ensure_ascii=False, indent=2),
+                encoding='utf-8',
+            )
+        except Exception as exc:
+            return Response({'error': str(exc)}, status=500)
+    return Response(current)
+
 

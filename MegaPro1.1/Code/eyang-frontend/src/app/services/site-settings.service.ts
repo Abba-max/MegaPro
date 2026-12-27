@@ -1,42 +1,51 @@
-// src/app/services/site-settings.service.ts
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, Observable, catchError, map, of, tap } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 export interface SiteSettings {
-  siteName:    string;
-  siteEmail:   string;
-  sitePhone:   string;
+  siteName: string;
+  siteEmail: string;
+  sitePhone: string;
   siteAddress: string;
   description: string;
-  language:    'fr' | 'en';
-  emailOnOrder:   boolean;
-  emailOnReview:  boolean;
+  language: 'fr' | 'en';
+  defaultTheme: 'light' | 'dark';
+  emailOnOrder: boolean;
+  emailOnReview: boolean;
   emailOnContact: boolean;
+  maintenanceMode: boolean;
+  maintenanceMessage: string;
 }
 
 const STORAGE_KEY = 'eyang_site_settings';
 
 const DEFAULTS: SiteSettings = {
-  siteName:       'Eyang Estate',
-  siteEmail:      'contact@eyangEstate.cm',
-  sitePhone:      '+237 6XX XXX XXX',
-  siteAddress:    'Yaoundé, Cameroun',
-  description:    'Plateforme de logements pour étudiants près du campus.',
-  language:       'fr',
-  emailOnOrder:   true,
-  emailOnReview:  true,
+  siteName: 'Eyang Estate',
+  siteEmail: 'eyangestate@gmail.com',
+  sitePhone: '+237 692 570 294',
+  siteAddress: 'Yaoundé, Cameroun',
+  description: 'Plateforme de logements pour étudiants près du campus.',
+  language: 'fr',
+  defaultTheme: 'light',
+  emailOnOrder: true,
+  emailOnReview: true,
   emailOnContact: true,
+  maintenanceMode: false,
+  maintenanceMessage: 'La plateforme est momentanément en maintenance. Merci de réessayer dans quelques instants.',
 };
 
 @Injectable({ providedIn: 'root' })
 export class SiteSettingsService {
-
-  private _settings$ = new BehaviorSubject<SiteSettings>(this.load());
+  private readonly API = environment.apiUrl;
+  private _settings$ = new BehaviorSubject<SiteSettings>(this.loadLocal());
   readonly settings$ = this._settings$.asObservable();
+
+  constructor(private http: HttpClient) {}
 
   get current(): SiteSettings { return this._settings$.value; }
 
-  private load(): SiteSettings {
+  private loadLocal(): SiteSettings {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
@@ -44,15 +53,30 @@ export class SiteSettingsService {
     return { ...DEFAULTS };
   }
 
-  save(settings: SiteSettings): void {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-    this._settings$.next({ ...settings });
+  loadFromServer(): Observable<SiteSettings> {
+    return this.http.get<Partial<SiteSettings>>(`${this.API}/settings/`).pipe(
+      map(res => ({ ...DEFAULTS, ...res })),
+      tap(merged => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        this._settings$.next(merged);
+      }),
+      catchError(() => of(this.current))
+    );
   }
 
-  get siteName(): string    { return this.current.siteName; }
-  get language(): 'fr'|'en' { return this.current.language; }
+  save(settings: SiteSettings): Observable<SiteSettings> {
+    const merged: SiteSettings = { ...DEFAULTS, ...settings };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+    this._settings$.next(merged);
+    return this.http.patch<Partial<SiteSettings>>(`${this.API}/admin/settings/`, merged).pipe(
+      map(res => ({ ...DEFAULTS, ...merged, ...res })),
+      tap(saved => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+        this._settings$.next(saved);
+      })
+    );
+  }
+
+  get siteName(): string { return this.current.siteName; }
+  get language(): 'fr' | 'en' { return this.current.language; }
 }
-
-
-
-

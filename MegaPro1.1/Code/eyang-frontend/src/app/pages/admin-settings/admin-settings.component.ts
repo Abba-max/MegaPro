@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { LucideAngularModule, Save, Loader, CheckCircle, XCircle, Info, AlertCircle, Globe } from 'lucide-angular';
 import { TranslateService, TranslateModule } from '@ngx-translate/core';
 import { SiteSettingsService, SiteSettings } from '../../services/site-settings.service';
+import { ThemeService } from '../../services/theme.service';
 
 export interface Toast { id: number; type: 'success'|'error'|'info'|'warning'; message: string; }
 
@@ -25,7 +26,6 @@ export class AdminSettingsComponent implements OnInit {
 
   isSaving = signal(false);
 
-  // Working copy — edited by the form
   siteSettings = {
     siteName:    '',
     siteEmail:   '',
@@ -41,18 +41,25 @@ export class AdminSettingsComponent implements OnInit {
   };
 
   selectedLang: 'fr' | 'en' = 'fr';
+  defaultTheme: 'light' | 'dark' = 'light';
+  maintenanceMode = false;
+  maintenanceMessage = '';
 
   toasts: Toast[] = [];
   private toastCounter = 0;
 
   constructor(
     private siteSettingsService: SiteSettingsService,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private themeService: ThemeService
   ) {}
 
   ngOnInit(): void {
-    // Load persisted settings into the form
-    const s = this.siteSettingsService.current;
+    this.applyToForm(this.siteSettingsService.current);
+    this.siteSettingsService.loadFromServer().subscribe(s => this.applyToForm(s));
+  }
+
+  private applyToForm(s: SiteSettings): void {
     this.siteSettings = {
       siteName:    s.siteName,
       siteEmail:   s.siteEmail,
@@ -66,31 +73,39 @@ export class AdminSettingsComponent implements OnInit {
       emailOnContact: s.emailOnContact,
     };
     this.selectedLang = s.language;
+    this.defaultTheme = s.defaultTheme || 'light';
+    this.maintenanceMode = !!s.maintenanceMode;
+    this.maintenanceMessage = s.maintenanceMessage || '';
   }
 
   save(): void {
     this.isSaving.set(true);
 
-    // Build new settings object
     const updated: SiteSettings = {
       ...this.siteSettings,
-      language:       this.selectedLang,
-      emailOnOrder:   this.notifSettings.emailOnOrder,
-      emailOnReview:  this.notifSettings.emailOnReview,
-      emailOnContact: this.notifSettings.emailOnContact,
+      language:           this.selectedLang,
+      defaultTheme:       this.defaultTheme,
+      emailOnOrder:       this.notifSettings.emailOnOrder,
+      emailOnReview:      this.notifSettings.emailOnReview,
+      emailOnContact:     this.notifSettings.emailOnContact,
+      maintenanceMode:    this.maintenanceMode,
+      maintenanceMessage: this.maintenanceMessage,
     };
 
-    // Persist to localStorage + broadcast via BehaviorSubject
-    this.siteSettingsService.save(updated);
-
-    // Apply language change immediately site-wide
     this.translate.use(this.selectedLang);
     localStorage.setItem('lang', this.selectedLang);
+    this.themeService.setTheme(this.defaultTheme);
 
-    setTimeout(() => {
-      this.isSaving.set(false);
-      this.showToast(this.translate.instant('admin.saving_success'), 'success');
-    }, 600);
+    this.siteSettingsService.save(updated).subscribe({
+      next: () => {
+        this.isSaving.set(false);
+        this.showToast(this.translate.instant('admin.saving_success'), 'success');
+      },
+      error: () => {
+        this.isSaving.set(false);
+        this.showToast('Enregistré localement (erreur de synchronisation serveur).', 'warning');
+      }
+    });
   }
 
   dismissToast(id: number): void {
@@ -103,7 +118,3 @@ export class AdminSettingsComponent implements OnInit {
     setTimeout(() => this.dismissToast(id), 4000);
   }
 }
-
-
-
-

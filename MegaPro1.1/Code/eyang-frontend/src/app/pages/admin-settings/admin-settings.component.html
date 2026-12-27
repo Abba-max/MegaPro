@@ -84,6 +84,30 @@
                     <div class="lang-check" *ngIf="selectedLang === 'en'">✓</div>
                 </div>
             </div>
+
+            <div class="form-grid mt-6">
+                <div class="form-group">
+                    <label>Thème par défaut de l'application</label>
+                    <select [(ngModel)]="defaultTheme" class="input">
+                        <option value="light">Mode clair (Par défaut)</option>
+                        <option value="dark">Mode sombre (Nuit)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Mode maintenance</label>
+                    <div class="toggle-item" style="padding:0.55rem 0.85rem;border:1px solid var(--border);border-radius:10px;">
+                        <span class="toggle-label">{{ maintenanceMode ? 'Maintenance activée' : 'Plateforme en ligne' }}</span>
+                        <button type="button" class="toggle-btn" [class.active]="maintenanceMode" (click)="maintenanceMode = !maintenanceMode">
+                            <div class="toggle-thumb"></div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group mt-6" *ngIf="maintenanceMode">
+                <label>Message affiché pendant la maintenance</label>
+                <input type="text" [(ngModel)]="maintenanceMessage" class="input" placeholder="La plateforme est momentanément en maintenance...">
+            </div>
         </div>
     </div>
 
