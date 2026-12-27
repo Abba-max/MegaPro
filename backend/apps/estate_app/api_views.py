@@ -1663,19 +1663,79 @@ class ReservationViewSet(viewsets.ModelViewSet):
             return Response({'error': str(exc)}, status=400)
 
         details = dict(reservation.reservation_details_json or {})
+        update_fields = ['status', 'reservation_details_json', 'updated_at']
+
         if wf_status:
             details['workflow_status'] = wf_status
-        if handler_name:
-            details['handler_name'] = handler_name
-            details['handled_at'] = timezone.now().isoformat()
+        if 'handler_name' in request.data:
+            if handler_name:
+                details['handler_name'] = handler_name
+                details['handled_at'] = timezone.now().isoformat()
+            else:
+                details.pop('handler_name', None)
+                details.pop('handled_at', None)
         elif wf_status == 'PENDING':
             details.pop('handler_name', None)
             details.pop('handled_at', None)
+        if 'admin_note' in request.data:
+            details['admin_note'] = (request.data.get('admin_note') or '').strip()
         if isinstance(custom_invoice, dict):
             details['custom_invoice'] = custom_invoice
 
+        # Optional full configuration fields (room, dates, price, note, supplements)
+        if 'room_id' in request.data:
+            rid = request.data.get('room_id')
+            old_room = reservation.room
+            if rid in (None, '', 0, '0'):
+                if old_room and old_room.status in ('PENDING', 'OCCUPIED'):
+                    old_room.status = 'AVAILABLE'
+                    old_room.save(update_fields=['status'])
+                reservation.room = None
+                update_fields.append('room')
+            else:
+                from .models import Room
+                try:
+                    new_room = Room.objects.get(pk=int(rid), category=reservation.room_category)
+                    if old_room and old_room.id != new_room.id and old_room.status in ('PENDING', 'OCCUPIED'):
+                        old_room.status = 'AVAILABLE'
+                        old_room.save(update_fields=['status'])
+                    reservation.room = new_room
+                    if reservation.status == 'ACCEPTED' or wf_status in ('ACCEPTED', 'PAID'):
+                        new_room.status = 'OCCUPIED' if wf_status == 'PAID' else 'PENDING'
+                        new_room.save(update_fields=['status'])
+                    update_fields.append('room')
+                except (Room.DoesNotExist, ValueError, TypeError):
+                    return Response({'error': 'Chambre sélectionnée invalide pour cette catégorie.'}, status=400)
+
+        from django.utils.dateparse import parse_date
+        if ci_raw := request.data.get('check_in'):
+            ci = parse_date(str(ci_raw))
+            if ci:
+                reservation.check_in = ci
+                reservation.start_date = ci
+                update_fields.extend(['check_in', 'start_date'])
+        if co_raw := request.data.get('check_out'):
+            co = parse_date(str(co_raw))
+            if co:
+                reservation.check_out = co
+                reservation.end_date = co
+                update_fields.extend(['check_out', 'end_date'])
+        if 'total_price' in request.data and request.data.get('total_price') not in (None, ''):
+            from decimal import Decimal, InvalidOperation
+            try:
+                reservation.total_price = Decimal(str(request.data.get('total_price')))
+                update_fields.append('total_price')
+            except InvalidOperation:
+                return Response({'error': 'Montant total invalide.'}, status=400)
+        if 'note' in request.data:
+            reservation.note = (request.data.get('note') or '').strip()
+            update_fields.append('note')
+        if isinstance(request.data.get('selected_supplements'), list):
+            supp_ids = [int(x) for x in request.data.get('selected_supplements') if str(x).isdigit()]
+            reservation.selected_supplements.set(Supplement.objects.filter(id__in=supp_ids))
+
         reservation.reservation_details_json = details
-        reservation.save(update_fields=['status', 'reservation_details_json', 'updated_at'])
+        reservation.save(update_fields=list(dict.fromkeys(update_fields)))
 
         if wf_status and wf_status != 'PAID':
             try:

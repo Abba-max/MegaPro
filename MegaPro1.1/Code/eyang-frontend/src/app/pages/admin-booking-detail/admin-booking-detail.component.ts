@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import {
   LucideAngularModule,
   ArrowLeft, Calendar, User, Phone, Mail, Home, Bed,
-  FileText, Printer, CheckCircle, XCircle, UserCheck, Loader
+  FileText, Printer, CheckCircle, XCircle, UserCheck, Loader, Save, SlidersHorizontal
 } from 'lucide-angular';
 import { EstateService, Reservation, Estate, RoomCategory, Supplement, EstateCharacteristic, getAbsoluteUrl } from '../../services/estate.service';
 import { AuthService } from '../../services/auth.service';
@@ -39,6 +39,8 @@ export class AdminBookingDetailComponent implements OnInit {
   readonly XIcon         = XCircle;
   readonly UserCheckIcon = UserCheck;
   readonly LoaderIcon    = Loader;
+  readonly SaveIcon      = Save;
+  readonly ConfigIcon    = SlidersHorizontal;
 
   isLoading  = signal(true);
   isUpdating = signal(false);
@@ -53,6 +55,20 @@ export class AdminBookingDetailComponent implements OnInit {
   // Treatment modal
   showTreatmentModal = false;
   handlerNameInput = '';
+
+  // Full reservation configuration form
+  isSavingConfig = false;
+  configForm = {
+    room_id: '' as string | number,
+    check_in: '',
+    check_out: '',
+    total_price: 0,
+    workflow_status: 'PENDING' as WorkflowStatus,
+    handler_name: '',
+    note: '',
+    admin_note: '',
+    selected_supplements: [] as number[],
+  };
 
   // Minimalistic Invoice Configurator
   showInvoiceModal = false;
@@ -84,6 +100,7 @@ export class AdminBookingDetailComponent implements OnInit {
           this.errorMsg.set('Réservation introuvable.');
         } else {
           this.booking.set(match);
+          this.initConfigForm(match);
           this.loadFullEstateDetails(match);
         }
         this.isLoading.set(false);
@@ -282,6 +299,61 @@ export class AdminBookingDetailComponent implements OnInit {
     this.setWorkflowStatus('IN_TREATMENT', name);
   }
 
+  initConfigForm(b: Reservation): void {
+    const details = (b as any).reservation_details_json || {};
+    this.configForm = {
+      room_id: (b as any).room || '',
+      check_in: (b.check_in || '').slice(0, 10),
+      check_out: (b.check_out || '').slice(0, 10),
+      total_price: Number(b.total_price) || 0,
+      workflow_status: this.workflowStatus,
+      handler_name: details.handler_name || '',
+      note: b.note || '',
+      admin_note: details.admin_note || '',
+      selected_supplements: Array.isArray((b as any).selected_supplements) ? [...(b as any).selected_supplements] : [],
+    };
+  }
+
+  toggleConfigSupplement(id: number): void {
+    const list = this.configForm.selected_supplements;
+    const idx = list.indexOf(id);
+    if (idx >= 0) list.splice(idx, 1);
+    else list.push(id);
+  }
+
+  isConfigSupplementSelected(id: number): boolean {
+    return this.configForm.selected_supplements.includes(id);
+  }
+
+  saveFullConfiguration(): void {
+    const b = this.booking();
+    if (!b || b.is_legacy || this.isSavingConfig) return;
+    this.isSavingConfig = true;
+    this.estateService.updateReservationWorkflow(b.id, {
+      workflow_status: this.configForm.workflow_status as any,
+      handler_name: this.configForm.handler_name.trim(),
+      room_id: this.configForm.room_id ? Number(this.configForm.room_id) : null,
+      check_in: this.configForm.check_in || undefined,
+      check_out: this.configForm.check_out || undefined,
+      total_price: Number(this.configForm.total_price) || 0,
+      note: this.configForm.note,
+      admin_note: this.configForm.admin_note,
+      selected_supplements: this.configForm.selected_supplements,
+    } as any).subscribe({
+      next: (updated) => {
+        this.isSavingConfig = false;
+        this.booking.set(updated);
+        this.initConfigForm(updated);
+        this.loadFullEstateDetails(updated);
+        this.flash('success', 'Configuration complète du dossier enregistrée.');
+      },
+      error: (err) => {
+        this.isSavingConfig = false;
+        this.flash('error', err?.error?.error || 'Erreur lors de la sauvegarde de la configuration.');
+      }
+    });
+  }
+
   onStatusSelect(nextStatus: WorkflowStatus): void {
     if (nextStatus === this.workflowStatus) return;
     if (nextStatus === 'IN_TREATMENT' && !this.handlerName) {
@@ -325,6 +397,7 @@ export class AdminBookingDetailComponent implements OnInit {
       next: (updated) => {
         this.isUpdating.set(false);
         this.booking.set(updated);
+        this.initConfigForm(updated);
         this.flash('success', `Statut mis à jour : ${this.statusLabel(wfStatus)}`);
       },
       error: (err) => {

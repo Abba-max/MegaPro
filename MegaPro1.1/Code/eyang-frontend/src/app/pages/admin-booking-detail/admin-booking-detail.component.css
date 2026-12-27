@@ -168,3 +168,28 @@
 
 .lb-wrap { position: relative; max-width: 90vw; max-height: 88vh; }
 .lb-img { max-width: 100%; max-height: 84vh; border-radius: 12px; display: block; }
+
+.cfg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+.cfg-span-2 { grid-column: span 2; }
+.cfg-fld { display: flex; flex-direction: column; gap: 5px; }
+.cfg-fld label { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); }
+.cfg-fld input,
+.cfg-fld select,
+.cfg-fld textarea {
+  width: 100%; padding: 0.55rem 0.75rem; border: 1px solid var(--border-strong);
+  border-radius: 9px; font-size: 0.85rem; background: var(--bg-main); color: var(--dark);
+  box-sizing: border-box;
+}
+.cfg-supps { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.cfg-supp-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border-strong);
+  background: var(--bg-main); color: var(--dark); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.cfg-supp-chip small { color: var(--text-soft); font-weight: 700; }
+.cfg-supp-chip.active { background: var(--primary-light); border-color: #2563EB; color: #1E40AF; }
+
+@media (max-width: 640px) {
+  .cfg-grid { grid-template-columns: 1fr; }
+  .cfg-span-2 { grid-column: span 1; }
+}
