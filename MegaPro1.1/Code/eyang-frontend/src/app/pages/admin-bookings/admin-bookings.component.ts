@@ -6,7 +6,7 @@ import {
   LucideAngularModule,
   Calendar, Loader, Phone, Trash2, Search, CheckCircle, XCircle,
   Info, AlertCircle, Eye, FileText, ChevronLeft, ChevronRight,
-  UserCheck, Clock, CreditCard, Printer
+  UserCheck, Clock, CreditCard, Printer, MessageSquare
 } from 'lucide-angular';
 import { EstateService, Reservation } from '../../services/estate.service';
 import { AuthService } from '../../services/auth.service';
@@ -41,6 +41,7 @@ export class AdminBookingsComponent implements OnInit {
   readonly AlertIcon       = AlertCircle;
   readonly EyeIcon         = Eye;
   readonly FileIcon        = FileText;
+  readonly NoteIcon        = MessageSquare;
   readonly PrevIcon        = ChevronLeft;
   readonly NextIcon        = ChevronRight;
   readonly UserCheckIcon   = UserCheck;
@@ -183,6 +184,75 @@ export class AdminBookingsComponent implements OnInit {
   getNotesCount(b: Reservation): number {
     const details = (b as any).reservation_details_json || {};
     return Array.isArray(details.tracking_notes) ? details.tracking_notes.length : 0;
+  }
+
+  getTrackingNotes(b: Reservation | null): any[] {
+    if (!b) return [];
+    const details = (b as any).reservation_details_json || {};
+    return Array.isArray(details.tracking_notes) ? details.tracking_notes : [];
+  }
+
+  showNoteModal = false;
+  noteTarget: Reservation | null = null;
+  newNoteText = '';
+  isSavingNote = false;
+
+  openNoteModal(b: Reservation): void {
+    this.noteTarget = b;
+    this.newNoteText = '';
+    this.showNoteModal = true;
+  }
+
+  closeNoteModal(): void {
+    this.showNoteModal = false;
+    this.noteTarget = null;
+    this.newNoteText = '';
+  }
+
+  saveQuickNote(): void {
+    const b = this.noteTarget;
+    const txt = this.newNoteText.trim();
+    if (!b || !txt || this.isSavingNote) return;
+    this.isSavingNote = true;
+    const entry = {
+      id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      author: this.savedHandlerName || 'Admin',
+      text: txt,
+      created_at: new Date().toISOString(),
+    };
+    const nextNotes = [entry, ...this.getTrackingNotes(b)];
+    this.estateService.updateReservationWorkflow(b.id, { tracking_notes: nextNotes } as any).subscribe({
+      next: (updated) => {
+        this.isSavingNote = false;
+        this.allBookings.update(list => list.map(x => x.id === b.id && !x.is_legacy ? updated : x));
+        this.noteTarget = updated;
+        this.newNoteText = '';
+        this.showToast('Note / remarque enregistrée.', 'success');
+      },
+      error: () => {
+        this.isSavingNote = false;
+        this.showToast('Erreur lors de l’enregistrement de la note.', 'error');
+      }
+    });
+  }
+
+  removeQuickNote(noteId: string): void {
+    const b = this.noteTarget;
+    if (!b || this.isSavingNote) return;
+    this.isSavingNote = true;
+    const nextNotes = this.getTrackingNotes(b).filter(n => n.id !== noteId);
+    this.estateService.updateReservationWorkflow(b.id, { tracking_notes: nextNotes } as any).subscribe({
+      next: (updated) => {
+        this.isSavingNote = false;
+        this.allBookings.update(list => list.map(x => x.id === b.id && !x.is_legacy ? updated : x));
+        this.noteTarget = updated;
+        this.showToast('Note supprimée.', 'info');
+      },
+      error: () => {
+        this.isSavingNote = false;
+        this.showToast('Erreur lors de la suppression.', 'error');
+      }
+    });
   }
 
   getCustomInvoice(b: Reservation): any | null {

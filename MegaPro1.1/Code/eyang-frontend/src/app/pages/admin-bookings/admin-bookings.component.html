@@ -197,6 +197,9 @@
             <span>Facture</span>
           </button>
 
+          <button type="button" class="icon-btn" *ngIf="!b.is_legacy" (click)="openNoteModal(b)" title="Notes & remarques">
+            <lucide-icon [img]="NoteIcon" class="icon-xs"></lucide-icon>
+          </button>
           <button type="button" class="icon-btn" (click)="openView(b)" title="Détails">
             <lucide-icon [img]="EyeIcon" class="icon-xs"></lucide-icon>
           </button>
@@ -326,6 +329,43 @@
         <lucide-icon [img]="PrinterIcon" class="ico-13"></lucide-icon>
         <span>Enregistrer &amp; Imprimer PDF</span>
       </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ QUICK NOTE / REMARK MODAL ══ -->
+<div class="modal-overlay" *ngIf="showNoteModal && noteTarget as nt" (click)="closeNoteModal()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <button class="close-btn" (click)="closeNoteModal()">×</button>
+    <h2 class="m-title">Notes &amp; remarques</h2>
+    <p class="m-sub">{{ nt.client_name }} · {{ nt.estate_name }}</p>
+
+    <div class="m-fld">
+      <label for="bk-quick-note">Ajouter une note ou remarque</label>
+      <textarea
+        id="bk-quick-note"
+        rows="3"
+        [(ngModel)]="newNoteText"
+        placeholder="Ex : Client appelé, visite confirmée, acompte reçu..."
+        style="width:100%;padding:0.55rem 0.75rem;border:1px solid var(--border-strong);border-radius:8px;font-size:0.85rem;background:var(--bg-main);color:var(--dark);box-sizing:border-box;"
+      ></textarea>
+    </div>
+
+    <div class="m-actions" style="margin-top:0.75rem;">
+      <button type="button" class="act-btn ghost" (click)="closeNoteModal()">Fermer</button>
+      <button type="button" class="act-btn primary" (click)="saveQuickNote()" [disabled]="isSavingNote || !newNoteText.trim()">
+        {{ isSavingNote ? 'Enregistrement...' : 'Ajouter la note' }}
+      </button>
+    </div>
+
+    <div class="view-stack" *ngIf="getTrackingNotes(nt).length > 0" style="margin-top:1rem;">
+      <div class="view-box" *ngFor="let n of getTrackingNotes(nt)" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+        <div>
+          <span>{{ n.author || 'Admin' }} · {{ formatDate(n.created_at) }}</span>
+          <strong style="font-weight:500;margin-top:4px;">{{ n.text }}</strong>
+        </div>
+        <button type="button" class="icon-btn danger" (click)="removeQuickNote(n.id)" title="Supprimer" style="flex-shrink:0;">×</button>
+      </div>
     </div>
   </div>
 </div>
