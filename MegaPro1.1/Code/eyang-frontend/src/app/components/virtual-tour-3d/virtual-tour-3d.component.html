@@ -12,11 +12,11 @@
       </div>
 
       <div class="vt-tabs">
-        <button type="button" class="vt-tab" [class.active]="mode === '360'" (click)="setMode('360')" *ngIf="activeScenes.length > 0 || safeExternalUrl">
+        <button type="button" class="vt-tab" [class.active]="mode === '360'" (click)="setMode('360')" *ngIf="has360Content">
           <lucide-icon [img]="EyeIcon" class="w-4 h-4"></lucide-icon>
           <span>Visite 360°</span>
         </button>
-        <button type="button" class="vt-tab" [class.active]="mode === '3d'" (click)="setMode('3d')" *ngIf="hasDirectionalViews || buildingDispositions.length > 0">
+        <button type="button" class="vt-tab" [class.active]="mode === '3d'" (click)="setMode('3d')" *ngIf="has3dContent">
           <lucide-icon [img]="BoxIcon" class="w-4 h-4"></lucide-icon>
           <span>Vue 3D Bâtiment</span>
         </button>

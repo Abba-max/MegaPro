@@ -840,7 +840,7 @@ export class HousingDetailComponent implements OnInit {
 
   get canShow3d(): boolean {
     const cfg = this.tour3dConfig;
-    return cfg.enabled && cfg.show_3d && (this.hasDirectional3dViews || this.floorDisposition.length > 0);
+    return cfg.enabled && cfg.show_3d && this.hasDirectional3dViews;
   }
 
   get savedBuildings(): any[] {

@@ -134,15 +134,30 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
   constructor(private sanitizer: DomSanitizer) {}
 
   get activeScenes(): TourScene[] {
-    if (this.scenes && this.scenes.length > 0) return this.scenes;
-    return this.photos.map((url, idx) => ({
-      id: `photo-${idx}`,
-      name: `Vue ${idx + 1}`,
-      category: 'other' as const,
-      mode: 'equirectangular' as const,
-      image: url,
-      hotspots: []
-    }));
+    if (this.scenes && this.scenes.length > 0) {
+      return this.scenes.filter(s => {
+        const f = s.faces || {};
+        return !!(s.image || f.front || f.back || f.left || f.right || f.up || f.down);
+      });
+    }
+    return this.photos
+      .filter(url => typeof url === 'string' && url.trim().length > 0)
+      .map((url, idx) => ({
+        id: `photo-${idx}`,
+        name: `Vue ${idx + 1}`,
+        category: 'other' as const,
+        mode: 'equirectangular' as const,
+        image: url,
+        hotspots: []
+      }));
+  }
+
+  get has360Content(): boolean {
+    return this.activeScenes.length > 0 || !!this.safeExternalUrl;
+  }
+
+  get has3dContent(): boolean {
+    return this.hasDirectionalViews || this.buildingDispositions.length > 0;
   }
 
   get currentScene(): TourScene | null {
@@ -616,6 +631,10 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     if (!gl || !this.cubeTexture) return;
     const FACE_SIZE = 512;
     const fallbackUrl = faces.front || faces.back || faces.left || faces.right || faces.up || faces.down || '';
+    if (!fallbackUrl) {
+      this.webglReady = false;
+      return;
+    }
     const faceMap: { target: number; url: string; fill: string }[] = [
       { target: gl.TEXTURE_CUBE_MAP_POSITIVE_Z, url: faces.front || fallbackUrl, fill: '#1E293B' },
       { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, url: faces.back || fallbackUrl,  fill: '#1E293B' },
@@ -630,7 +649,6 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
       const ph = this.createSquareFaceCanvas(FACE_SIZE, fm.fill);
       gl.texImage2D(fm.target, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ph);
     }
-    this.webglReady = true;
 
     for (const fm of faceMap) {
       if (!fm.url) continue;
@@ -644,9 +662,15 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
           const sq = this.createSquareFaceCanvas(FACE_SIZE, fm.fill, img);
           this.gl.bindTexture(this.gl.TEXTURE_CUBE_MAP, this.cubeTexture);
           this.gl.texImage2D(fm.target, 0, this.gl.RGBA, this.gl.RGBA, this.gl.UNSIGNED_BYTE, sq);
+          this.webglReady = true;
         } catch {
-          // Keep square fallback for this face
+          this.webglSupported = false;
+          this.webglReady = false;
         }
+      };
+      img.onerror = () => {
+        this.webglSupported = false;
+        this.webglReady = false;
       };
       img.src = fm.url;
     }
