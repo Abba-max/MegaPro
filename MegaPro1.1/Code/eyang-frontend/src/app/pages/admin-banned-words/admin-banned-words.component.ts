@@ -4,13 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { LucideAngularModule, ShieldAlert, Plus, Trash2, RefreshCw } from 'lucide-angular';
 import { EstateService } from '../../services/estate.service';
 import { catchError, of } from 'rxjs';
+import { PaginationComponent } from '../../components/pagination/pagination.component';
 
 export interface Toast { id: number; type: 'success'|'error'; message: string; }
 
 @Component({
   selector: 'app-admin-banned-words',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule, PaginationComponent],
   templateUrl: './admin-banned-words.component.html',
   styleUrl: './admin-banned-words.component.css'
 })
@@ -24,6 +25,13 @@ export class AdminBannedWordsComponent implements OnInit {
   words     = signal<{ id: number; word: string; created_at: string }[]>([]);
   newWord   = '';
   isSaving  = false;
+  page      = 1;
+  readonly pageSize = 18;
+
+  get pagedWords(): { id: number; word: string; created_at: string }[] {
+    const start = (this.page - 1) * this.pageSize;
+    return this.words().slice(start, start + this.pageSize);
+  }
 
   toasts: Toast[]      = [];
   private toastCounter = 0;

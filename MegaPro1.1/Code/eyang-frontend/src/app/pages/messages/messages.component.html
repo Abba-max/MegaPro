@@ -37,7 +37,7 @@
     </div>
 
     <!-- Conversation items -->
-    <div *ngFor="let conv of filteredConversations"
+    <div *ngFor="let conv of pagedConversations"
          class="conv-item"
          [class.active]="activeConversation?.id === conv.id"
          (click)="selectConversation(conv)" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
@@ -66,6 +66,12 @@
     </div>
 
   </div>
+  <app-pagination
+    [page]="convPage"
+    [pageSize]="convPageSize"
+    [totalItems]="filteredConversations.length"
+    (pageChange)="convPage = $event">
+  </app-pagination>
 </aside>
 
 <!-- ═══════════════════════════════════════

@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { LucideAngularModule, RefreshCw, CheckCircle, X, Eye } from 'lucide-angular';
 import { EstateService } from '../../services/estate.service';
 import { TranslateModule } from '@ngx-translate/core';
+import { PaginationComponent } from '../../components/pagination/pagination.component';
 
 @Component({
     selector: 'app-admin-verification',
     standalone: true,
-    imports: [CommonModule, LucideAngularModule, TranslateModule],
+    imports: [CommonModule, LucideAngularModule, TranslateModule, PaginationComponent],
     templateUrl: './admin-verification.component.html',
     styleUrl: './admin-verification.component.css'
 })
@@ -22,6 +23,13 @@ export class AdminVerificationComponent implements OnInit {
     pendingOwners: any[] = [];
     isLoading = signal(true);
     selectedOwner: any | null = null;
+    page = 1;
+    readonly pageSize = 9;
+
+    get pagedOwners(): any[] {
+        const start = (this.page - 1) * this.pageSize;
+        return this.pendingOwners.slice(start, start + this.pageSize);
+    }
 
     constructor(private estateService: EstateService) { }
 

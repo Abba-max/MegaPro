@@ -4,11 +4,12 @@ import { LucideAngularModule, BarChart3, Users, Home, Star, Calendar, Loader, Gl
 import { EstateService } from '../../services/estate.service';
 import { catchError, forkJoin, of } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
+import { PaginationComponent } from '../../components/pagination/pagination.component';
 
 @Component({
   selector: 'app-admin-reports',
   standalone: true,
-  imports: [CommonModule, DatePipe, LucideAngularModule, TranslateModule],
+  imports: [CommonModule, DatePipe, LucideAngularModule, TranslateModule, PaginationComponent],
   templateUrl: './admin-reports.component.html',
   styleUrl: './admin-reports.component.css'
 })
@@ -26,6 +27,14 @@ export class AdminReportsComponent implements OnInit {
   data      = signal<any | null>(null);
   analytics = signal<any | null>(null);
   chartMax  = signal(1);
+  activityPage = 1;
+  readonly activityPageSize = 10;
+
+  get pagedActivities(): any[] {
+    const list = this.data()?.recent_activities || [];
+    const start = (this.activityPage - 1) * this.activityPageSize;
+    return list.slice(start, start + this.activityPageSize);
+  }
 
   constructor(private estateService: EstateService) {}
 

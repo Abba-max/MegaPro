@@ -375,7 +375,7 @@
       <header class="panel__hd"><div><h1 class="panel__title">{{ 'dashboard.received_orders' | translate }}</h1><p class="panel__sub">{{ 'dashboard.orders_count' | translate:{count: myReservations.length, plural: myReservations.length !== 1 ? 's' : ''} }}</p></div></header>
       <div class="empty-state" *ngIf="myReservations.length===0"><div class="empty-state__ico"><lucide-icon [img]="PackageIcon"></lucide-icon></div><h3>{{ 'dashboard.empty_orders' | translate }}</h3><p>{{ 'dashboard.orders_will_appear' | translate }}</p></div>
       <div class="o-list" *ngIf="myReservations.length>0">
-        <div class="o-card" *ngFor="let o of myReservations">
+        <div class="o-card" *ngFor="let o of pagedReservations">
           <div class="o-card__av">{{ (o.client_name || 'G').charAt(0).toUpperCase() }}</div>
           <div class="o-card__body">
             <div class="o-card__top">
@@ -402,6 +402,13 @@
           </div>
         </div>
       </div>
+      <app-pagination
+        *ngIf="myReservations.length>0"
+        [page]="reservationsPage"
+        [pageSize]="listPageSize"
+        [totalItems]="myReservations.length"
+        (pageChange)="reservationsPage = $event">
+      </app-pagination>
     </div>
 
     <!-- REVIEWS (owner) -->
@@ -443,7 +450,7 @@
         <h3>{{ 'dashboard.no_invoices' | translate }}</h3>
       </div>
       <div class="o-list" *ngIf="myInvoices.length>0">
-        <div class="o-card" *ngFor="let inv of myInvoices">
+        <div class="o-card" *ngFor="let inv of pagedInvoices">
           <div class="o-card__av" style="background: var(--indigo-l); color: var(--indigo);"><lucide-icon [img]="FileIcon"></lucide-icon></div>
           <div class="o-card__body">
             <div class="o-card__top">
@@ -468,6 +475,13 @@
           </div>
         </div>
       </div>
+      <app-pagination
+        *ngIf="myInvoices.length>0"
+        [page]="invoicesPage"
+        [pageSize]="listPageSize"
+        [totalItems]="myInvoices.length"
+        (pageChange)="invoicesPage = $event">
+      </app-pagination>
     </div>
 
     <!-- MESSAGES (owner) -->
@@ -634,7 +648,7 @@
         <a routerLink="/" class="btn btn--primary" style="text-decoration:none">{{ 'dashboard.search_housing_link' | translate }}</a>
       </div>
       <div class="o-list" *ngIf="myReservations.length>0">
-        <div class="o-card" *ngFor="let r of myReservations">
+        <div class="o-card" *ngFor="let r of pagedReservations">
           <div class="o-card__av o-card__av--img">
             <img *ngIf="r.estate_image" [src]="r.estate_image" [alt]="r.estate_name" loading="lazy">
             <lucide-icon *ngIf="!r.estate_image" [img]="HomeIcon"></lucide-icon>
@@ -659,6 +673,13 @@
           </div>
         </div>
       </div>
+      <app-pagination
+        *ngIf="myReservations.length>0"
+        [page]="reservationsPage"
+        [pageSize]="listPageSize"
+        [totalItems]="myReservations.length"
+        (pageChange)="reservationsPage = $event">
+      </app-pagination>
     </div>
 
     <!-- INVOICES (client) -->
@@ -674,7 +695,7 @@
         <h3>{{ 'dashboard.no_invoices' | translate }}</h3>
       </div>
       <div class="o-list" *ngIf="myInvoices.length>0">
-        <div class="o-card" *ngFor="let inv of myInvoices">
+        <div class="o-card" *ngFor="let inv of pagedInvoices">
           <div class="o-card__av" style="background: var(--indigo-l); color: var(--indigo);"><lucide-icon [img]="FileIcon"></lucide-icon></div>
           <div class="o-card__body">
             <div class="o-card__top">
@@ -698,6 +719,13 @@
           </div>
         </div>
       </div>
+      <app-pagination
+        *ngIf="myInvoices.length>0"
+        [page]="invoicesPage"
+        [pageSize]="listPageSize"
+        [totalItems]="myInvoices.length"
+        (pageChange)="invoicesPage = $event">
+      </app-pagination>
     </div>
 
     <!-- REVIEWS (client) -->

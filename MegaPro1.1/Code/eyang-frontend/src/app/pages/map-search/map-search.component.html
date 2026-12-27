@@ -194,7 +194,7 @@
       <div class="ms__cards" *ngIf="visibleEstates().length > 0">
         <article
           class="ms__card"
-          *ngFor="let e of visibleEstates(); trackBy: trackById"
+          *ngFor="let e of pagedVisibleEstates(); trackBy: trackById"
           [id]="'card-' + e.id"
           [class.ms__card--active]="hoveredId() === e.id"
           (mouseenter)="onCardHover(e.id)"
@@ -246,6 +246,14 @@
 
         </article>
       </div>
+
+      <app-pagination
+        *ngIf="!loading() && visibleEstates().length > 0"
+        [page]="currentPage()"
+        [pageSize]="pageSize"
+        [totalItems]="visibleEstates().length"
+        (pageChange)="currentPage.set($event)">
+      </app-pagination>
 
     </aside>
   </div>

@@ -103,7 +103,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (log of data.recent_logs; track log.id) {
+              @for (log of pagedRecentLogs; track log.id) {
                 <tr>
                   <td><span class="log-badge" [ngClass]="getLevelClass(log.level)">{{ log.level }}</span></td>
                   <td class="log-category">{{ log.category }}</td>
@@ -114,6 +114,12 @@
             </tbody>
           </table>
         </div>
+        <app-pagination
+          [page]="logsPage"
+          [pageSize]="pageSize"
+          [totalItems]="data.recent_logs?.length || 0"
+          (pageChange)="logsPage = $event">
+        </app-pagination>
       }
     </div>
 
@@ -132,7 +138,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (au of data.recent_audit_logs; track au.id) {
+              @for (au of pagedAuditLogs; track au.id) {
                 <tr>
                   <td><span class="log-badge log-info">{{ au.action }}</span></td>
                   <td>{{ au.user_name }}</td>
@@ -143,6 +149,12 @@
             </tbody>
           </table>
         </div>
+        <app-pagination
+          [page]="auditPage"
+          [pageSize]="pageSize"
+          [totalItems]="data.recent_audit_logs?.length || 0"
+          (pageChange)="auditPage = $event">
+        </app-pagination>
       </div>
     }
   }

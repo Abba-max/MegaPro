@@ -61,15 +61,27 @@
         <div class="sk-pill sk-shimmer" *ngFor="let i of [1,2,3,4,5,6,7,8]" style="width:96px;height:30px;"></div>
       </div>
     </div>
+    <app-pagination
+      [page]="page"
+      [pageSize]="pageSize"
+      [totalItems]="words().length"
+      (pageChange)="page = $event">
+    </app-pagination>
   } @else if (words().length === 0) {
     <div class="empty-state">
       <lucide-icon [img]="BanIcon" class="empty-icon"></lucide-icon>
       <h4>Aucun mot interdit configuré</h4>
       <p>Le filtre de modération automatique est actuellement inactif. Ajoutez des mots ci-dessus pour le configurer.</p>
     </div>
+    <app-pagination
+      [page]="page"
+      [pageSize]="pageSize"
+      [totalItems]="words().length"
+      (pageChange)="page = $event">
+    </app-pagination>
   } @else {
     <div class="words-grid">
-      @for (word of words(); track word.id) {
+      @for (word of pagedWords; track word.id) {
         <div class="word-card">
           <div class="word-card-glow"></div>
           <div class="word-info">
@@ -85,6 +97,12 @@
         </div>
       }
     </div>
+    <app-pagination
+      [page]="page"
+      [pageSize]="pageSize"
+      [totalItems]="words().length"
+      (pageChange)="page = $event">
+    </app-pagination>
   }
 
 

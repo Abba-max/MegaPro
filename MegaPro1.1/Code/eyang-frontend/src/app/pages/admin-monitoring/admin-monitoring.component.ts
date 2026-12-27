@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { LucideAngularModule, Activity, Database, Wifi, AlertTriangle, CheckCircle, Users, RefreshCw, Circle } from 'lucide-angular';
 import { EstateService } from '../../services/estate.service';
 import { catchError, of, interval, Subscription } from 'rxjs';
+import { PaginationComponent } from '../../components/pagination/pagination.component';
 
 @Component({
   selector: 'app-admin-monitoring',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [CommonModule, LucideAngularModule, PaginationComponent],
   templateUrl: './admin-monitoring.component.html',
   styleUrl: './admin-monitoring.component.css'
 })
@@ -24,7 +25,22 @@ export class AdminMonitoringComponent implements OnInit, OnDestroy {
   isLoading = signal(true);
   data: any  = null;
   lastRefresh: Date | null = null;
+  logsPage = 1;
+  auditPage = 1;
+  readonly pageSize = 10;
   private refreshSub?: Subscription;
+
+  get pagedRecentLogs(): any[] {
+    const list = this.data?.recent_logs || [];
+    const start = (this.logsPage - 1) * this.pageSize;
+    return list.slice(start, start + this.pageSize);
+  }
+
+  get pagedAuditLogs(): any[] {
+    const list = this.data?.recent_audit_logs || [];
+    const start = (this.auditPage - 1) * this.pageSize;
+    return list.slice(start, start + this.pageSize);
+  }
 
   constructor(private svc: EstateService) {}
 

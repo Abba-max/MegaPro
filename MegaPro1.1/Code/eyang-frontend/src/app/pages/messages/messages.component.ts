@@ -11,6 +11,7 @@ import {
   CheckCheck, Check, Home, ArrowLeft, Clock, MessageSquare
 } from 'lucide-angular';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { PaginationComponent } from '../../components/pagination/pagination.component';
 import { AuthService, User } from '../../services/auth.service';
 import { EstateService, Conversation, ChatMessage } from '../../services/estate.service';
 import { WebSocketService } from '../../services/websocket.service';
@@ -20,7 +21,7 @@ import { Subscription, interval } from 'rxjs';
 @Component({
   selector: 'app-messages',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, LucideAngularModule, TranslateModule],
+  imports: [CommonModule, FormsModule, RouterModule, LucideAngularModule, TranslateModule, PaginationComponent],
   templateUrl: './messages.component.html',
   styleUrl: './messages.component.css'
 })
@@ -393,6 +394,17 @@ export class MessagesComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────
+
+  convPage = 1;
+  readonly convPageSize = 12;
+
+  get pagedConversations(): Conversation[] {
+    const list = this.filteredConversations;
+    const maxP = Math.max(1, Math.ceil(list.length / this.convPageSize));
+    const p = Math.min(this.convPage, maxP);
+    const start = (p - 1) * this.convPageSize;
+    return list.slice(start, start + this.convPageSize);
+  }
 
   get filteredConversations(): Conversation[] {
     const q = this.searchQuery.trim().toLowerCase();

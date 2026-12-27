@@ -14,6 +14,7 @@ import {
 import { AuthService } from '../../services/auth.service';
 import { ActivityTrackerService } from '../../services/activity-tracker.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { PaginationComponent } from '../../components/pagination/pagination.component';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
 import { EMPTY } from 'rxjs';
@@ -52,7 +53,7 @@ function priceLabel(price: number): string {
 @Component({
   selector:    'app-map-search',
   standalone:  true,
-  imports:     [CommonModule, FormsModule, TranslateModule],
+  imports:     [CommonModule, FormsModule, TranslateModule, PaginationComponent],
   templateUrl: './map-search.component.html',
   styleUrls:   ['./map-search.component.scss'],
 })
@@ -147,6 +148,16 @@ export class MapSearchComponent implements OnInit, AfterViewInit, OnDestroy {
   private markersEffect = effect(() => {
     const visible = this.visibleEstates();
     if (this.mapReady()) untracked(() => this.renderMarkers(visible));
+  });
+
+  currentPage = signal(1);
+  readonly pageSize = 8;
+  pagedVisibleEstates = computed(() => {
+    const list = this.visibleEstates();
+    const maxP = Math.max(1, Math.ceil(list.length / this.pageSize));
+    const p = Math.min(this.currentPage(), maxP);
+    const start = (p - 1) * this.pageSize;
+    return list.slice(start, start + this.pageSize);
   });
 
   /**

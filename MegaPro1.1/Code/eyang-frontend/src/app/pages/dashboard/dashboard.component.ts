@@ -25,6 +25,7 @@ import {
 import { Subscription, filter, interval, catchError, of, forkJoin, Observable, map, switchMap } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { PaginationComponent } from '../../components/pagination/pagination.component';
 
 // ── Fix Leaflet icon paths when bundled by Angular ──────────────────────────
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -45,7 +46,7 @@ export interface Toast {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, LucideAngularModule, RouterModule, TranslateModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, LucideAngularModule, RouterModule, TranslateModule, PaginationComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
 })
@@ -136,6 +137,19 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
   myReservations: Reservation[] = [];
   myInvoices: Invoice[] = [];
   myReviews: Review[] = [];
+  reservationsPage = 1;
+  invoicesPage = 1;
+  readonly listPageSize = 8;
+
+  get pagedReservations(): Reservation[] {
+    const start = (this.reservationsPage - 1) * this.listPageSize;
+    return this.myReservations.slice(start, start + this.listPageSize);
+  }
+
+  get pagedInvoices(): Invoice[] {
+    const start = (this.invoicesPage - 1) * this.listPageSize;
+    return this.myInvoices.slice(start, start + this.listPageSize);
+  }
 
   // ── Action Modal State ──
   showActionModal = false;

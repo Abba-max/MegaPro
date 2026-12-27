@@ -221,7 +221,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let a of data()!.recent_activities" class="fade-in">
+            <tr *ngFor="let a of pagedActivities" class="fade-in">
               <td>
                 <span class="act-badge" [class.act-order]="a.type==='order'" [class.act-review]="a.type==='review'">
                   {{ a.type === 'order' ? ('dashboard.booking_label' | translate) : ('sidebar.reviews' | translate) }}
@@ -233,6 +233,12 @@
             </tr>
           </tbody>
         </table>
+        <app-pagination
+          [page]="activityPage"
+          [pageSize]="activityPageSize"
+          [totalItems]="data()!.recent_activities.length"
+          (pageChange)="activityPage = $event">
+        </app-pagination>
       </ng-container>
       <ng-template #noActivity>
         <p class="no-data">{{ 'dashboard.no_activity' | translate }}</p>

@@ -28,7 +28,7 @@
     </div>
 
     <div *ngIf="!isLoading() && pendingOwners.length > 0" class="verification-grid">
-        <div class="verification-card" *ngFor="let owner of pendingOwners">
+        <div class="verification-card" *ngFor="let owner of pagedOwners">
             <div class="card-header">
                 <div class="user-avatar">{{ getInitials(owner.name) }}</div>
                 <div class="user-info">
@@ -63,6 +63,14 @@
             </div>
         </div>
     </div>
+
+    <app-pagination
+        *ngIf="!isLoading() && pendingOwners.length > 0"
+        [page]="page"
+        [pageSize]="pageSize"
+        [totalItems]="pendingOwners.length"
+        (pageChange)="page = $event">
+    </app-pagination>
 </div>
 
 <!-- Modal: ID Card Viewer -->
@@ -78,5 +86,13 @@
             <img [src]="selectedOwner.id_card" alt="ID Card" class="id-card-full">
         </div>
     </div>
+
+    <app-pagination
+        *ngIf="!isLoading() && pendingOwners.length > 0"
+        [page]="page"
+        [pageSize]="pageSize"
+        [totalItems]="pendingOwners.length"
+        (pageChange)="page = $event">
+    </app-pagination>
 </div>
 
