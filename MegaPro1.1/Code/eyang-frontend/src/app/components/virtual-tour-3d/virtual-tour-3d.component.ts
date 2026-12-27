@@ -1,13 +1,14 @@
 import {
-  Component, Input, Output, EventEmitter, OnChanges, OnDestroy,
+  Component, Input, Output, EventEmitter, OnChanges, OnDestroy, SimpleChanges,
   ViewChild, ElementRef, AfterViewInit, HostListener
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import {
   LucideAngularModule, X, RotateCw, ZoomIn, ZoomOut, Box, Eye, Bed,
   CheckCircle, ChevronLeft, ChevronRight, ChevronUp, ChevronDown,
-  ChevronsLeft, ChevronsRight, List, Navigation, Flag, Maximize2
+  ChevronsLeft, ChevronsRight, List, Navigation, Flag, Maximize2, Upload, MapPin, Pencil
 } from 'lucide-angular';
 
 export type CubeFaceKey = 'front' | 'back' | 'left' | 'right' | 'up' | 'down';
@@ -52,7 +53,7 @@ export interface ProjectedHotspot {
 @Component({
   selector: 'app-virtual-tour-3d',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule],
   templateUrl: './virtual-tour-3d.component.html',
   styleUrls: ['./virtual-tour-3d.component.css']
 })
@@ -65,8 +66,16 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
   @Input() buildingDispositions: any[] = [];
   @Input() tourViews: Tour3dViewsInput = {};
   @Input() externalTourUrl = '';
+  @Input() editable = false;
   @Output() close = new EventEmitter<void>();
   @Output() reserveSlot = new EventEmitter<any>();
+  @Output() sceneFaceUpload = new EventEmitter<{ sceneId: string; face: CubeFaceKey; file: File }>();
+  @Output() sceneImageUpload = new EventEmitter<{ sceneId: string; file: File }>();
+  @Output() tourViewUpload = new EventEmitter<{ side: 'front' | 'back' | 'left' | 'right'; file: File }>();
+  @Output() addHotspotAt = new EventEmitter<{ sceneId: string; targetSceneId: string; label: string; yaw: number; pitch: number }>();
+  @Output() removeHotspot = new EventEmitter<{ sceneId: string; hotspotId: string }>();
+  @Output() renameScene = new EventEmitter<{ sceneId: string; name: string }>();
+  @Output() setStart = new EventEmitter<string>();
 
   @ViewChild('glCanvas') glCanvasRef?: ElementRef<HTMLCanvasElement>;
   @ViewChild('vtModal') vtModalRef?: ElementRef<HTMLElement>;
@@ -89,6 +98,26 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
   readonly NavIcon = Navigation;
   readonly FlagIcon = Flag;
   readonly FullscreenIcon = Maximize2;
+  readonly UploadIcon = Upload;
+  readonly PinIcon = MapPin;
+  readonly EditIcon = Pencil;
+
+  editPanelOpen = false;
+  placeMode = false;
+  editTargetSceneId = '';
+  editHotspotLabel = '';
+  editSceneName = '';
+  private pointerDownX = 0;
+  private pointerDownY = 0;
+
+  readonly cubeFaceDefs: { key: CubeFaceKey; label: string }[] = [
+    { key: 'front', label: 'Avant' },
+    { key: 'right', label: 'Droite' },
+    { key: 'back', label: 'Arrière' },
+    { key: 'left', label: 'Gauche' },
+    { key: 'up', label: 'Haut' },
+    { key: 'down', label: 'Bas' }
+  ];
 
   mode: '360' | '3d' = '360';
   activeSceneIdx = 0;
@@ -258,28 +287,38 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     }
   }
 
-  ngOnChanges(): void {
+  ngOnChanges(changes: SimpleChanges): void {
+    const justOpened = !!(changes['isOpen'] && this.isOpen);
     if (this.isOpen) {
-      this.mode = this.initialMode;
-      if (this.mode === '360' && !this.activeScenes.length && !this.safeExternalUrl && this.hasDirectionalViews) {
-        this.mode = '3d';
-      } else if (this.mode === '3d' && !this.hasDirectionalViews && (this.activeScenes.length || this.safeExternalUrl)) {
-        this.mode = '360';
+      if (justOpened || changes['initialMode']) {
+        this.mode = this.initialMode;
+        if (this.mode === '360' && !this.activeScenes.length && !this.safeExternalUrl && this.hasDirectionalViews) {
+          this.mode = '3d';
+        } else if (this.mode === '3d' && !this.hasDirectionalViews && (this.activeScenes.length || this.safeExternalUrl)) {
+          this.mode = '360';
+        }
+        this.sub3dView = 'cube';
+        const startIdx = this.activeScenes.findIndex(s => s.isStart);
+        this.activeSceneIdx = startIdx >= 0 ? startIdx : 0;
+        this.visitedHistory = [this.activeSceneIdx];
+        this.yaw = 0;
+        this.pitch = 0;
+        this.fov = 75;
+        this.targetYaw = 0;
+        this.targetPitch = 0;
+        this.targetFov = 75;
+        this.velYaw = 0;
+        this.velPitch = 0;
+        this.isTransitioning = false;
+        this.webglSupported = true;
+        this.editPanelOpen = this.editable;
+        this.placeMode = false;
       }
-      this.sub3dView = 'cube';
-      const startIdx = this.activeScenes.findIndex(s => s.isStart);
-      this.activeSceneIdx = startIdx >= 0 ? startIdx : 0;
-      this.visitedHistory = [this.activeSceneIdx];
-      this.yaw = 0;
-      this.pitch = 0;
-      this.fov = 75;
-      this.targetYaw = 0;
-      this.targetPitch = 0;
-      this.targetFov = 75;
-      this.velYaw = 0;
-      this.velPitch = 0;
-      this.isTransitioning = false;
-      this.webglSupported = true;
+      this.editSceneName = this.currentScene?.name || '';
+      if (!this.editTargetSceneId && this.activeScenes.length > 1) {
+        const other = this.activeScenes.find((_, idx) => idx !== this.activeSceneIdx);
+        this.editTargetSceneId = other?.id || '';
+      }
       this.webglReady = false;
       this.loadedSceneKey = '';
       setTimeout(() => this.initLoop(), 30);
@@ -331,7 +370,95 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     this.velYaw = 0;
     this.velPitch = 0;
     this.loadedSceneKey = '';
+    this.editSceneName = this.currentScene?.name || '';
     this.loadSceneTextures();
+  }
+
+  onEditFaceFile(face: CubeFaceKey, event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    const sc = this.currentScene;
+    if (file && sc) {
+      this.sceneFaceUpload.emit({ sceneId: sc.id, face, file });
+    }
+  }
+
+  onEditEquirectFile(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    const sc = this.currentScene;
+    if (file && sc) {
+      this.sceneImageUpload.emit({ sceneId: sc.id, file });
+    }
+  }
+
+  onEditTourViewFile(side: 'front' | 'back' | 'left' | 'right', event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (file) {
+      this.tourViewUpload.emit({ side, file });
+    }
+  }
+
+  emitRenameCurrentScene(): void {
+    const sc = this.currentScene;
+    const nm = this.editSceneName.trim();
+    if (sc && nm && nm !== sc.name) {
+      this.renameScene.emit({ sceneId: sc.id, name: nm });
+    }
+  }
+
+  placeHotspotAtCenter(): void {
+    const sc = this.currentScene;
+    if (!sc || !this.editTargetSceneId || this.editTargetSceneId === sc.id) return;
+    let y = Math.round(((this.yaw % 360) + 360) % 360);
+    if (y > 180) y -= 360;
+    const p = Math.round(Math.max(-80, Math.min(80, this.pitch)));
+    this.addHotspotAt.emit({
+      sceneId: sc.id,
+      targetSceneId: this.editTargetSceneId,
+      label: this.editHotspotLabel.trim(),
+      yaw: y,
+      pitch: p
+    });
+    this.editHotspotLabel = '';
+  }
+
+  onStageClick(e: MouseEvent): void {
+    if (!this.editable || !this.placeMode || this.mode !== '360') return;
+    if (Math.hypot(e.clientX - this.pointerDownX, e.clientY - this.pointerDownY) > 6) return;
+    const sc = this.currentScene;
+    if (!sc || !this.editTargetSceneId || this.editTargetSceneId === sc.id) return;
+
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ndcY = 1 - ((e.clientY - rect.top) / rect.height) * 2;
+    const aspect = rect.height > 0 ? rect.width / rect.height : 16 / 9;
+    const halfH = Math.tan((this.fov * Math.PI) / 360);
+    const halfW = halfH * aspect;
+    const lx = ndcX * halfW;
+    const ly = ndcY * halfH;
+    const lz = 1;
+
+    const camPitch = (this.pitch * Math.PI) / 180;
+    const camYaw = (this.yaw * Math.PI) / 180;
+    const cosP = Math.cos(camPitch), sinP = Math.sin(camPitch);
+    const wy = ly * cosP + lz * sinP;
+    const rz1 = -ly * sinP + lz * cosP;
+    const cosY = Math.cos(camYaw), sinY = Math.sin(camYaw);
+    const wx = lx * cosY + rz1 * sinY;
+    const wz = -lx * sinY + rz1 * cosY;
+
+    const hitYaw = Math.round((Math.atan2(wx, wz) * 180) / Math.PI);
+    const len = Math.hypot(wx, wy, wz) || 1;
+    const hitPitch = Math.round(Math.max(-80, Math.min(80, (Math.asin(Math.max(-1, Math.min(1, wy / len))) * 180) / Math.PI)));
+
+    this.addHotspotAt.emit({
+      sceneId: sc.id,
+      targetSceneId: this.editTargetSceneId,
+      label: this.editHotspotLabel.trim(),
+      yaw: hitYaw,
+      pitch: hitPitch
+    });
+    this.editHotspotLabel = '';
+    this.placeMode = false;
   }
 
   goToSceneById(sceneId: string, hotspot?: TourHotspot): void {
@@ -412,6 +539,8 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     this.velPitch = 0;
     this.lastX = e.clientX;
     this.lastY = e.clientY;
+    this.pointerDownX = e.clientX;
+    this.pointerDownY = e.clientY;
     (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
   }
 

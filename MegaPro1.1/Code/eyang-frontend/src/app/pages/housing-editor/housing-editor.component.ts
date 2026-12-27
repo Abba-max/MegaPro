@@ -716,6 +716,67 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
     return this.tour3dConfig.scenes.find(s => s.id === this.activeEditorSceneId) || this.tour3dConfig.scenes[0] || null;
   }
 
+  private readPreviewFile(file: File, onDataUrl: (url: string) => void): void {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') onDataUrl(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  onPreviewSceneFaceUpload(ev: { sceneId: string; face: CubeFaceKey; file: File }): void {
+    if (!this.tourSceneFaceFiles[ev.sceneId]) this.tourSceneFaceFiles[ev.sceneId] = {};
+    if (!this.tourSceneFacePreviews[ev.sceneId]) this.tourSceneFacePreviews[ev.sceneId] = {};
+    this.tourSceneFaceFiles[ev.sceneId][ev.face] = ev.file;
+    this.readPreviewFile(ev.file, (url) => {
+      this.tourSceneFacePreviews[ev.sceneId][ev.face] = url;
+    });
+  }
+
+  onPreviewSceneImageUpload(ev: { sceneId: string; file: File }): void {
+    this.tourSceneFiles[ev.sceneId] = ev.file;
+    this.readPreviewFile(ev.file, (url) => {
+      this.tourScenePreviews[ev.sceneId] = url;
+    });
+  }
+
+  onPreviewTourViewUpload(ev: { side: 'front' | 'back' | 'left' | 'right'; file: File }): void {
+    this.tourViewFiles[ev.side] = ev.file;
+    this.readPreviewFile(ev.file, (url) => {
+      this.tourViewPreviews[ev.side] = url;
+    });
+  }
+
+  onPreviewAddHotspot(ev: { sceneId: string; targetSceneId: string; label: string; yaw: number; pitch: number }): void {
+    const sc = this.tour3dConfig.scenes.find(s => s.id === ev.sceneId);
+    const target = this.tour3dConfig.scenes.find(s => s.id === ev.targetSceneId);
+    if (!sc || !target) return;
+    sc.hotspots.push({
+      id: `hs-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      targetSceneId: ev.targetSceneId,
+      label: ev.label || `Aller vers : ${target.name}`,
+      yaw: ev.yaw,
+      pitch: ev.pitch
+    });
+    if (this.autoReturnRoute) {
+      this.ensureReturnHotspot(sc, target, ev.yaw, ev.pitch);
+    }
+  }
+
+  onPreviewRemoveHotspot(ev: { sceneId: string; hotspotId: string }): void {
+    const sc = this.tour3dConfig.scenes.find(s => s.id === ev.sceneId);
+    if (sc) {
+      sc.hotspots = sc.hotspots.filter(h => h.id !== ev.hotspotId);
+    }
+  }
+
+  onPreviewRenameScene(ev: { sceneId: string; name: string }): void {
+    const sc = this.tour3dConfig.scenes.find(s => s.id === ev.sceneId);
+    if (sc && ev.name.trim()) {
+      sc.name = ev.name.trim();
+    }
+  }
+
   onSceneImageSelected(sceneId: string, event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];

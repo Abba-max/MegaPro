@@ -23,6 +23,17 @@
       </div>
 
       <div class="vt-head-right">
+        <button
+          *ngIf="editable"
+          type="button"
+          class="vt-tab"
+          [class.active]="editPanelOpen"
+          (click)="editPanelOpen = !editPanelOpen"
+          title="Configurer images et positions"
+        >
+          <lucide-icon [img]="EditIcon" class="w-4 h-4"></lucide-icon>
+          <span>Configurer</span>
+        </button>
         <button type="button" class="vt-close" (click)="toggleFullscreen()" title="Plein écran" aria-label="Plein écran">
           <lucide-icon [img]="FullscreenIcon" class="w-4 h-4"></lucide-icon>
         </button>
@@ -46,6 +57,8 @@
       <ng-template #panoStage>
         <div
           class="vt-pano-stage"
+          [class.placing]="editable && placeMode"
+          (click)="onStageClick($event)"
           (pointerdown)="onPointerDown($event)"
           (pointermove)="onPointerMove($event)"
           (pointerup)="onPointerUp($event)"
@@ -94,7 +107,60 @@
             [style.transform]="cssPanoTransform"
           ></div>
 
-          <div class="vt-pano-hint">Glissez pour naviguer à 360°</div>
+          <div class="vt-pano-hint">
+            {{ (editable && placeMode) ? 'Cliquez sur la vue pour placer le passage à cet endroit exact' : 'Glissez pour naviguer à 360°' }}
+          </div>
+
+          <!-- Live Preview Configurator Overlay (Images & Positions) -->
+          <div class="vt-edit-dock" *ngIf="editable && editPanelOpen && currentScene as csc" (pointerdown)="$event.stopPropagation()" (click)="$event.stopPropagation()">
+            <div class="ved-row">
+              <input type="text" [(ngModel)]="editSceneName" (blur)="emitRenameCurrentScene()" (keyup.enter)="emitRenameCurrentScene()" class="ved-input" placeholder="Nom de l'espace" />
+              <button type="button" class="ved-btn" [class.on]="csc.isStart" (click)="setStart.emit(csc.id)">
+                {{ csc.isStart ? '✓ Départ' : 'Définir départ' }}
+              </button>
+            </div>
+
+            <!-- Images upload/replace -->
+            <div class="ved-faces" *ngIf="isCubemapScene">
+              <label class="ved-face-btn" *ngFor="let cf of cubeFaceDefs">
+                <lucide-icon [img]="UploadIcon" class="w-3 h-3"></lucide-icon>
+                <span>{{ cf.label }}</span>
+                <input type="file" accept="image/*" hidden (change)="onEditFaceFile(cf.key, $event)" />
+              </label>
+            </div>
+            <div class="ved-faces" *ngIf="!isCubemapScene">
+              <label class="ved-face-btn">
+                <lucide-icon [img]="UploadIcon" class="w-3 h-3"></lucide-icon>
+                <span>Changer l'image 360°</span>
+                <input type="file" accept="image/*" hidden (change)="onEditEquirectFile($event)" />
+              </label>
+            </div>
+
+            <!-- Hotspot / Position configuration -->
+            <div class="ved-row" *ngIf="activeScenes.length > 1">
+              <select [(ngModel)]="editTargetSceneId" class="ved-select">
+                <option value="">Destination...</option>
+                <ng-container *ngFor="let opt of activeScenes">
+                  <option *ngIf="opt.id !== csc.id" [value]="opt.id">→ {{ opt.name }}</option>
+                </ng-container>
+              </select>
+              <input type="text" [(ngModel)]="editHotspotLabel" class="ved-input" placeholder="Libellé (ex: Entrer)" />
+              <button type="button" class="ved-btn primary" [disabled]="!editTargetSceneId" (click)="placeHotspotAtCenter()">
+                + Au centre
+              </button>
+              <button type="button" class="ved-btn" [class.on]="placeMode" [disabled]="!editTargetSceneId" (click)="placeMode = !placeMode">
+                <lucide-icon [img]="PinIcon" class="w-3 h-3"></lucide-icon>
+                <span>{{ placeMode ? 'Cliquer sur vue...' : 'Cliquer pour placer' }}</span>
+              </button>
+            </div>
+
+            <div class="ved-chips" *ngIf="csc.hotspots.length > 0">
+              <span class="ved-chip" *ngFor="let hs of csc.hotspots">
+                {{ hs.label }} ({{ hs.yaw }}°, {{ hs.pitch }}°)
+                <button type="button" (click)="removeHotspot.emit({ sceneId: csc.id, hotspotId: hs.id })">×</button>
+              </span>
+            </div>
+          </div>
 
           <!-- Matterport Dolly-Zoom Transition Veil -->
           <div class="vt-transition-veil" [class.active]="isTransitioning"></div>
@@ -243,6 +309,13 @@
           <button type="button" class="vt-angle-pill" *ngIf="tourViews.right" (click)="setCubeAngle(-6, -90)">Droite</button>
           <button type="button" class="vt-angle-pill" *ngIf="tourViews.back" (click)="setCubeAngle(-6, -180)">Arrière</button>
           <button type="button" class="vt-angle-pill" *ngIf="tourViews.left" (click)="setCubeAngle(-6, 90)">Gauche</button>
+
+          <ng-container *ngIf="editable && editPanelOpen">
+            <label class="vt-angle-pill" style="cursor:pointer;">+ Avant <input type="file" accept="image/*" hidden (change)="onEditTourViewFile('front', $event)" /></label>
+            <label class="vt-angle-pill" style="cursor:pointer;">+ Droite <input type="file" accept="image/*" hidden (change)="onEditTourViewFile('right', $event)" /></label>
+            <label class="vt-angle-pill" style="cursor:pointer;">+ Arrière <input type="file" accept="image/*" hidden (change)="onEditTourViewFile('back', $event)" /></label>
+            <label class="vt-angle-pill" style="cursor:pointer;">+ Gauche <input type="file" accept="image/*" hidden (change)="onEditTourViewFile('left', $event)" /></label>
+          </ng-container>
         </div>
 
         <div class="vt-3d-hint">

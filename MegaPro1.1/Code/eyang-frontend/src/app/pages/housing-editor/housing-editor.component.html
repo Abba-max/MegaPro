@@ -1436,12 +1436,20 @@
   <app-virtual-tour-3d
     [isOpen]="showTourPreview"
     [initialMode]="tourPreviewMode"
+    [editable]="true"
     [estateName]="name || 'Aperçu de la cité'"
     [photos]="previewTourPhotos"
     [scenes]="previewTourScenes"
     [tourViews]="previewTourViews"
     [externalTourUrl]="tour3dConfig.external_tour_url"
     [buildingDispositions]="previewBuildingDispositions"
+    (sceneFaceUpload)="onPreviewSceneFaceUpload($event)"
+    (sceneImageUpload)="onPreviewSceneImageUpload($event)"
+    (tourViewUpload)="onPreviewTourViewUpload($event)"
+    (addHotspotAt)="onPreviewAddHotspot($event)"
+    (removeHotspot)="onPreviewRemoveHotspot($event)"
+    (renameScene)="onPreviewRenameScene($event)"
+    (setStart)="setStartScene($event)"
     (close)="showTourPreview = false"
   ></app-virtual-tour-3d>
 
