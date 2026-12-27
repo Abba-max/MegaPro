@@ -52,12 +52,42 @@
           (pointerleave)="onPointerUp()"
           (wheel)="onWheel($event)"
         >
-          <!-- WebGL 360° Sphere Canvas -->
-          <canvas #glCanvas class="vt-gl-canvas" *ngIf="webglSupported"></canvas>
+          <!-- 6-Face CSS 3D Interior Skybox (Zero WebGL/CORS issues, renders ONLY configured faces) -->
+          <div class="vt-skybox-stage" *ngIf="isCubemapScene && currentScene as csc" [style.perspective.px]="skyboxPerspective">
+            <div class="vt-skybox-cam" [style.transform]="skyboxTransform">
+              <div class="vt-sb-face vt-sb-front">
+                <img *ngIf="csc.faces?.front" [src]="csc.faces?.front" alt="Avant" />
+                <div *ngIf="!csc.faces?.front" class="vt-sb-unconfigured">Avant · Non configuré</div>
+              </div>
+              <div class="vt-sb-face vt-sb-right">
+                <img *ngIf="csc.faces?.right" [src]="csc.faces?.right" alt="Droite" />
+                <div *ngIf="!csc.faces?.right" class="vt-sb-unconfigured">Droite · Non configuré</div>
+              </div>
+              <div class="vt-sb-face vt-sb-back">
+                <img *ngIf="csc.faces?.back" [src]="csc.faces?.back" alt="Arrière" />
+                <div *ngIf="!csc.faces?.back" class="vt-sb-unconfigured">Arrière · Non configuré</div>
+              </div>
+              <div class="vt-sb-face vt-sb-left">
+                <img *ngIf="csc.faces?.left" [src]="csc.faces?.left" alt="Gauche" />
+                <div *ngIf="!csc.faces?.left" class="vt-sb-unconfigured">Gauche · Non configuré</div>
+              </div>
+              <div class="vt-sb-face vt-sb-up">
+                <img *ngIf="csc.faces?.up" [src]="csc.faces?.up" alt="Haut" />
+                <div *ngIf="!csc.faces?.up" class="vt-sb-unconfigured">Haut · Non configuré</div>
+              </div>
+              <div class="vt-sb-face vt-sb-down">
+                <img *ngIf="csc.faces?.down" [src]="csc.faces?.down" alt="Bas" />
+                <div *ngIf="!csc.faces?.down" class="vt-sb-unconfigured">Bas · Non configuré</div>
+              </div>
+            </div>
+          </div>
 
-          <!-- CSS Fallback if WebGL unavailable or CORS blocks texture -->
+          <!-- Equirectangular 360° Sphere Canvas (when single 360° photo is used) -->
+          <canvas #glCanvas class="vt-gl-canvas" *ngIf="!isCubemapScene && webglSupported"></canvas>
+
+          <!-- CSS Fallback for Equirectangular if WebGL unavailable -->
           <div
-            *ngIf="!webglSupported || !webglReady"
+            *ngIf="!isCubemapScene && (!webglSupported || !webglReady)"
             class="vt-pano-img"
             [style.backgroundImage]="'url(' + currentImageUrl + ')'"
             [style.backgroundPosition]="(50 + (yaw / 3.6)) + '% ' + (50 - (pitch * 0.5)) + '%'"

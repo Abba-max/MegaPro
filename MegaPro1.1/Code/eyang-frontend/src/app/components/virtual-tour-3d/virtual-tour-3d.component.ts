@@ -152,12 +152,20 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
       }));
   }
 
+  get skyboxPerspective(): number {
+    return Math.round(920 - (this.fov - 38) * 6);
+  }
+
+  get skyboxTransform(): string {
+    return `translateZ(${this.skyboxPerspective}px) rotateX(${(-this.pitch).toFixed(2)}deg) rotateY(${this.yaw.toFixed(2)}deg)`;
+  }
+
   get has360Content(): boolean {
     return this.activeScenes.length > 0 || !!this.safeExternalUrl;
   }
 
   get has3dContent(): boolean {
-    return this.hasDirectionalViews || this.buildingDispositions.length > 0;
+    return this.hasDirectionalViews;
   }
 
   get currentScene(): TourScene | null {
@@ -424,22 +432,24 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
   // ── WebGL 360° Equirectangular + 6-Face Cubemap Renderer ──────────────────
   private initLoop(): void {
     if (!this.isOpen || this.mode !== '360' || this.safeExternalUrl) return;
-    const canvas = this.glCanvasRef?.nativeElement;
-    if (!canvas) return;
 
-    if (!this.gl || this.glCanvasEl !== canvas) {
-      const ctx = canvas.getContext('webgl') || (canvas.getContext('experimental-webgl') as WebGLRenderingContext | null);
-      if (!ctx) {
-        this.webglSupported = false;
-        return;
+    if (!this.isCubemapScene) {
+      const canvas = this.glCanvasRef?.nativeElement;
+      if (canvas) {
+        if (!this.gl || this.glCanvasEl !== canvas) {
+          const ctx = canvas.getContext('webgl') || (canvas.getContext('experimental-webgl') as WebGLRenderingContext | null);
+          if (!ctx) {
+            this.webglSupported = false;
+          } else {
+            this.gl = ctx;
+            this.glCanvasEl = canvas;
+            this.loadedSceneKey = '';
+            this.setupWebGL(ctx);
+          }
+        }
+        this.loadSceneTextures();
       }
-      this.gl = ctx;
-      this.glCanvasEl = canvas;
-      this.loadedSceneKey = '';
-      this.setupWebGL(ctx);
     }
-
-    this.loadSceneTextures();
 
     if (this.animId === null) {
       const tick = () => {
@@ -457,12 +467,13 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
             this.velYaw *= 0.9;
             this.velPitch *= 0.9;
           }
-          // Smooth camera glide (Kuula / Matterport feel)
           this.yaw += (this.targetYaw - this.yaw) * 0.16;
           this.pitch += (this.targetPitch - this.pitch) * 0.16;
         }
         this.fov += (this.targetFov - this.fov) * 0.18;
-        this.renderWebGL();
+        if (!this.isCubemapScene) {
+          this.renderWebGL();
+        }
         this.animId = requestAnimationFrame(tick);
       };
       this.animId = requestAnimationFrame(tick);
