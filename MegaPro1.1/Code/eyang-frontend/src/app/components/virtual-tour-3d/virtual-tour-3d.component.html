@@ -121,17 +121,17 @@
             </div>
 
             <!-- Images upload/replace -->
-            <div class="ved-faces" *ngIf="isCubemapScene">
-              <label class="ved-face-btn" *ngFor="let cf of cubeFaceDefs">
+            <div class="ved-faces" *ngIf="isCubemapScene || !csc.image">
+              <label class="ved-face-btn" [class.has-img]="hasFaceImage(csc, cf.key)" *ngFor="let cf of cubeFaceDefs">
                 <lucide-icon [img]="UploadIcon" class="w-3 h-3"></lucide-icon>
-                <span>{{ cf.label }}</span>
+                <span>{{ hasFaceImage(csc, cf.key) ? '✓ ' + cf.label : cf.label }}</span>
                 <input type="file" accept="image/*" hidden (change)="onEditFaceFile(cf.key, $event)" />
               </label>
             </div>
-            <div class="ved-faces" *ngIf="!isCubemapScene">
-              <label class="ved-face-btn">
+            <div class="ved-faces" *ngIf="!isCubemapScene && csc.mode === 'equirectangular'">
+              <label class="ved-face-btn" [class.has-img]="!!csc.image">
                 <lucide-icon [img]="UploadIcon" class="w-3 h-3"></lucide-icon>
-                <span>Changer l'image 360°</span>
+                <span>{{ csc.image ? '✓ Changer l\'image 360°' : 'Importer image 360°' }}</span>
                 <input type="file" accept="image/*" hidden (change)="onEditEquirectFile($event)" />
               </label>
             </div>

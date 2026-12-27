@@ -1078,6 +1078,10 @@
   cursor: pointer;
 }
 .ved-face-btn:hover { border-color: #F07C10; color: #FFFFFF; }
+.ved-face-btn.has-img { border-style: solid; border-color: #10B981; color: #A7F3D0; background: rgba(16, 185, 129, 0.16); }
+@media (max-width: 640px) {
+  .vt-edit-dock { max-height: 44%; overflow-y: auto; padding: 8px; }
+}
 .ved-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .ved-chip {
   display: inline-flex;

@@ -164,6 +164,9 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
 
   get activeScenes(): TourScene[] {
     if (this.scenes && this.scenes.length > 0) {
+      if (this.editable) {
+        return this.scenes;
+      }
       return this.scenes.filter(s => {
         const f = s.faces || {};
         return !!(s.image || f.front || f.back || f.left || f.right || f.up || f.down);
@@ -200,7 +203,7 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
   }
 
   get has3dContent(): boolean {
-    return this.hasDirectionalViews;
+    return this.hasDirectionalViews || this.editable;
   }
 
   get currentScene(): TourScene | null {
@@ -379,7 +382,16 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     const sc = this.currentScene;
     if (file && sc) {
       this.sceneFaceUpload.emit({ sceneId: sc.id, face, file });
+      const dirMap: Record<CubeFaceKey, [number, number]> = {
+        front: [0, 0], right: [90, 0], back: [180, 0], left: [-90, 0], up: [0, 70], down: [0, -70]
+      };
+      const [y, p] = dirMap[face];
+      this.lookDirection(y, p);
     }
+  }
+
+  hasFaceImage(sc: TourScene | null, face: CubeFaceKey): boolean {
+    return !!(sc?.faces && sc.faces[face]);
   }
 
   onEditEquirectFile(event: Event): void {
