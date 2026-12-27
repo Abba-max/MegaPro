@@ -70,6 +70,28 @@
     <div class="rd-layout">
       <!-- Left Column: Room, Position, Equipment, Estate -->
       <div class="rd-main">
+        <!-- Visit Required / Scheduled Visits Banner for Customer -->
+        <section class="rd-section" *ngIf="visitRequired || scheduledVisits.length > 0" style="border-color:#FDBA74;background:rgba(255,237,213,0.35);">
+          <h2 class="rd-section-title" style="color:#9A3412;">Visite de logement à effectuer</h2>
+          <p class="rd-room-specs" *ngIf="visitRequired && scheduledVisits.length === 0">
+            Une visite sur place est demandée pour finaliser votre dossier de réservation.
+          </p>
+          <dl class="rd-facts" *ngFor="let v of scheduledVisits" style="margin-top:0.5rem;">
+            <div class="rd-fact-row">
+              <dt>Date &amp; heure</dt>
+              <dd>{{ v.scheduled_at | date:'dd MMM yyyy à HH:mm' }} ({{ v.status === 'DONE' ? 'Effectuée' : 'Prévue' }})</dd>
+            </div>
+            <div class="rd-fact-row" *ngIf="v.location">
+              <dt>Lieu</dt>
+              <dd>{{ v.location }}</dd>
+            </div>
+            <div class="rd-fact-row" *ngIf="v.agent">
+              <dt>Accompagnateur</dt>
+              <dd>{{ v.agent }}</dd>
+            </div>
+          </dl>
+        </section>
+
         <!-- Room & Position -->
         <section class="rd-section">
           <h2 class="rd-section-title">Chambre &amp; emplacement</h2>

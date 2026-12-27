@@ -192,4 +192,28 @@
 @media (max-width: 640px) {
   .cfg-grid { grid-template-columns: 1fr; }
   .cfg-span-2 { grid-column: span 1; }
+  .visit-form { grid-template-columns: 1fr; }
+}
+
+.visit-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+.note-add-box { display: flex; flex-direction: column; gap: 0.55rem; }
+.note-add-box textarea {
+  width: 100%; padding: 0.58rem 0.75rem; border: 1px solid var(--border-strong);
+  border-radius: 9px; font-size: 0.85rem; background: var(--bg-main); color: var(--dark);
+  box-sizing: border-box; resize: vertical;
+}
+.note-add-box .act-btn { align-self: flex-end; }
+.track-list { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.9rem; }
+.track-row {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem;
+  padding: 0.65rem 0.8rem; border-radius: 10px; background: var(--bg-main); border: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.track-main { flex: 1; min-width: 180px; }
+.track-main strong { display: block; font-size: 0.84rem; }
+.track-main small { display: block; font-size: 0.77rem; color: var(--text-soft); margin-top: 2px; }
+.track-actions { display: inline-flex; align-items: center; gap: 6px; }
+.track-del {
+  width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border);
+  background: var(--card-bg); color: #DC2626; font-size: 1rem; line-height: 1; cursor: pointer;
 }

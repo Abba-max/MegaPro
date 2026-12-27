@@ -1957,6 +1957,12 @@ class ReservationViewSet(viewsets.ModelViewSet):
             details.pop('handled_at', None)
         if 'admin_note' in request.data:
             details['admin_note'] = (request.data.get('admin_note') or '').strip()
+        if 'visit_required' in request.data:
+            details['visit_required'] = bool(request.data.get('visit_required'))
+        if isinstance(request.data.get('visits'), list):
+            details['visits'] = request.data.get('visits')
+        if isinstance(request.data.get('tracking_notes'), list):
+            details['tracking_notes'] = request.data.get('tracking_notes')
         if isinstance(custom_invoice, dict):
             details['custom_invoice'] = custom_invoice
 

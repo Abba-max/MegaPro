@@ -169,6 +169,22 @@ export class AdminBookingsComponent implements OnInit {
     return (details.handler_name || '').trim();
   }
 
+  isVisitRequired(b: Reservation): boolean {
+    const details = (b as any).reservation_details_json || {};
+    return !!details.visit_required || (Array.isArray(details.visits) && details.visits.some((v: any) => v.status === 'SCHEDULED'));
+  }
+
+  getNextVisit(b: Reservation): any | null {
+    const details = (b as any).reservation_details_json || {};
+    const list = Array.isArray(details.visits) ? details.visits : [];
+    return list.find((v: any) => v.status === 'SCHEDULED') || list[0] || null;
+  }
+
+  getNotesCount(b: Reservation): number {
+    const details = (b as any).reservation_details_json || {};
+    return Array.isArray(details.tracking_notes) ? details.tracking_notes.length : 0;
+  }
+
   getCustomInvoice(b: Reservation): any | null {
     const details = (b as any).reservation_details_json || {};
     return details.custom_invoice || null;

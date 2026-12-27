@@ -70,6 +70,17 @@ export class AdminBookingDetailComponent implements OnInit {
     selected_supplements: [] as number[],
   };
 
+  // Visits & Tracking Notes
+  isSavingVisits = false;
+  isSavingNotes  = false;
+  newVisit = {
+    scheduled_at: '',
+    location: '',
+    agent: '',
+    note: '',
+  };
+  newTrackingNote = '';
+
   // Minimalistic Invoice Configurator
   showInvoiceModal = false;
   isSavingInvoice = false;
@@ -312,6 +323,163 @@ export class AdminBookingDetailComponent implements OnInit {
       admin_note: details.admin_note || '',
       selected_supplements: Array.isArray((b as any).selected_supplements) ? [...(b as any).selected_supplements] : [],
     };
+    if (!this.newVisit.location) {
+      this.newVisit.location = b.estate_name || '';
+    }
+    if (!this.newVisit.agent) {
+      this.newVisit.agent = details.handler_name || this.savedHandlerName || '';
+    }
+  }
+
+  get visitRequired(): boolean {
+    const details = ((this.booking() as any)?.reservation_details_json) || {};
+    return !!details.visit_required;
+  }
+
+  get visitsList(): any[] {
+    const details = ((this.booking() as any)?.reservation_details_json) || {};
+    return Array.isArray(details.visits) ? details.visits : [];
+  }
+
+  get trackingNotesList(): any[] {
+    const details = ((this.booking() as any)?.reservation_details_json) || {};
+    return Array.isArray(details.tracking_notes) ? details.tracking_notes : [];
+  }
+
+  toggleVisitRequired(): void {
+    const b = this.booking();
+    if (!b || b.is_legacy || this.isSavingVisits) return;
+    const nextVal = !this.visitRequired;
+    this.isSavingVisits = true;
+    this.estateService.updateReservationWorkflow(b.id, {
+      visit_required: nextVal,
+    } as any).subscribe({
+      next: (updated) => {
+        this.isSavingVisits = false;
+        this.booking.set(updated);
+        this.flash('success', nextVal ? 'Visite client marquée comme requise.' : 'Indicateur de visite désactivé.');
+      },
+      error: () => {
+        this.isSavingVisits = false;
+        this.flash('error', 'Impossible de mettre à jour la visite.');
+      }
+    });
+  }
+
+  addVisit(): void {
+    const b = this.booking();
+    if (!b || b.is_legacy || this.isSavingVisits) return;
+    if (!this.newVisit.scheduled_at) {
+      this.flash('error', 'Veuillez choisir une date et heure pour la visite.');
+      return;
+    }
+    this.isSavingVisits = true;
+    const visitItem = {
+      id: `vis-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      scheduled_at: this.newVisit.scheduled_at,
+      location: this.newVisit.location.trim() || b.estate_name || '',
+      agent: this.newVisit.agent.trim() || this.handlerName || this.savedHandlerName || '',
+      note: this.newVisit.note.trim(),
+      status: 'SCHEDULED',
+      created_at: new Date().toISOString(),
+    };
+    const nextVisits = [visitItem, ...this.visitsList];
+    this.estateService.updateReservationWorkflow(b.id, {
+      visit_required: true,
+      visits: nextVisits,
+    } as any).subscribe({
+      next: (updated) => {
+        this.isSavingVisits = false;
+        this.booking.set(updated);
+        this.newVisit.scheduled_at = '';
+        this.newVisit.note = '';
+        this.flash('success', 'Visite planifiée et enregistrée.');
+      },
+      error: () => {
+        this.isSavingVisits = false;
+        this.flash('error', 'Erreur lors de la planification de la visite.');
+      }
+    });
+  }
+
+  updateVisitStatus(visitId: string, status: 'SCHEDULED' | 'DONE' | 'CANCELLED'): void {
+    const b = this.booking();
+    if (!b || b.is_legacy || this.isSavingVisits) return;
+    this.isSavingVisits = true;
+    const nextVisits = this.visitsList.map(v => v.id === visitId ? { ...v, status } : v);
+    this.estateService.updateReservationWorkflow(b.id, { visits: nextVisits } as any).subscribe({
+      next: (updated) => {
+        this.isSavingVisits = false;
+        this.booking.set(updated);
+        this.flash('success', 'Statut de visite mis à jour.');
+      },
+      error: () => {
+        this.isSavingVisits = false;
+        this.flash('error', 'Erreur lors de la mise à jour de la visite.');
+      }
+    });
+  }
+
+  removeVisit(visitId: string): void {
+    const b = this.booking();
+    if (!b || b.is_legacy || this.isSavingVisits) return;
+    this.isSavingVisits = true;
+    const nextVisits = this.visitsList.filter(v => v.id !== visitId);
+    this.estateService.updateReservationWorkflow(b.id, { visits: nextVisits } as any).subscribe({
+      next: (updated) => {
+        this.isSavingVisits = false;
+        this.booking.set(updated);
+        this.flash('success', 'Visite supprimée.');
+      },
+      error: () => {
+        this.isSavingVisits = false;
+        this.flash('error', 'Erreur lors de la suppression.');
+      }
+    });
+  }
+
+  addTrackingNote(): void {
+    const b = this.booking();
+    const txt = this.newTrackingNote.trim();
+    if (!b || b.is_legacy || !txt || this.isSavingNotes) return;
+    this.isSavingNotes = true;
+    const entry = {
+      id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      author: this.savedHandlerName || 'Admin',
+      text: txt,
+      created_at: new Date().toISOString(),
+    };
+    const nextNotes = [entry, ...this.trackingNotesList];
+    this.estateService.updateReservationWorkflow(b.id, { tracking_notes: nextNotes } as any).subscribe({
+      next: (updated) => {
+        this.isSavingNotes = false;
+        this.booking.set(updated);
+        this.newTrackingNote = '';
+        this.flash('success', 'Note ajoutée au suivi du dossier.');
+      },
+      error: () => {
+        this.isSavingNotes = false;
+        this.flash('error', 'Erreur lors de l’ajout de la note.');
+      }
+    });
+  }
+
+  removeTrackingNote(noteId: string): void {
+    const b = this.booking();
+    if (!b || b.is_legacy || this.isSavingNotes) return;
+    this.isSavingNotes = true;
+    const nextNotes = this.trackingNotesList.filter(n => n.id !== noteId);
+    this.estateService.updateReservationWorkflow(b.id, { tracking_notes: nextNotes } as any).subscribe({
+      next: (updated) => {
+        this.isSavingNotes = false;
+        this.booking.set(updated);
+        this.flash('success', 'Note supprimée.');
+      },
+      error: () => {
+        this.isSavingNotes = false;
+        this.flash('error', 'Erreur lors de la suppression.');
+      }
+    });
   }
 
   toggleConfigSupplement(id: number): void {

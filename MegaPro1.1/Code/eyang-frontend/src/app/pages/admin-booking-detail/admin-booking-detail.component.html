@@ -250,6 +250,109 @@
       </div>
     </div>
 
+    <!-- Client Visits & Tracking Notes -->
+    <div class="bd-grid" *ngIf="!b.is_legacy">
+      <!-- Visits Card -->
+      <div class="bd-card">
+        <div class="row-between" style="margin-bottom:0.85rem;">
+          <h2 class="sec-h2" style="margin:0;">
+            <lucide-icon [img]="CalendarIcon" class="ico-16"></lucide-icon>
+            Visites du client
+          </h2>
+          <button
+            type="button"
+            class="act-btn"
+            [class.warn]="!visitRequired"
+            [class.ok]="visitRequired"
+            (click)="toggleVisitRequired()"
+            [disabled]="isSavingVisits"
+          >
+            {{ visitRequired ? 'Visite requise : Oui' : 'Indiquer visite requise' }}
+          </button>
+        </div>
+
+        <div class="visit-form">
+          <div class="cfg-fld">
+            <label for="vis-dt">Date &amp; heure</label>
+            <input id="vis-dt" type="datetime-local" [(ngModel)]="newVisit.scheduled_at" />
+          </div>
+          <div class="cfg-fld">
+            <label for="vis-loc">Lieu de rendez-vous</label>
+            <input id="vis-loc" type="text" [(ngModel)]="newVisit.location" placeholder="Ex : Devant la cité" />
+          </div>
+          <div class="cfg-fld">
+            <label for="vis-ag">Accompagnateur</label>
+            <input id="vis-ag" type="text" [(ngModel)]="newVisit.agent" placeholder="Ex : Natacha" />
+          </div>
+          <div class="cfg-fld">
+            <label for="vis-nt">Précision</label>
+            <input id="vis-nt" type="text" [(ngModel)]="newVisit.note" placeholder="Ex : Voir Ch. RDC-2" />
+          </div>
+        </div>
+        <div style="margin-top:0.65rem;display:flex;justify-content:flex-end;">
+          <button type="button" class="act-btn primary" (click)="addVisit()" [disabled]="isSavingVisits">
+            + Planifier la visite
+          </button>
+        </div>
+
+        <div class="track-list" *ngIf="visitsList.length > 0; else noVisits">
+          <div class="track-row" *ngFor="let v of visitsList">
+            <div class="track-main">
+              <strong>{{ v.scheduled_at | date:'dd MMM yyyy à HH:mm' }}</strong>
+              <small>{{ v.location || 'Lieu non précisé' }} <span *ngIf="v.agent">· Agent : {{ v.agent }}</span></small>
+              <small *ngIf="v.note" style="font-style:italic;">« {{ v.note }} »</small>
+            </div>
+            <div class="track-actions">
+              <select
+                class="bd-status-select"
+                [ngModel]="v.status"
+                (ngModelChange)="updateVisitStatus(v.id, $event)"
+                [disabled]="isSavingVisits"
+                aria-label="Statut de la visite"
+              >
+                <option value="SCHEDULED">Prévue</option>
+                <option value="DONE">Effectuée</option>
+                <option value="CANCELLED">Annulée</option>
+              </select>
+              <button type="button" class="track-del" (click)="removeVisit(v.id)" title="Supprimer">×</button>
+            </div>
+          </div>
+        </div>
+        <ng-template #noVisits>
+          <p class="muted-p" style="margin-top:0.75rem;">Aucune visite planifiée pour le moment.</p>
+        </ng-template>
+      </div>
+
+      <!-- Tracking Notes Card -->
+      <div class="bd-card">
+        <h2 class="sec-h2"><lucide-icon [img]="FileIcon" class="ico-16"></lucide-icon> Journal des notes de suivi</h2>
+
+        <div class="note-add-box">
+          <textarea
+            rows="2"
+            [(ngModel)]="newTrackingNote"
+            placeholder="Ajouter une note de suivi (appel client, document reçu, acompte, remarque...)"
+          ></textarea>
+          <button type="button" class="act-btn primary" (click)="addTrackingNote()" [disabled]="isSavingNotes || !newTrackingNote.trim()">
+            + Ajouter la note
+          </button>
+        </div>
+
+        <div class="track-list" *ngIf="trackingNotesList.length > 0; else noTrackNotes">
+          <div class="track-row" *ngFor="let n of trackingNotesList">
+            <div class="track-main">
+              <strong>{{ n.author || 'Admin' }} <small style="font-weight:500;">· {{ fmtDate(n.created_at) }}</small></strong>
+              <p style="margin:3px 0 0;font-size:0.84rem;line-height:1.45;">{{ n.text }}</p>
+            </div>
+            <button type="button" class="track-del" (click)="removeTrackingNote(n.id)" title="Supprimer">×</button>
+          </div>
+        </div>
+        <ng-template #noTrackNotes>
+          <p class="muted-p" style="margin-top:0.75rem;">Aucune note de suivi enregistrée.</p>
+        </ng-template>
+      </div>
+    </div>
+
     <!-- Configured Invoice Preview -->
     <div class="bd-card" *ngIf="customInvoice as inv">
       <div class="row-between">

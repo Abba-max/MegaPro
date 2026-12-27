@@ -121,6 +121,15 @@
           </div>
 
           <div class="bk-note" *ngIf="b.note">« {{ b.note }} »</div>
+
+          <div class="bk-visit-strip" *ngIf="isVisitRequired(b) || getNotesCount(b) > 0">
+            <span class="bk-visit-pill" *ngIf="isVisitRequired(b)">
+              Visite client requise<ng-container *ngIf="getNextVisit(b) as nv"> · {{ nv.scheduled_at | date:'dd/MM HH:mm' }}</ng-container>
+            </span>
+            <span class="bk-notes-pill" *ngIf="getNotesCount(b) > 0">
+              {{ getNotesCount(b) }} note(s) de suivi
+            </span>
+          </div>
         </div>
 
         <div class="bk-actions">

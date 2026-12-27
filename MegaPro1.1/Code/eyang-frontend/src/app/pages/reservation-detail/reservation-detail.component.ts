@@ -162,6 +162,15 @@ export class ReservationDetailComponent implements OnInit {
     return (this.detailsJson.handler_name || '').trim();
   }
 
+  get visitRequired(): boolean {
+    return !!this.detailsJson.visit_required;
+  }
+
+  get scheduledVisits(): any[] {
+    const list = Array.isArray(this.detailsJson.visits) ? this.detailsJson.visits : [];
+    return list.filter((v: any) => v.status !== 'CANCELLED');
+  }
+
   get customInvoice(): any | null {
     return this.detailsJson.custom_invoice || null;
   }
