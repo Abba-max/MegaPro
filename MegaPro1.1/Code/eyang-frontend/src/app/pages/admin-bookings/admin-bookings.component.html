@@ -197,8 +197,9 @@
             <span>Facture</span>
           </button>
 
-          <button type="button" class="icon-btn" *ngIf="!b.is_legacy" (click)="openNoteModal(b)" title="Notes & remarques">
+          <button type="button" class="icon-btn note-btn" *ngIf="!b.is_legacy" (click)="openNoteModal(b)" title="Notes & remarques">
             <lucide-icon [img]="NoteIcon" class="icon-xs"></lucide-icon>
+            <span class="note-btn-badge" *ngIf="getNotesCount(b) > 0">{{ getNotesCount(b) }}</span>
           </button>
           <button type="button" class="icon-btn" (click)="openView(b)" title="Détails">
             <lucide-icon [img]="EyeIcon" class="icon-xs"></lucide-icon>
@@ -335,38 +336,52 @@
 
 <!-- ══ QUICK NOTE / REMARK MODAL ══ -->
 <div class="modal-overlay" *ngIf="showNoteModal && noteTarget as nt" (click)="closeNoteModal()">
-  <div class="modal-card" (click)="$event.stopPropagation()">
-    <button class="close-btn" (click)="closeNoteModal()">×</button>
+  <div class="modal-card note-modal-card" (click)="$event.stopPropagation()">
+    <button class="close-btn" (click)="closeNoteModal()" aria-label="Fermer">×</button>
     <h2 class="m-title">Notes &amp; remarques</h2>
     <p class="m-sub">{{ nt.client_name }} · {{ nt.estate_name }}</p>
 
+    <div class="quick-remark-chips">
+      <button type="button" class="qr-chip" (click)="newNoteText = 'Client appelé'">Client appelé</button>
+      <button type="button" class="qr-chip" (click)="newNoteText = 'Visite confirmée'">Visite confirmée</button>
+      <button type="button" class="qr-chip" (click)="newNoteText = 'Acompte reçu'">Acompte reçu</button>
+      <button type="button" class="qr-chip" (click)="newNoteText = 'Dossier complet'">Dossier complet</button>
+    </div>
+
     <div class="m-fld">
-      <label for="bk-quick-note">Ajouter une note ou remarque</label>
+      <label for="bk-quick-note">Nouvelle note ou remarque</label>
       <textarea
         id="bk-quick-note"
         rows="3"
+        class="note-textarea"
         [(ngModel)]="newNoteText"
         placeholder="Ex : Client appelé, visite confirmée, acompte reçu..."
-        style="width:100%;padding:0.55rem 0.75rem;border:1px solid var(--border-strong);border-radius:8px;font-size:0.85rem;background:var(--bg-main);color:var(--dark);box-sizing:border-box;"
       ></textarea>
     </div>
 
-    <div class="m-actions" style="margin-top:0.75rem;">
+    <div class="m-actions note-modal-actions">
       <button type="button" class="act-btn ghost" (click)="closeNoteModal()">Fermer</button>
       <button type="button" class="act-btn primary" (click)="saveQuickNote()" [disabled]="isSavingNote || !newNoteText.trim()">
         {{ isSavingNote ? 'Enregistrement...' : 'Ajouter la note' }}
       </button>
     </div>
 
-    <div class="view-stack" *ngIf="getTrackingNotes(nt).length > 0" style="margin-top:1rem;">
-      <div class="view-box" *ngFor="let n of getTrackingNotes(nt)" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-        <div>
-          <span>{{ n.author || 'Admin' }} · {{ formatDate(n.created_at) }}</span>
-          <strong style="font-weight:500;margin-top:4px;">{{ n.text }}</strong>
+    <div class="note-timeline" *ngIf="getTrackingNotes(nt).length > 0; else noQuickNotes">
+      <div class="note-timeline-lbl">Historique ({{ getTrackingNotes(nt).length }})</div>
+      <div class="note-item" *ngFor="let n of getTrackingNotes(nt)">
+        <div class="note-item-main">
+          <div class="note-item-meta">
+            <strong>{{ n.author || 'Admin' }}</strong>
+            <span>{{ formatDate(n.created_at) }}</span>
+          </div>
+          <p class="note-item-text">{{ n.text }}</p>
         </div>
-        <button type="button" class="icon-btn danger" (click)="removeQuickNote(n.id)" title="Supprimer" style="flex-shrink:0;">×</button>
+        <button type="button" class="icon-btn danger note-del-btn" (click)="removeQuickNote(n.id)" title="Supprimer">×</button>
       </div>
     </div>
+    <ng-template #noQuickNotes>
+      <p class="note-empty">Aucune note enregistrée pour cette réservation.</p>
+    </ng-template>
   </div>
 </div>
 

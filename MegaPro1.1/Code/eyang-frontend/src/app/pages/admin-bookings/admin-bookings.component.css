@@ -324,3 +324,35 @@
   .m-actions > button { width: 100%; }
   .inv-grid { grid-template-columns: 1fr; }
 }
+
+.note-btn { position: relative; }
+.note-btn-badge {
+  position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px;
+  padding: 0 4px; border-radius: 999px; background: #2563EB; color: #FFFFFF;
+  font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+}
+.note-modal-card { max-width: 500px; }
+.quick-remark-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 0.85rem; }
+.qr-chip {
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-strong);
+  background: var(--bg-main); color: var(--dark); font-size: 0.75rem; font-weight: 600; cursor: pointer;
+}
+.qr-chip:hover { border-color: #2563EB; color: #2563EB; }
+.note-textarea {
+  width: 100%; padding: 0.65rem 0.8rem; border: 1px solid var(--border-strong);
+  border-radius: 10px; font-size: 0.86rem; line-height: 1.45;
+  background: var(--bg-main); color: var(--dark); box-sizing: border-box; resize: vertical;
+}
+.note-modal-actions { margin-top: 0.85rem; }
+.note-timeline { margin-top: 1.15rem; border-top: 1px solid var(--border); padding-top: 0.9rem; display: flex; flex-direction: column; gap: 0.55rem; }
+.note-timeline-lbl { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--text-soft); letter-spacing: 0.04em; }
+.note-item {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  padding: 0.7rem 0.85rem; border-radius: 10px; background: var(--bg-main); border: 1px solid var(--border);
+}
+.note-item-main { flex: 1; min-width: 0; }
+.note-item-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.74rem; color: var(--text-soft); }
+.note-item-meta strong { color: var(--dark); }
+.note-item-text { margin: 4px 0 0; font-size: 0.84rem; line-height: 1.45; color: var(--dark); word-break: break-word; }
+.note-del-btn { flex-shrink: 0; }
+.note-empty { margin: 1rem 0 0; font-size: 0.82rem; color: var(--text-soft); text-align: center; }

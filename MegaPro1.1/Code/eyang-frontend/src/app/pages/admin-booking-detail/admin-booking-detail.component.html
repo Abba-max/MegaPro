@@ -327,6 +327,13 @@
       <div class="bd-card">
         <h2 class="sec-h2"><lucide-icon [img]="FileIcon" class="ico-16"></lucide-icon> Journal des notes de suivi</h2>
 
+        <div class="quick-remark-chips">
+          <button type="button" class="qr-chip" (click)="newTrackingNote = 'Client appelé'">Client appelé</button>
+          <button type="button" class="qr-chip" (click)="newTrackingNote = 'Visite confirmée'">Visite confirmée</button>
+          <button type="button" class="qr-chip" (click)="newTrackingNote = 'Acompte reçu'">Acompte reçu</button>
+          <button type="button" class="qr-chip" (click)="newTrackingNote = 'Dossier complet'">Dossier complet</button>
+        </div>
+
         <div class="note-add-box">
           <textarea
             rows="2"
