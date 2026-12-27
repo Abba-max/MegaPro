@@ -54,7 +54,7 @@
                     <div class="meta-sub" *ngIf="c.phone">{{ c.phone }}</div>
                 </td>
                 <td [attr.data-label]="'admin.col_housing' | translate">
-                    <div class="meta-sub" *ngIf="c.estate_name">🏠 {{ c.estate_name }}</div>
+                    <div class="meta-sub" *ngIf="c.estate_name">{{ c.estate_name }}</div>
                     <div class="meta-sub" *ngIf="!c.estate_name">–</div>
                 </td>
                 <td [attr.data-label]="'admin.col_date' | translate">

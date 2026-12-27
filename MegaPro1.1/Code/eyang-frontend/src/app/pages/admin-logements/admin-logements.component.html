@@ -303,7 +303,7 @@
                     <div class="equipments-grid">
                         <label class="equip-item" [class.active]="estateForm.get('generator_available')?.value">
                             <input type="checkbox" formControlName="generator_available">
-                            <span class="equip-emoji">⚡</span><span>{{ 'filters.generator' | translate }}</span>
+                            <span>{{ 'filters.generator' | translate }}</span>
                         </label>
                         <label class="equip-item" [class.active]="estateForm.get('borehole_forage')?.value">
                             <input type="checkbox" formControlName="borehole_forage">
@@ -368,7 +368,7 @@
                         </label>
                         <label class="equip-item" [class.active]="estateForm.get('electricity_bills')?.value">
                             <input type="checkbox" formControlName="electricity_bills">
-                            <span class="equip-emoji">💡</span><span>{{ 'admin.electricity_bills' | translate }}</span>
+                            <span>{{ 'admin.electricity_bills' | translate }}</span>
                         </label>
                     </div>
                 </div>

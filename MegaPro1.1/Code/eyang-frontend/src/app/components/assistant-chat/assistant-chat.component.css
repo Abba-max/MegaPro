@@ -7,18 +7,18 @@
 }
 
 .ac-fab {
+  width: 42px;
+  height: 42px;
+  padding: 0;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.65rem 1.05rem;
-  border-radius: 999px;
+  justify-content: center;
+  border-radius: 50%;
   border: 1px solid #F07C10;
   background: #062E56;
   color: #FFFFFF;
-  font-size: 0.84rem;
-  font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
   transition: transform 0.15s ease, background 0.15s ease;
 }
 

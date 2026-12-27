@@ -82,7 +82,9 @@
   <!-- Empty state -->
   <div *ngIf="!activeConversation" class="chat-empty">
     <div class="chat-empty-illustration">
-      <div class="chat-empty-circle">💬</div>
+      <div class="chat-empty-circle">
+        <lucide-icon [img]="MessageSquareIcon" class="w-8 h-8"></lucide-icon>
+      </div>
     </div>
     <h3>{{ 'dashboard.your_messages' | translate }}</h3>
     <p>{{ 'dashboard.select_conversation' | translate }}</p>

@@ -1435,7 +1435,7 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
     switch (notif.type) {
       case 'new_message':
         if (!this.activeConversation || this.activeConversation.id !== notif.conversation_id) {
-          this.showToast(`💬 ${notif.sender_name}: ${(notif.message || '').substring(0, 40)}`, 'info');
+          this.showToast(`${notif.sender_name}: ${(notif.message || '').substring(0, 40)}`, 'info');
           const conv = this.conversations.find(c => c.id === notif.conversation_id);
           if (conv) conv.unread_count = (conv.unread_count || 0) + 1;
         }

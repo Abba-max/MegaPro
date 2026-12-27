@@ -97,7 +97,7 @@ export class NotificationService implements OnDestroy {
                   type: 'new_message',
                   title: 'Nouveaux messages',
                   body: `${total} message${total > 1 ? 's' : ''} non lu${total > 1 ? 's' : ''}`,
-                  icon: '💬',
+                  icon: '',
                   link: '/messages',
                 });
               }
@@ -122,10 +122,10 @@ export class NotificationService implements OnDestroy {
     switch (data.type) {
       case 'new_message':
         this.toast({ type: 'message', title: data.sender_name || 'Nouveau message',
-          message: data.message, duration: 5000, icon: '💬' });
+          message: data.message, duration: 5000, icon: '' });
         this.addNotification({ type: 'new_message',
           title: `Message de ${data.sender_name || 'quelqu\'un'}`,
-          body: data.message, icon: '💬', link: '/messages' });
+          body: data.message, icon: '', link: '/messages' });
         break;
 
       case 'verification_status':

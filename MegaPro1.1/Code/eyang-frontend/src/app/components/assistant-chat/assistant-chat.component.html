@@ -4,16 +4,16 @@
     type="button"
     class="ac-fab"
     (click)="toggle()"
+    [title]="'chat.fab' | translate"
     aria-label="Ouvrir l'assistant"
   >
     <lucide-icon [img]="ChatIcon" class="ico-18"></lucide-icon>
-    <span>{{ 'chat.fab' | translate }}</span>
   </button>
 
   <div class="ac-panel" *ngIf="isOpen()">
     <div class="ac-head">
       <div class="ac-head-title">
-        <lucide-icon [img]="SparkIcon" class="ico-15"></lucide-icon>
+        <lucide-icon [img]="ChatIcon" class="ico-15"></lucide-icon>
         <div>
           <strong>{{ 'chat.title' | translate }}</strong>
           <small>{{ 'chat.subtitle' | translate }}</small>

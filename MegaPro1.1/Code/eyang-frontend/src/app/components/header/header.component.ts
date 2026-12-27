@@ -191,7 +191,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
   getNotifIcon(type: AppNotification['type']): string {
     const map: Record<string, string> = {
-      new_message: '💬', new_booking: '📋',
+      new_message: '', new_booking: '',
       new_review: '⭐', verification_status: '🛡️',
       new_contact: '📩', info: 'ℹ️'
     };

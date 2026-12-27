@@ -126,7 +126,7 @@
     <div class="panel" *ngIf="activeTab==='overview'">
       <header class="panel__hd">
         <div>
-          <h1 class="panel__title">{{ 'dashboard.hello' | translate }}, {{ currentUser!.name!.split(' ')[0] }} 👋</h1>
+          <h1 class="panel__title">{{ 'dashboard.hello' | translate }}, {{ currentUser!.name!.split(' ')[0] }}</h1>
           <p class="panel__sub">{{ 'dashboard.summary' | translate }}</p>
         </div>
         <div class="add-estate-btn-wrap" [class.add-estate-btn-wrap--locked]="!isOwnerVerified">
