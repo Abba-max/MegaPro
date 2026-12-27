@@ -89,6 +89,7 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
   newHotspotTargetId = '';
   newHotspotLabel = '';
   newHotspotFace: CubeFaceKey = 'front';
+  autoReturnRoute = true;
   readonly tourViewSlots: { key: 'front' | 'back' | 'left' | 'right' | 'interior' | 'panorama'; label: string; hint: string }[] = [
     { key: 'front', label: 'Façade avant (Front)', hint: 'Entrée principale' },
     { key: 'back', label: 'Façade arrière (Back)', hint: 'Vue arrière du bâtiment' },
@@ -612,7 +613,49 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       yaw: slot.yaw,
       pitch: slot.pitch
     });
+    if (this.autoReturnRoute && targetScene) {
+      this.ensureReturnHotspot(fromScene, targetScene, slot.yaw, slot.pitch);
+    }
     this.newHotspotLabel = '';
+  }
+
+  private ensureReturnHotspot(fromScene: TourScene, targetScene: TourScene, yaw: number, pitch: number): void {
+    const already = targetScene.hotspots.some(h => h.targetSceneId === fromScene.id);
+    if (already) return;
+    let oppYaw = ((yaw + 180) % 360);
+    if (oppYaw > 180) oppYaw -= 360;
+    if (oppYaw < -180) oppYaw += 360;
+    const oppPitch = Math.max(-65, Math.min(65, -pitch));
+    targetScene.hotspots.push({
+      id: `hs-ret-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      targetSceneId: fromScene.id,
+      label: `Retour : ${fromScene.name}`,
+      yaw: Math.round(oppYaw),
+      pitch: Math.round(oppPitch)
+    });
+  }
+
+  getSceneFaceCount(sc: TourScene): number {
+    const keys: CubeFaceKey[] = ['front', 'back', 'left', 'right', 'up', 'down'];
+    return keys.filter(k => !!this.getSceneFacePreview(sc, k)).length;
+  }
+
+  getFaceHotspots(sc: TourScene, face: CubeFaceKey): { hs: TourHotspot; index: number }[] {
+    const out: { hs: TourHotspot; index: number }[] = [];
+    sc.hotspots.forEach((hs, index) => {
+      if (hs.pitch >= 45) {
+        if (face === 'up') out.push({ hs, index });
+      } else if (hs.pitch <= -45) {
+        if (face === 'down') out.push({ hs, index });
+      } else {
+        const norm = ((hs.yaw % 360) + 360) % 360;
+        if (norm >= 45 && norm < 135 && face === 'right') out.push({ hs, index });
+        else if (norm >= 135 && norm < 225 && face === 'back') out.push({ hs, index });
+        else if (norm >= 225 && norm < 315 && face === 'left') out.push({ hs, index });
+        else if ((norm < 45 || norm >= 315) && face === 'front') out.push({ hs, index });
+      }
+    });
+    return out;
   }
 
   directionLabelFromYawPitch(yaw: number, pitch: number): string {
@@ -663,6 +706,9 @@ export class HousingEditorComponent implements OnInit, OnDestroy {
       yaw,
       pitch
     });
+    if (this.autoReturnRoute && targetScene) {
+      this.ensureReturnHotspot(sc, targetScene, yaw, pitch);
+    }
     this.newHotspotLabel = '';
   }
 

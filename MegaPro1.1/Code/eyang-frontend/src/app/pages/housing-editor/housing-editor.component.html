@@ -1208,6 +1208,9 @@
               <button type="button" class="btn-outline-sm" (click)="addTourScene('exterior', 'Extérieur')">+ Extérieur</button>
               <button type="button" class="btn-outline-sm" (click)="addTourScene('bathroom', 'Salle de bain')">+ Salle de bain</button>
               <button type="button" class="btn-outline-sm" (click)="addTourScene('common', 'Espace commun')">+ Espace commun</button>
+              <button type="button" class="btn-primary btn-preview-360" *ngIf="tour3dConfig.scenes.length > 0" (click)="openTourPreview('360')">
+                Aperçu 360°
+              </button>
             </div>
           </div>
 
@@ -1215,7 +1218,10 @@
             <div class="sb-tab" *ngFor="let sc of tour3dConfig.scenes; let si = index" [class.active]="activeEditorScene?.id === sc.id">
               <button type="button" class="sb-tab-btn" (click)="activeEditorSceneId = sc.id">
                 <span class="sb-start-pill" *ngIf="sc.isStart">Départ</span>
-                {{ sc.name }}
+                <span>{{ sc.name }}</span>
+                <span class="sb-count-pill">
+                  {{ sc.mode === 'equirectangular' ? (getScenePreviewUrl(sc) ? '360°' : 'Vide') : (getSceneFaceCount(sc) + '/6') }}
+                </span>
               </button>
               <button type="button" class="sb-tab-del" (click)="removeTourScene(si)" title="Supprimer cette scène">×</button>
             </div>
@@ -1264,6 +1270,12 @@
                   </div>
                   <div class="tv-slot-preview" *ngIf="getSceneFacePreview(asc, cf.key) as faceImg; else faceUploadTpl" (click)="placeHotspotOnFace(asc, cf.key, $event)" title="Cliquer pour placer un point de passage sur cette face">
                     <img [src]="faceImg" [alt]="cf.label" />
+                    <div class="tv-face-pins" *ngIf="getFaceHotspots(asc, cf.key).length > 0" (click)="$event.stopPropagation()">
+                      <span class="tv-face-pin" *ngFor="let fp of getFaceHotspots(asc, cf.key)">
+                        {{ fp.hs.label }}
+                        <button type="button" (click)="removeSceneHotspot(asc, fp.index)" title="Retirer">×</button>
+                      </span>
+                    </div>
                     <button type="button" class="tv-remove" (click)="$event.stopPropagation(); clearSceneFace(asc.id, cf.key)" title="Supprimer">×</button>
                   </div>
                   <ng-template #faceUploadTpl>
@@ -1335,6 +1347,11 @@
                 </div>
                 <button type="button" class="btn-primary btn-route-add" (click)="addDirectionalHotspot(asc)">+ Ajouter</button>
               </div>
+
+              <label class="sb-auto-return mt-8">
+                <input type="checkbox" [(ngModel)]="autoReturnRoute" />
+                <span>Créer automatiquement le passage retour (Aller ↔ Retour)</span>
+              </label>
 
               <div class="sb-routes-list mt-10" *ngIf="allTourRoutes.length > 0">
                 <div class="sb-route-row" *ngFor="let rt of allTourRoutes">

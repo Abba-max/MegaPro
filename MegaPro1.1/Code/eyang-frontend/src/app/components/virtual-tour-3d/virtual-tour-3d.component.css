@@ -981,3 +981,32 @@
 .vt-sb-left  { transform: rotateY(90deg) translateZ(-499px); }
 .vt-sb-up    { transform: rotateX(-90deg) translateZ(-499px); }
 .vt-sb-down  { transform: rotateX(90deg) translateZ(-499px); }
+
+.vt-quick-links {
+  position: absolute;
+  left: 14px;
+  bottom: 64px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 28px);
+  z-index: 6;
+}
+.vt-ql-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(6px);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.vt-ql-pill:hover {
+  background: #F07C10;
+  border-color: #F07C10;
+}

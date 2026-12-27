@@ -152,6 +152,19 @@
             </div>
           </div>
 
+          <!-- Quick Connected Passages Pills (always accessible even before rotating) -->
+          <div class="vt-quick-links" *ngIf="currentScene?.hotspots?.length" (pointerdown)="$event.stopPropagation()">
+            <button
+              type="button"
+              class="vt-ql-pill"
+              *ngFor="let hs of currentScene!.hotspots"
+              (click)="goToSceneById(hs.targetSceneId, hs)"
+            >
+              <lucide-icon [img]="NavIcon" class="w-3 h-3"></lucide-icon>
+              <span>{{ hs.label }}</span>
+            </button>
+          </div>
+
           <!-- Quick 6-Direction Compass (Front, Right, Back, Left, Up, Down) -->
           <div class="vt-compass" (pointerdown)="$event.stopPropagation()">
             <button type="button" (click)="lookDirection(0, 0)">Avant</button>

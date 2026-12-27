@@ -1,6 +1,6 @@
 import {
   Component, Input, Output, EventEmitter, OnChanges, OnDestroy,
-  ViewChild, ElementRef, AfterViewInit
+  ViewChild, ElementRef, AfterViewInit, HostListener
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -290,6 +290,19 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
 
   ngOnDestroy(): void {
     this.stopLoop();
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onKeyDown(e: KeyboardEvent): void {
+    if (!this.isOpen) return;
+    if (e.key === 'Escape') { this.close.emit(); return; }
+    if (this.mode !== '360') return;
+    if (e.key === 'ArrowLeft')  { this.nudgeCamera(-25, 0); }
+    else if (e.key === 'ArrowRight') { this.nudgeCamera(25, 0); }
+    else if (e.key === 'ArrowUp')    { this.nudgeCamera(0, 15); }
+    else if (e.key === 'ArrowDown')  { this.nudgeCamera(0, -15); }
+    else if (e.key === '+' || e.key === '=') { this.zoomIn(); }
+    else if (e.key === '-') { this.zoomOut(); }
   }
 
   setMode(m: '360' | '3d'): void {
