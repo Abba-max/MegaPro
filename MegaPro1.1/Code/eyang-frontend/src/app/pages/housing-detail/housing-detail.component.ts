@@ -985,6 +985,11 @@ export class HousingDetailComponent implements OnInit {
   // ── Review form ───────────────────────────────────────────
 
   toggleReviewForm(): void {
+    if (!this.currentUser) {
+      this.showToast('Connectez-vous pour laisser un avis.', 'info');
+      this.openLogin();
+      return;
+    }
     this.showReviewForm = !this.showReviewForm;
     if (!this.showReviewForm) {
       this.reviewForm = { rating: 0, comment: '' };
@@ -1040,7 +1045,8 @@ export class HousingDetailComponent implements OnInit {
   likeReview(review: Review, event: Event): void {
     event.stopPropagation();
     if (!this.currentUser) {
-      this.showToast('Connectez-vous pour liker un avis', 'info');
+      this.showToast('Connectez-vous pour liker un avis.', 'info');
+      this.openLogin();
       return;
     }
     this.estateService.likeReview(review.id).subscribe({
@@ -1188,6 +1194,11 @@ export class HousingDetailComponent implements OnInit {
   }
 
   openContact(): void {
+    if (!this.currentUser) {
+      this.showToast('Connectez-vous pour effectuer une réservation.', 'info');
+      this.openLogin();
+      return;
+    }
     if (this.housing?.room_categories?.length && !this.selectedRoomCategory) {
       const firstAvailCat = this.housing.room_categories.find(rc => rc.quantity_available > 0);
       if (firstAvailCat) {
@@ -1208,11 +1219,18 @@ export class HousingDetailComponent implements OnInit {
     this.closeContact();
     this.router.navigate(['/dashboard']);
   }
-  openLogin(): void { this.router.navigate(['/login']); }
+  openLogin(): void {
+    this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+  }
 
   // ── Reservation submit ────────────────────────────────────
 
   handleSendRequest(): void {
+    if (!this.currentUser) {
+      this.showToast('Connectez-vous pour effectuer une réservation.', 'info');
+      this.openLogin();
+      return;
+    }
     if (!this.contactForm.checkIn || !this.contactForm.checkOut || !this.housing || !this.selectedRoomCategory) {
       this.showToast('Veuillez sélectionner des dates et un type de chambre', 'warning');
       return;

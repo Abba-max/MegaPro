@@ -795,6 +795,9 @@
                 <lucide-icon [img]="MessageIcon" class="icon-sm"></lucide-icon>
                 Contacter le bailleur
               </button>
+              <p class="auth-action-hint" *ngIf="!currentUser" style="margin:0.6rem 0 0;font-size:0.78rem;color:var(--text-soft);text-align:center;">
+                Connexion requise pour réserver ou contacter le bailleur.
+              </p>
 
               <!-- Minimalistic recommendations when estate/rooms are full -->
               <div class="rec-alt-box" *ngIf="(housing!.free === 0 || recommendedEstates.length > 0) && recommendedEstates.length > 0">
