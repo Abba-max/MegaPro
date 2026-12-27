@@ -61,6 +61,17 @@
 .act-btn.danger { background: #FEF2F2; border-color: #FECACA; color: #DC2626; }
 .act-btn.ghost { background: var(--card-bg); border-color: var(--border-strong); color: var(--text-muted); }
 
+.bd-status-select {
+  padding: 0.45rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-main);
+  color: var(--dark);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .bd-card {
   background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px;
   padding: 1.25rem; margin-bottom: 1rem;

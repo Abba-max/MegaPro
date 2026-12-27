@@ -78,6 +78,22 @@
         <button *ngIf="['PENDING','IN_TREATMENT','AWAIT'].includes(workflowStatus)" type="button" class="act-btn danger" (click)="setWorkflowStatus('REJECTED')" [disabled]="isUpdating()">
           Refuser
         </button>
+
+        <select
+          *ngIf="!b.is_legacy"
+          class="bd-status-select"
+          [ngModel]="workflowStatus"
+          (ngModelChange)="onStatusSelect($event)"
+          [disabled]="isUpdating()"
+          aria-label="Changer le statut"
+        >
+          <option value="PENDING">En attente</option>
+          <option value="IN_TREATMENT">En traitement</option>
+          <option value="AWAIT">En attente client</option>
+          <option value="ACCEPTED">Acceptée</option>
+          <option value="PAID">Payée</option>
+          <option value="REJECTED">Refusée</option>
+        </select>
       </div>
     </div>
 

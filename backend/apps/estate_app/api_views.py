@@ -1654,6 +1654,11 @@ class ReservationViewSet(viewsets.ModelViewSet):
             elif wf_status == 'REJECTED' and reservation.status in ('PENDING', 'ACCEPTED'):
                 reservation = reject_reservation(reservation.id)
                 reservation.refresh_from_db()
+            elif wf_status in ('PENDING', 'IN_TREATMENT', 'AWAIT') and reservation.status != 'PENDING':
+                reservation.status = 'PENDING'
+                if reservation.room and reservation.room.status in ('PENDING', 'OCCUPIED'):
+                    reservation.room.status = 'AVAILABLE'
+                    reservation.room.save(update_fields=['status'])
         except Exception as exc:
             return Response({'error': str(exc)}, status=400)
 
@@ -1670,7 +1675,17 @@ class ReservationViewSet(viewsets.ModelViewSet):
             details['custom_invoice'] = custom_invoice
 
         reservation.reservation_details_json = details
-        reservation.save(update_fields=['reservation_details_json', 'updated_at'])
+        reservation.save(update_fields=['status', 'reservation_details_json', 'updated_at'])
+
+        if wf_status and wf_status != 'PAID':
+            try:
+                from .models import Invoice
+                inv_existing = Invoice.objects.filter(reservation=reservation).first()
+                if inv_existing and inv_existing.status == 'PAID':
+                    inv_existing.status = 'UNPAID'
+                    inv_existing.save(update_fields=['status'])
+            except Exception:
+                pass
 
         if isinstance(custom_invoice, dict) or wf_status in ('ACCEPTED', 'PAID'):
             try:

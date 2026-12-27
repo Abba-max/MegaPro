@@ -282,6 +282,19 @@ export class AdminBookingDetailComponent implements OnInit {
     this.setWorkflowStatus('IN_TREATMENT', name);
   }
 
+  onStatusSelect(nextStatus: WorkflowStatus): void {
+    if (nextStatus === this.workflowStatus) return;
+    if (nextStatus === 'IN_TREATMENT' && !this.handlerName) {
+      if (this.savedHandlerName) {
+        this.setWorkflowStatus('IN_TREATMENT', this.savedHandlerName);
+      } else {
+        this.openTreatmentPrompt();
+      }
+      return;
+    }
+    this.setWorkflowStatus(nextStatus);
+  }
+
   setWorkflowStatus(wfStatus: WorkflowStatus, handlerName?: string): void {
     const b = this.booking();
     if (!b || this.isUpdating()) return;

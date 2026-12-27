@@ -126,6 +126,17 @@
   padding: 2px 9px;
   border-radius: 999px;
 }
+.bk-status-select {
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-main);
+  color: var(--dark);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
 .bk-status-pill.st-pending { background: #FEF3C7; color: #92400E; }
 .bk-status-pill.st-in_treatment { background: #DBEAFE; color: #1E40AF; }
 .bk-status-pill.st-await { background: #FFEDD5; color: #9A3412; }

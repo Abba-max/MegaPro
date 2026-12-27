@@ -77,6 +77,21 @@
             <span class="bk-status-pill" [ngClass]="'st-' + getWorkflowStatus(b).toLowerCase()">
               {{ statusLabel(getWorkflowStatus(b)) }}
             </span>
+            <select
+              *ngIf="!b.is_legacy"
+              class="bk-status-select"
+              [ngModel]="getWorkflowStatus(b)"
+              (ngModelChange)="onStatusSelect(b, $event)"
+              [disabled]="isUpdating()"
+              aria-label="Changer le statut"
+            >
+              <option value="PENDING">En attente</option>
+              <option value="IN_TREATMENT">En traitement</option>
+              <option value="AWAIT">En attente client</option>
+              <option value="ACCEPTED">Acceptée</option>
+              <option value="PAID">Payée</option>
+              <option value="REJECTED">Refusée</option>
+            </select>
           </div>
 
           <div class="bk-meta-line">
