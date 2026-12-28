@@ -3782,4 +3782,18 @@ detail-card-title {
     flex: 1;
     justify-content: center;
   }
+  .gallery-3d-actions {
+    gap: 8px;
+    padding: 0 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .tour-360-circle {
+    width: 82px;
+    height: 82px;
+  }
+  .tour-3d-btn {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
 }

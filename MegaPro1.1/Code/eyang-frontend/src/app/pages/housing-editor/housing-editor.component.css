@@ -1208,7 +1208,19 @@
 }
 
 @media (max-width: 640px) {
+  .checks-grid { grid-template-columns: 1fr; }
+  .scenes-builder, .sb-editor { padding: 10px; min-width: 0; overflow-x: hidden; }
+  .sb-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+  .sb-tabs::-webkit-scrollbar { display: none; }
+  .sb-tab { flex-shrink: 0; }
   .sb-route-form { grid-template-columns: 1fr; }
+  .sb-route-row { flex-wrap: wrap; gap: 6px; padding: 8px 10px; }
   .tour-views-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .tv-slot { padding: 8px; }
   .tv-slot-preview, .tv-upload-btn { height: 88px; }
@@ -1221,6 +1233,10 @@
   .sb-canvas img { height: 210px; }
   .nav-foot { flex-direction: column-reverse; gap: 8px; }
   .nav-foot > button { width: 100%; justify-content: center; }
+}
+
+@media (max-width: 400px) {
+  .tour-views-grid { grid-template-columns: 1fr; }
 }
 
 .btn-preview-360 { padding: 0.4rem 0.85rem; font-size: 0.78rem; border-radius: 8px; }

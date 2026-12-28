@@ -922,6 +922,38 @@
   .vt-face-right { transform: rotateY(90deg) translateZ(100px); }
   .vt-face-left  { transform: rotateY(-90deg) translateZ(100px); }
   .vt-face-top   { height: 200px; transform: rotateX(90deg) translateZ(100px); }
+  .vt-pano-hint { display: none; }
+  .vt-3d-toolbar {
+    top: 40px;
+    left: 8px;
+    right: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .vt-overlay { padding: 0; }
+  .vt-modal {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: none;
+  }
+  .vt-head { padding: 10px 12px; gap: 8px; }
+  .vt-quick-links {
+    left: 8px;
+    right: 8px;
+    bottom: 92px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: none;
+  }
+  .vt-quick-links::-webkit-scrollbar { display: none; }
+  .vt-ql-pill { flex-shrink: 0; white-space: nowrap; }
+  .vt-thumbs { padding: 8px 10px; }
 }
 
 /* 6-Face CSS 3D Interior Skybox */
