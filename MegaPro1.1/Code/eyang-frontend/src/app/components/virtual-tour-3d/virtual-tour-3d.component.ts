@@ -213,6 +213,16 @@ export class VirtualTour3dComponent implements OnChanges, OnDestroy, AfterViewIn
     return list[idx];
   }
 
+  get currentDirectionKey(): 'front' | 'right' | 'back' | 'left' | 'up' | 'down' {
+    if (this.pitch >= 42) return 'up';
+    if (this.pitch <= -42) return 'down';
+    const norm = ((this.yaw % 360) + 360) % 360;
+    if (norm >= 45 && norm < 135) return 'right';
+    if (norm >= 135 && norm < 225) return 'back';
+    if (norm >= 225 && norm < 315) return 'left';
+    return 'front';
+  }
+
   get isCubemapScene(): boolean {
     const sc = this.currentScene;
     if (!sc) return false;

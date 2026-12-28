@@ -963,6 +963,22 @@
   background: var(--bg-main);
 }
 
+.sb-guide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.sb-guide strong {
+  color: #F07C10;
+}
+
 .sb-head {
   display: flex;
   justify-content: space-between;

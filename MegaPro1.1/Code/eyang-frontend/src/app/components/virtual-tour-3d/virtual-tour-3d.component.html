@@ -5,7 +5,10 @@
       <div class="vt-title-wrap">
         <span class="vt-badge">360° &amp; 3D</span>
         <h2>{{ estateName }}</h2>
-        <span class="vt-scene-pill" *ngIf="mode === '360' && currentScene">{{ currentScene.name }}</span>
+        <span class="vt-scene-pill" *ngIf="mode === '360' && currentScene">
+          {{ currentScene.name }}
+          <ng-container *ngIf="activeScenes.length > 1"> ({{ activeSceneIdx + 1 }}/{{ activeScenes.length }})</ng-container>
+        </span>
         <button type="button" class="vt-back-btn" *ngIf="mode === '360' && visitedHistory.length > 1" (click)="goBackScene()">
           ← Retour
         </button>
@@ -142,7 +145,8 @@
             (click)="showSceneDrawer = !showSceneDrawer"
             title="Liste des espaces"
           >
-            <lucide-icon [img]="ListIcon" class="w-5 h-5"></lucide-icon>
+            <lucide-icon [img]="ListIcon" class="w-4 h-4"></lucide-icon>
+            <span class="vt-drawer-lbl">Espaces ({{ activeScenes.length }})</span>
           </button>
 
           <!-- Left Scene Drawer Panel -->
@@ -170,6 +174,7 @@
 
           <!-- Quick Connected Passages Pills (always accessible even before rotating) -->
           <div class="vt-quick-links" *ngIf="currentScene?.hotspots?.length" (pointerdown)="$event.stopPropagation()">
+            <span class="vt-ql-label">Aller vers :</span>
             <button
               type="button"
               class="vt-ql-pill"
@@ -183,12 +188,12 @@
 
           <!-- Quick 6-Direction Compass (Front, Right, Back, Left, Up, Down) -->
           <div class="vt-compass" (pointerdown)="$event.stopPropagation()">
-            <button type="button" (click)="lookDirection(0, 0)">Avant</button>
-            <button type="button" (click)="lookDirection(90, 0)">Droite</button>
-            <button type="button" (click)="lookDirection(180, 0)">Arrière</button>
-            <button type="button" (click)="lookDirection(-90, 0)">Gauche</button>
-            <button type="button" (click)="lookDirection(yaw, 70)">Haut</button>
-            <button type="button" (click)="lookDirection(yaw, -70)">Bas</button>
+            <button type="button" [class.active]="currentDirectionKey === 'front'" (click)="lookDirection(0, 0)">Avant</button>
+            <button type="button" [class.active]="currentDirectionKey === 'right'" (click)="lookDirection(90, 0)">Droite</button>
+            <button type="button" [class.active]="currentDirectionKey === 'back'" (click)="lookDirection(180, 0)">Arrière</button>
+            <button type="button" [class.active]="currentDirectionKey === 'left'" (click)="lookDirection(-90, 0)">Gauche</button>
+            <button type="button" [class.active]="currentDirectionKey === 'up'" (click)="lookDirection(yaw, 70)">Haut</button>
+            <button type="button" [class.active]="currentDirectionKey === 'down'" (click)="lookDirection(yaw, -70)">Bas</button>
           </div>
 
           <!-- Studapart-style Bottom Circular Control Bar -->
@@ -327,6 +332,7 @@
           <button type="button" class="vt-angle-pill" *ngIf="tourViews.right" (click)="setCubeAngle(-6, -90)">Droite</button>
           <button type="button" class="vt-angle-pill" *ngIf="tourViews.back" (click)="setCubeAngle(-6, -180)">Arrière</button>
           <button type="button" class="vt-angle-pill" *ngIf="tourViews.left" (click)="setCubeAngle(-6, 90)">Gauche</button>
+          <button type="button" class="vt-angle-pill" (click)="setCubeAngle(-10, -28)">Réinitialiser</button>
 
           <ng-container *ngIf="editable && editPanelOpen">
             <label class="vt-angle-pill" style="cursor:pointer;">+ Avant <input type="file" accept="image/*" hidden (change)="onEditTourViewFile('front', $event)" /></label>
